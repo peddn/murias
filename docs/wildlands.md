@@ -12,7 +12,7 @@ gemeinsam am Quelltext durchgegangen wird.
 | 2 | Die Wildnis im Spiel: Räume, Ausgänge, Gehen, Klettern, Schwimmen | `rooms.py`, `commands.py` (Bewegung, `@wildnis`), `server/conf/at_server_startstop.py` | durchgegangen 06.12.2026 |
 | 3 | Beschreibungen, Nachbarfelder und Details | `world.py` (`describe…`, `get_details`), `sentences.py` | durchgegangen 06.12.2026 |
 | 4 | Wetter | `noise.py`, `weather.py`, `world.py` (Wetter), `nereid/sentences.py`, `scripts.py`, `weathermap.py`, Befehle `wetter` und `@wetter` | durchgegangen 06.12.2026 |
-| 5 | Orte und Zugänge | `places.py`, `nereid/places.py`, `nereid/portals.py` | offen |
+| 5 | Orte und Zugänge | `places.py`, `nereid/places.py`, `nereid/portals.py` | durchgegangen 06.12.2026 |
 | 6 | Tests und Werkzeuge | `tests.py`, `tools/play.py` | offen |
 
 Schwachstellen, die dabei auffallen, stehen in
@@ -469,3 +469,127 @@ beschreibt Teil 3.
   Je mehr Bedingungen, desto eher gewinnt er.
 - **Welt ohne Wetter:** `weather` weglassen; dann entfallen Wettersätze,
   Details und Meldungen.
+
+## Teil 5: Orte und Zugänge
+
+### Grundgedanke
+
+Die Wildnis besteht aus berechneten Feldern. Ein **Ort** (Stadt, Turm,
+Höhle) besteht dagegen aus gewöhnlichen, einzeln beschriebenen Räumen, die
+dauerhaft in der Datenbank liegen. Beide Welten sind über **Zugänge**
+verbunden.
+
+Für die Orte werden zwei Contribs von Evennia kombiniert:
+
+- **`xyzgrid`** zeichnet einen Ort als kleine Textkarte, erzeugt daraus
+  Räume und Ausgänge und zeigt dem Spieler einen Kartenausschnitt.
+- **`extended_room`** liefert Details, Zustände und Beschreibungen, die
+  sich mit Tages- und Jahreszeit ändern.
+
+*murias* fügt hinzu: das Wetter der Wildnis in den Außenräumen, deutsche
+Richtungsnamen und die Tore.
+
+### Einen Ort zeichnen (`nereid/places.py`)
+
+Ein Ort ist ein Wörterbuch mit vier Einträgen:
+
+- **`zcoord`**: der Name des Ortes, z.B. `"furtheim"`. Räume haben die
+  Koordinate `(x, y, "furtheim")`.
+- **`map`**: die Karte als Text. `#` ist ein Raum, `-` und `|` sind
+  Verbindungen, die Ziffern am Rand sind die Koordinaten.
+- **`prototypes`**: je Raum Name, Beschreibung und Attribute, unter dem
+  Schlüssel `(x, y)`.
+- **`options`**: Einstellungen. Unter `"wildlands"` stehen die von
+  *murias*:
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `world` | Welt, deren Wetter und Sätze gelten |
+| `weather_at` | Wildniskoordinate, deren Wetter im ganzen Ort gilt. Ohne sie hat der Ort kein Wetter |
+| `biome` | Biom, dessen Klima gilt |
+| `height` | Höhenlevel |
+| `outdoor` | Vorgabe für alle Räume: drinnen oder draußen |
+| `kind` | Art der Außenräume für die Satzauswahl, z.B. `"strasse"` |
+
+Einzelne Räume weichen über Attribute im Prototyp ab: `outdoor`,
+`place_kind` (z.B. `"platz"`, `"garten"`, `"hof"`), `shelter`,
+`weather_auto`, `details`.
+
+Alle Orte einer Welt stehen in der Liste `XYMAP_DATA_LIST`.
+
+**Anlegen und aktualisieren:**
+
+```bash
+evennia xyzgrid add world.nereid.places
+evennia xyzgrid spawn
+evennia reload
+```
+
+`add` liest die Karten, `spawn` erzeugt oder ändert die Räume, `reload`
+lässt die Tore abgleichen (siehe unten). Bei leerer Datenbank muss der
+Server vorher einmal gestartet worden sein.
+
+### Der Raum eines Ortes (`places.py`, `PlaceRoom`)
+
+- **Drinnen oder draußen** (`is_outdoor`): das Attribut des Raums, sonst die
+  Vorgabe des Ortes.
+- **Standort für das Wetter** (`get_site`): nur für Außenräume. Alle
+  Außenräume eines Ortes teilen sich die Stelle `weather_at`; als „Biom“ für
+  die Satzauswahl dient die Art des Raums (`strasse`, `platz`, …). So gibt
+  es eigene Wettersätze für Gassen und Plätze.
+- **Beschreibung** (`get_display_desc`): die geschriebene Beschreibung, bei
+  Außenräumen gefolgt von den Wettersätzen. Mit `weather_auto = False`
+  entfallen die automatischen Sätze.
+- **Zustände** (`room_states`): Aus dem Wetter werden Zustände wie `regen`,
+  `nass`, `verschneit`, `nebel`, `sturm`, dazu Tages- und Jahreszeit. Eine
+  Beschreibung kann darauf reagieren:
+
+  ```
+  "... $state(nacht, Eine Fackel am Torbogen wirft unruhiges Licht auf die Mauer.)"
+  ```
+
+  Der Text in der Klammer erscheint nur, wenn der Zustand gilt. Das ist die
+  Mechanik von `extended_room`; *murias* liefert die Zustände dazu.
+  Innenräume kennen nur Tages- und Jahreszeit.
+- **Details:** die des Raums, bei Außenräumen dazu „wetter“ und „himmel“.
+
+### Zugänge (`world.py`: `Portal`, `nereid/portals.py`)
+
+In der Wildnis belegt ein Ort Felder der Biom-Ebene: `x` Mauer (gesperrt),
+`o` Tor. Zu jedem Tor gehört ein Eintrag:
+
+```python
+Portal((18, 7), "Nordtor", {"south": (2, 4, "furtheim")},
+       afar="das Nordtor von Furtheim", refuse="Die Mauer von Furtheim ist hier geschlossen. …")
+```
+
+- Koordinate des Tor-Feldes und Name.
+- **`targets`**: aus welcher Bewegungsrichtung man in welchen Raum kommt.
+  `"south"` heißt: Wer nach Süden auf das Feld läuft, also von Norden kommt,
+  landet in Raum `(2, 4)` von Furtheim. Aus jeder anderen Richtung ist der
+  Zugang verschlossen, und der Spieler bekommt den Text `refuse`.
+- `afar`: wie der Zugang vom Nachbarfeld aus aussieht (Teil 3).
+
+**Hinein** (`rooms.py`, `WildlandsExit.enter_portal`): Ein Tor-Feld wird nie
+betreten. Führt ein Schritt darauf, landet der Charakter stattdessen im
+Zielraum. Am Ausgang davor steht der Name des Tores: „Süden (Nordtor)“.
+
+**Hinaus** (`places.py`, `GateExit`): Im Torraum gibt es einen Ausgang
+zurück, angezeigt als „Norden (hinaus)“. Er setzt den Charakter auf das Feld
+vor dem Tor.
+
+**Abgleich** (`sync_portals`): Die Ausgänge hinaus zeichnet niemand von
+Hand. Bei jedem Serverstart wird für jeden Zugang der passende Ausgang im
+Torraum angelegt oder aktualisiert. Fehlt der Zielraum noch, steht eine
+Warnung im Protokoll. Deshalb das `evennia reload` nach `xyzgrid spawn`.
+
+### Einen Ort hinzufügen
+
+1. In `nereid/places.py` Karte und Prototypen anlegen und in
+   `XYMAP_DATA_LIST` eintragen.
+2. In `biome.map` die Felder des Ortes zeichnen: `x` für Mauern, `o` für
+   Tore.
+3. In `nereid/portals.py` je Tor einen `Portal` eintragen.
+4. `python -m world.wildlands.check world.nereid` – meldet Tore ohne Zugang
+   und Zugänge, die von außen nicht erreichbar sind.
+5. `evennia xyzgrid add …`, `evennia xyzgrid spawn`, `evennia reload`.

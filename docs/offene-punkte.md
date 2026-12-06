@@ -171,6 +171,23 @@ ausprobiert.
 - **Die Wetterzeit lässt sich nur für die ganze Welt verschieben,** und die
   Verschiebung bleibt nach einem Neustart bestehen, bis `@wetter/reset`
   läuft.
+- **Das Wetter kann am Tor springen.** Alle Außenräume eines Ortes haben
+  das Wetter einer einzigen Stelle (`weather_at`), das Feld vor dem Tor hat
+  sein eigenes. Im Versuch stürmte es vor dem Nordtor, dahinter war es nur
+  böig. (geprüft)
+- **Ein Ort wird an drei Stellen von Hand beschrieben,** die
+  zusammenpassen müssen: seine Karte in `places.py`, seine Felder in
+  `biome.map` und seine Zugänge in `portals.py`. Das Prüfskript gleicht nur
+  Tore und Zugänge ab, nicht Lage und Größe.
+- **Das Feld `biom` eines Standorts hat in Orten eine andere Bedeutung:**
+  dort steht die Art des Raums (`strasse`, `platz`), kein Biom.
+- **Fehler werden an zwei Stellen pauschal verschluckt** (`PlaceRoom.area`
+  und `find_place_room`, jeweils `except Exception`). Ein Tippfehler in den
+  Einstellungen eines Ortes ergäbe stillschweigend „kein Wetter“.
+- **Builder sehen die Raumnummer doppelt:** „Am Nordtor[#23(2,4,furtheim)](#23)“,
+  einmal von `xyzgrid`, einmal von Evennia.
+- **Nach `xyzgrid spawn` fehlen die Tore, bis der Server neu lädt.** Der
+  Abgleich läuft nur beim Serverstart.
 - **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
   dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
   es nicht. (aus dem Code)
