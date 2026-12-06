@@ -9,10 +9,10 @@ Dieses Dokument wird aktuell gehalten, es ist kein Protokoll. Ändert sich ein
 Branch, ein Befehl oder eine Einstellung, wird es hier nachgezogen.
 
 **Stand der Prüfung (06.12.2026):** Die Schritte 1 bis 11 sind auf `gaming`
-so durchgeführt worden, wie sie hier stehen (Evennia 6.1.0, 24 Tests des
+so durchgeführt worden, wie sie hier stehen (Evennia 6.1.0, damals 24 Tests des
 Contribs und 50 Tests von `world.wildlands` grün, beide Spiele gestartet und
 im Browser bespielt). Die Deploy-Keys sind mit `ssh -T` geprüft; hochgeladen
-wurde von der VM noch nichts. Nicht ausprobiert: Teil F (Zed über SSH).
+wurde von der VM noch nichts.
 
 ## Ziel
 
@@ -173,7 +173,7 @@ evennia migrate
 evennia test evennia.contrib.base_systems.german
 ```
 
-**Woran du es erkennst:** `Found 24 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
+**Woran du es erkennst:** `Found 26 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
 
 ### Schritt 7 – Das Contrib in der Spielwiese einschalten
 
@@ -327,17 +327,16 @@ Nach einem **Neustart der VM** läuft Evennia nicht von selbst wieder an – fü
 
 Das Contrib ist in *murias* noch **nicht** eingeschaltet (`typeclasses/objects.py` dort erbt nicht vom Mixin). Das ist der nächste inhaltliche Schritt und gehört in einen eigenen Branch von *murias*, weil die Räume der Wildnis ihre Beschreibung selbst zusammensetzen.
 
-## Teil F – 💡 Am Desktop in Zed arbeiten (freiwillig, nicht ausprobiert)
+## Teil F – Bearbeiten
 
-Zed kann einen Ordner auf einem anderen Rechner über SSH öffnen (*Remote Development*): Du arbeitest am Desktop, die Dateien und das Terminal liegen auf `gaming`.
+Bearbeitet wird auf der VM mit vim (oder `nvim`) über SSH. Für Python lohnt
+sich in `/home/gaming/.vimrc`:
 
-1. In Zed: **File → Open Remote** (Befehlspalette: `projects: open remote`), **Connect New Server**, `ssh gaming@gaming.lan.seegson.net`.
-2. Ordner `/home/gaming/mud` öffnen. Zed lädt beim ersten Mal ein Hilfsprogramm nach `~/.zed_server` auf die VM.
-3. Im Terminal von Zed wie gewohnt `. venv/bin/activate`.
+```
+set expandtab shiftwidth=4 softtabstop=4
+```
 
-Bekannte Einschränkung auf Alpine (Zed, Issue 57730): Die Sprachunterstützung für Python braucht Node.js, und das Node.js, das Zed selbst herunterlädt, läuft unter Alpine nicht. Abhilfe laut Zed: als root `apk add nodejs npm` (Alpine 3.25 liefert Node.js 26.13.1). Ohne das funktionieren Bearbeiten, Suchen und Terminal trotzdem, nur ohne Fehlerhinweise und Sprung zur Definition.
-
-Klappt die Verbindung nicht, bleibt vim über SSH – oder du bearbeitest einen Klon am Desktop und holst die Änderungen auf der VM mit `git pull`.
+Damit macht die Tabulatortaste vier Leerzeichen, wie Python es erwartet.
 
 ## Wenn etwas hakt
 
@@ -359,7 +358,5 @@ Schlüssel (die Dateien ohne `.pub`).
 ## Quellen
 
 - README des Contribs: `evennia/contrib/base_systems/german/README.md` im Fork
-- Zed, Issue 57730 (Node.js auf Alpine) und Issue 38712 (BusyBox-`wget`, behoben): https://github.com/zed-industries/zed/issues/57730 · https://github.com/zed-industries/zed/issues/38712
-- Zed, Remote Development (nicht gelesen): https://zed.dev/docs/remote-development
 - Evennia, Installation (nicht gelesen): https://www.evennia.com/docs/latest/Setup/Installation.html
 - GitHub, Fingerabdrücke der SSH-Schlüssel: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
