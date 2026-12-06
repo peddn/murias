@@ -1,0 +1,61 @@
+# CLAUDE.md – Arbeitsregeln für dieses Repository
+
+*murias* ist ein deutschsprachiges MUD auf Basis von Evennia. Überblick über
+den Aufbau: `README.md`. Einrichtung zum Entwickeln:
+`docs/entwicklungsumgebung.md`.
+
+## Grundsätze
+
+- **Was Evennia kann, macht Evennia.** Erst prüfen, ob ein Ziel mit
+  Einstellungen, Evennias Übersetzung (`LANGUAGE_CODE`), einem vorhandenen
+  Hook oder einem Contrib erreichbar ist. Eigener Code nur für das, was
+  Evennia nicht leistet.
+- **Deutsche Grammatik kommt aus dem Contrib `german`** im Evennia-Fork
+  (`peddn/evennia`, `evennia/contrib/base_systems/german/`). Was allgemein für
+  deutsche Spiele gilt, gehört dorthin, nicht nach *murias*.
+- **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
+  Vor jedem Commit: `evennia test --settings settings.py world.wildlands`.
+- Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
+  dazuschreiben, dass es ungeprüft ist.
+
+## Code gemeinsam durchgehen
+
+Der Besitzer will den Code nachvollziehen, nicht nur bekommen. An geeigneten
+Stellen den erstellten Code **am Quelltext** detailliert mit ihm durchgehen:
+erklären, besprechen, Fragen beantworten.
+
+- Geeignete Stellen: nach einem abgeschlossenen Baustein (neues Modul, neuer
+  Befehl, größerer Umbau), vor einem Pull Request, und immer wenn er danach
+  fragt.
+- Von selbst anbieten, statt darauf zu warten – aber nicht nach jeder kleinen
+  Änderung.
+- Am echten Code entlang, in der Reihenfolge, in der er abläuft: Datei und
+  Stelle nennen, was sie tut, warum sie so gebaut ist, welche Evennia-Mechanik
+  dahintersteckt. Auch Schwachstellen und offene Fragen ansprechen.
+- Ergibt das Gespräch Änderungen, erst besprechen, dann umbauen.
+- Das gilt genauso für die Arbeit am **Evennia-Fork** (`peddn/evennia`), vor
+  allem am Contrib `german`. Die Regel steht hier und nicht im Fork, weil
+  dessen Regeldateien (`AGENTS.md`, `CLAUDE.md`) vom Evennia-Projekt stammen
+  und ein Eintrag dort in jeden Pull Request an Evennia mitwandern würde.
+
+## Sprache
+
+- Antworten, Doku, Commit-Nachrichten und Texte im Spiel auf Deutsch.
+- Der Besitzer hat Grundkenntnisse: Fachbegriffe beim ersten Auftreten kurz
+  erklären.
+
+## Git
+
+- Nie direkt auf `main` committen. Änderungen kommen über einen Branch und
+  einen Pull Request; der Besitzer merged selbst.
+- Keine Geheimnisse ins Repository: `server/conf/secret_settings.py`,
+  Passwörter, private Schlüssel.
+
+## Doku
+
+- `docs/entwicklungsumgebung.md` wird aktuell gehalten: Ändert sich ein
+  Branch, ein Befehl, eine Einstellung oder die Zahl der Tests, dort
+  nachziehen.
+- Die Entwicklung von *murias* und des Contribs wird **hier** beschrieben,
+  nicht im Heimnetz-Repository (`peddn/heimnetz`). Dort steht nur, was auf
+  der VM `gaming` installiert ist und läuft.

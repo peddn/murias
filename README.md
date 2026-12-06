@@ -67,10 +67,16 @@ in die Wildnis abgeglichen (`WILDLANDS_WORLDS` in den Einstellungen).
 
     pip install -r requirements.txt     # dazu scipy für das XYZGrid
     evennia migrate
+    evennia start                       # legt beim ersten Mal Konto und Limbo an
     evennia xyzgrid add world.nereid.places
     evennia xyzgrid spawn
-    evennia start
+    evennia reload
     evennia test --settings settings.py world.wildlands
+
+Bei leerer Datenbank muss `evennia start` vor `evennia xyzgrid spawn` laufen:
+Das Gitter braucht den Raum Limbo (`#2`), den erst der erste Start anlegt.
+Nach dem Klonen fehlt außerdem `server/conf/secret_settings.py`. Die ganze
+Einrichtung Schritt für Schritt: [docs/entwicklungsumgebung.md](docs/entwicklungsumgebung.md).
 
 Im Spiel (als Builder): `@wildnis nereid = 16,17`. Danach `look`,
 `look <detail>`, Richtungen (`n`, `no`, `o`, `so`, `s`, `sw`, `w`, `nw`),
