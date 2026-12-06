@@ -216,7 +216,7 @@ SEARCH_MULTIMATCH_REGEX = r"^(?P<number>[0-9]+)\.\s*(?P<name>.*)(?P<args>)$"
 SEARCH_MULTIMATCH_TEMPLATE = " {number}. {name}{aliases}{info}\n"
 ```
 
-Die ersten beiden schalten Evennias eigene Übersetzung ein: Die Meldungen des Evennia-Kerns kommen auf Deutsch (`Kann 'Besen' nicht finden.`, `Ausgänge:`, `Du siehst:`). Die letzten beiden ändern, wie man eines von mehreren gleichen Dingen auswählt: `2. Apfel` statt `Apfel-2`. Die Übersetzung ist unvollständig: Von 263 Texten sind 91 noch leer, und die englischen Standardbefehle (`get`, `inventory`, `help`) bleiben englisch – dafür ist das Contrib da.
+Die ersten beiden schalten Evennias eigene Übersetzung ein: Die Meldungen des Evennia-Kerns kommen auf Deutsch (`Kann 'Besen' nicht finden.`, `Ausgänge:`, `Du siehst:`). Die letzten beiden ändern, wie man eines von mehreren gleichen Dingen auswählt: `2. Apfel` statt `Apfel-2`. Die Übersetzung ist unvollständig: Von 246 Texten sind 87 noch leer und 7 als unsicher markiert (Stand 06.12.2026, gezählt mit `msgfmt --statistics`), und die englischen Standardbefehle (`get`, `inventory`, `help`) bleiben englisch – dafür ist das Contrib da.
 
 ### Schritt 8 – Starten und ausprobieren
 
