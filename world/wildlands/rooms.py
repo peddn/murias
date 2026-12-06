@@ -9,12 +9,14 @@ Provider, Raum und Ausgang für die Wildnis.
 
 """
 
+from evennia.contrib.base_systems.german import GermanObjectMixin
 from evennia.contrib.grid.wilderness.wilderness import (
     WildernessExit,
     WildernessMapProvider,
     WildernessRoom,
     get_new_coordinates,
 )
+from evennia.utils.utils import iter_to_str
 
 from .world import CLIMB, SWIM, WALK, get_world
 
@@ -82,12 +84,15 @@ class WildlandsMapProvider(WildernessMapProvider):
         room.ndb.active_desc = None
 
 
-class WildlandsRoom(WildernessRoom):
+class WildlandsRoom(GermanObjectMixin, WildernessRoom):
     """
     Ein Sichtfenster in die Wildnis.
 
     Der Raum speichert nichts über das Feld, auf das er gerade zeigt. Alles
     wird aus den Koordinaten berechnet.
+
+    Das Mixin aus dem Contrib `german` steht vorn, damit Dinge auf dem Feld
+    mit Artikel und im richtigen Fall aufgezählt werden.
 
     """
 
@@ -116,7 +121,9 @@ class WildlandsRoom(WildernessRoom):
         order = list(DIRECTIONS)
         exits = self.filter_visible(self.contents_get(content_type="exit"), looker, **kwargs)
         exits = sorted(exits, key=lambda ex: order.index(ex.key) if ex.key in order else 99)
-        names = ", ".join(exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits)
+        names = iter_to_str(
+            (exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits), endsep=" und"
+        )
         return f"|wAusgänge:|n {names}" if names else ""
 
     def get_detail(self, key, looker=None):

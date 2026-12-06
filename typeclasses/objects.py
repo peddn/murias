@@ -8,10 +8,11 @@ with a location in the game world (like Characters, Rooms, Exits).
 
 """
 
+from evennia.contrib.base_systems.german import GermanObjectMixin
 from evennia.objects.objects import DefaultObject
 
 
-class ObjectParent:
+class ObjectParent(GermanObjectMixin):
     """
     This is a mixin that can be used to override *all* entities inheriting at
     some distance from DefaultObject (Objects, Exits, Characters and Rooms).
@@ -19,6 +20,10 @@ class ObjectParent:
     Just add any method that exists on `DefaultObject` to this class. If one
     of the derived classes has itself defined that same hook already, that will
     take precedence.
+
+    Das Mixin aus dem Contrib `german` gibt allen Dingen, Personen, Räumen
+    und Ausgängen deutsche Grammatik: Artikel, Fälle, Suche nach gebeugten
+    Formen.
 
     """
 

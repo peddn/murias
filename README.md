@@ -1,6 +1,12 @@
 # murias
 
-Ein MUD auf Basis von [Evennia](https://www.evennia.com) (entwickelt mit 6.1.0).
+Ein deutschsprachiges MUD auf Basis von [Evennia](https://www.evennia.com)
+(entwickelt mit 6.1.0).
+
+*murias* braucht den Evennia-Fork `peddn/evennia` mit dem Contrib
+`base_systems/german` (Branch `feature/german`). Von dort kommen Artikel,
+Fälle, die Suche nach gebeugten Formen und die Befehle `schau` und
+`grammatik`. Einrichtung: [docs/entwicklungsumgebung.md](docs/entwicklungsumgebung.md).
 
 ## Aufbau
 
@@ -78,6 +84,6 @@ Das Gitter braucht den Raum Limbo (`#2`), den erst der erste Start anlegt.
 Nach dem Klonen fehlt außerdem `server/conf/secret_settings.py`. Die ganze
 Einrichtung Schritt für Schritt: [docs/entwicklungsumgebung.md](docs/entwicklungsumgebung.md).
 
-Im Spiel (als Builder): `@wildnis nereid = 16,17`. Danach `look`,
-`look <detail>`, Richtungen (`n`, `no`, `o`, `so`, `s`, `sw`, `w`, `nw`),
+Im Spiel (als Builder): `@wildnis nereid = 16,17`. Danach `schau`,
+`schau <detail>`, Richtungen (`n`, `no`, `o`, `so`, `s`, `sw`, `w`, `nw`),
 `klettere <richtung>` und `schwimme <richtung>`.

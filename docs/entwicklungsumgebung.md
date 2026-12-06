@@ -275,7 +275,7 @@ Die Datei `secret_settings.py` enthält den Schlüssel, mit dem Evennia Sitzunge
 
 **Woran du es erkennst:** `pip` endet mit `Successfully installed numpy-… opensimplex-0.4.5.1 scipy-…`; `evennia migrate` endet mit `Applying typeclasses.0018_tag_unique_constraint... OK`.
 
-💡 Die vier Einstellungen aus Schritt 7 sind in *murias* noch nicht gesetzt. Die 50 Tests laufen damit weiter durch (geprüft 06.12.2026).
+ℹ️ In *murias* ist das Contrib `german` eingeschaltet, und die vier Einstellungen aus Schritt 7 stehen in `server/conf/settings.py`. *murias* braucht deshalb den Fork aus Schritt 5; mit einem Evennia ohne das Contrib startet es nicht.
 
 ### Schritt 10 – Erster Start, dann die Orte erzeugen
 
@@ -298,7 +298,8 @@ Im Browser (`http://gaming.lan.seegson.net:4001`) oder per Telnet anmelden, dann
 
 ```
 @wildnis nereid = 16,17
-look
+schau
+schau die Halme
 wetter
 ```
 
@@ -310,7 +311,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world.wildlands
 ```
 
-**Woran du es erkennst:** `Ran 50 tests`, `OK`.
+**Woran du es erkennst:** `Ran 54 tests`, `OK`.
 
 ## Teil E – Täglicher Gebrauch
 
@@ -325,7 +326,6 @@ evennia test --settings settings.py world.wildlands
 
 Nach einem **Neustart der VM** läuft Evennia nicht von selbst wieder an – für eine Testumgebung ist das Absicht. Starten wie oben.
 
-Das Contrib ist in *murias* noch **nicht** eingeschaltet (`typeclasses/objects.py` dort erbt nicht vom Mixin). Das ist der nächste inhaltliche Schritt und gehört in einen eigenen Branch von *murias*, weil die Räume der Wildnis ihre Beschreibung selbst zusammensetzen.
 
 ## Teil F – Bearbeiten
 
@@ -349,7 +349,8 @@ Schlüssel (die Dateien ohne `.pub`).
 
 ## Offene Punkte
 
-- Das Contrib `german` in *murias* einschalten (eigener Branch).
+- Deutsche Befehle für Nehmen, Ablegen und Inventar (`get`, `drop`, `inventory` sind noch englisch).
+- Ablegen in der Wildnis: `drop` meldet „That can't be dropped“, obwohl das Ding danach auf dem Feld liegt; nach einem Neustart des Servers kam bei `look` einmal ein Fehler (Koordinaten fehlten). Nicht untersucht, tritt auch ohne das Contrib auf.
 - `/home/gaming/mud.alt` löschen, wenn aus dem alten Spiel `nyx` nichts mehr
   gebraucht wird.
 - Wenn das MUD dauerhaft laufen soll: Autostart als OpenRC-Dienst und nginx

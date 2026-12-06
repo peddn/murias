@@ -33,10 +33,12 @@ automatischen Wettersätze, nur `$state(...)` in der Beschreibung).
 import re
 
 from evennia import DefaultExit
+from evennia.contrib.base_systems.german import GermanObjectMixin
 from evennia.contrib.grid import wilderness
 from evennia.contrib.grid.extended_room.extended_room import ExtendedRoom
 from evennia.contrib.grid.xyzgrid.xyzroom import XYZExit, XYZRoom
 from evennia.utils import create, logger
+from evennia.utils.utils import iter_to_str
 
 from .rooms import DIRECTIONS
 from .weather import season, time_of_day
@@ -133,11 +135,12 @@ def weather_states(state):
     return states
 
 
-class PlaceRoom(XYZRoom, ExtendedRoom):
+class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
     """
     Raum in einem Ort. Verbindet XYZRoom (Koordinaten, Kartenanzeige) mit
     ExtendedRoom (Zustände, Details, Beschreibungen je Jahreszeit) und
-    ergänzt für Außenräume das Wetter.
+    ergänzt für Außenräume das Wetter. Das Mixin aus dem Contrib `german`
+    steht vorn und zählt Dinge im Raum mit Artikel und im richtigen Fall auf.
 
     """
 
@@ -243,7 +246,9 @@ class PlaceRoom(XYZRoom, ExtendedRoom):
         order = list(PLACE_DIRECTIONS)
         exits = self.filter_visible(self.contents_get(content_type="exit"), looker, **kwargs)
         exits = sorted(exits, key=lambda ex: order.index(ex.key) if ex.key in order else 99)
-        names = ", ".join(exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits)
+        names = iter_to_str(
+            (exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits), endsep=" und"
+        )
         return f"|wAusgänge:|n {names}" if names else ""
 
 
