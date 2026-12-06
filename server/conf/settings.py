@@ -55,6 +55,15 @@ GLOBAL_SCRIPTS = {
     },
 }
 
+# Deutsch. Die ersten beiden schalten Evennias eigene Übersetzung ein
+# ("Ausgänge:", "Du siehst:", "Kann 'Besen' nicht finden."). Die letzten
+# beiden legen fest, wie man eines von mehreren gleichen Dingen auswählt:
+# "2. Apfel" statt "Apfel-2". Empfohlen vom Contrib `german`, siehe dessen README.
+USE_I18N = True
+LANGUAGE_CODE = "de"
+SEARCH_MULTIMATCH_REGEX = r"^(?P<number>[0-9]+)\.\s*(?P<name>.*)(?P<args>)$"
+SEARCH_MULTIMATCH_TEMPLATE = " {number}. {name}{aliases}{info}\n"
+
 ######################################################################
 # Settings given in secret_settings.py override those in this file.
 ######################################################################

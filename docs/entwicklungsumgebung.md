@@ -9,10 +9,10 @@ Dieses Dokument wird aktuell gehalten, es ist kein Protokoll. Ändert sich ein
 Branch, ein Befehl oder eine Einstellung, wird es hier nachgezogen.
 
 **Stand der Prüfung (06.12.2026):** Die Schritte 1 bis 11 sind auf `gaming`
-so durchgeführt worden, wie sie hier stehen (Evennia 6.1.0, 24 Tests des
+so durchgeführt worden, wie sie hier stehen (Evennia 6.1.0, damals 24 Tests des
 Contribs und 50 Tests von `world.wildlands` grün, beide Spiele gestartet und
 im Browser bespielt). Die Deploy-Keys sind mit `ssh -T` geprüft; hochgeladen
-wurde von der VM noch nichts. Nicht ausprobiert: Teil F (Zed über SSH).
+wurde von der VM noch nichts.
 
 ## Ziel
 
@@ -173,7 +173,7 @@ evennia migrate
 evennia test evennia.contrib.base_systems.german
 ```
 
-**Woran du es erkennst:** `Found 24 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
+**Woran du es erkennst:** `Found 32 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
 
 ### Schritt 7 – Das Contrib in der Spielwiese einschalten
 
@@ -216,7 +216,7 @@ SEARCH_MULTIMATCH_REGEX = r"^(?P<number>[0-9]+)\.\s*(?P<name>.*)(?P<args>)$"
 SEARCH_MULTIMATCH_TEMPLATE = " {number}. {name}{aliases}{info}\n"
 ```
 
-Die ersten beiden schalten Evennias eigene Übersetzung ein: Die Meldungen des Evennia-Kerns kommen auf Deutsch (`Kann 'Besen' nicht finden.`, `Ausgänge:`, `Du siehst:`). Die letzten beiden ändern, wie man eines von mehreren gleichen Dingen auswählt: `2. Apfel` statt `Apfel-2`. Die Übersetzung ist unvollständig: Von 263 Texten sind 91 noch leer, und die englischen Standardbefehle (`get`, `inventory`, `help`) bleiben englisch – dafür ist das Contrib da.
+Die ersten beiden schalten Evennias eigene Übersetzung ein: Die Meldungen des Evennia-Kerns kommen auf Deutsch (`Kann 'Besen' nicht finden.`, `Ausgänge:`, `Du siehst:`). Die letzten beiden ändern, wie man eines von mehreren gleichen Dingen auswählt: `2. Apfel` statt `Apfel-2`. Die Übersetzung ist unvollständig: Von 246 Texten sind 87 noch leer und 7 als unsicher markiert (Stand 06.12.2026, gezählt mit `msgfmt --statistics`), und die englischen Standardbefehle (`get`, `inventory`, `help`) bleiben englisch – dafür ist das Contrib da.
 
 ### Schritt 8 – Starten und ausprobieren
 
@@ -275,7 +275,7 @@ Die Datei `secret_settings.py` enthält den Schlüssel, mit dem Evennia Sitzunge
 
 **Woran du es erkennst:** `pip` endet mit `Successfully installed numpy-… opensimplex-0.4.5.1 scipy-…`; `evennia migrate` endet mit `Applying typeclasses.0018_tag_unique_constraint... OK`.
 
-💡 Die vier Einstellungen aus Schritt 7 sind in *murias* noch nicht gesetzt. Die 50 Tests laufen damit weiter durch (geprüft 06.12.2026).
+ℹ️ In *murias* ist das Contrib `german` eingeschaltet, und die vier Einstellungen aus Schritt 7 stehen in `server/conf/settings.py`. *murias* braucht deshalb den Fork aus Schritt 5; mit einem Evennia ohne das Contrib startet es nicht.
 
 ### Schritt 10 – Erster Start, dann die Orte erzeugen
 
@@ -298,7 +298,8 @@ Im Browser (`http://gaming.lan.seegson.net:4001`) oder per Telnet anmelden, dann
 
 ```
 @wildnis nereid = 16,17
-look
+schau
+schau die Halme
 wetter
 ```
 
@@ -310,7 +311,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world.wildlands
 ```
 
-**Woran du es erkennst:** `Ran 50 tests`, `OK`.
+**Woran du es erkennst:** `Ran 54 tests`, `OK`.
 
 ## Teil E – Täglicher Gebrauch
 
@@ -325,19 +326,17 @@ evennia test --settings settings.py world.wildlands
 
 Nach einem **Neustart der VM** läuft Evennia nicht von selbst wieder an – für eine Testumgebung ist das Absicht. Starten wie oben.
 
-Das Contrib ist in *murias* noch **nicht** eingeschaltet (`typeclasses/objects.py` dort erbt nicht vom Mixin). Das ist der nächste inhaltliche Schritt und gehört in einen eigenen Branch von *murias*, weil die Räume der Wildnis ihre Beschreibung selbst zusammensetzen.
 
-## Teil F – 💡 Am Desktop in Zed arbeiten (freiwillig, nicht ausprobiert)
+## Teil F – Bearbeiten
 
-Zed kann einen Ordner auf einem anderen Rechner über SSH öffnen (*Remote Development*): Du arbeitest am Desktop, die Dateien und das Terminal liegen auf `gaming`.
+Bearbeitet wird auf der VM mit vim (oder `nvim`) über SSH. Für Python lohnt
+sich in `/home/gaming/.vimrc`:
 
-1. In Zed: **File → Open Remote** (Befehlspalette: `projects: open remote`), **Connect New Server**, `ssh gaming@gaming.lan.seegson.net`.
-2. Ordner `/home/gaming/mud` öffnen. Zed lädt beim ersten Mal ein Hilfsprogramm nach `~/.zed_server` auf die VM.
-3. Im Terminal von Zed wie gewohnt `. venv/bin/activate`.
+```
+set expandtab shiftwidth=4 softtabstop=4
+```
 
-Bekannte Einschränkung auf Alpine (Zed, Issue 57730): Die Sprachunterstützung für Python braucht Node.js, und das Node.js, das Zed selbst herunterlädt, läuft unter Alpine nicht. Abhilfe laut Zed: als root `apk add nodejs npm` (Alpine 3.25 liefert Node.js 26.13.1). Ohne das funktionieren Bearbeiten, Suchen und Terminal trotzdem, nur ohne Fehlerhinweise und Sprung zur Definition.
-
-Klappt die Verbindung nicht, bleibt vim über SSH – oder du bearbeitest einen Klon am Desktop und holst die Änderungen auf der VM mit `git pull`.
+Damit macht die Tabulatortaste vier Leerzeichen, wie Python es erwartet.
 
 ## Wenn etwas hakt
 
@@ -350,7 +349,8 @@ Schlüssel (die Dateien ohne `.pub`).
 
 ## Offene Punkte
 
-- Das Contrib `german` in *murias* einschalten (eigener Branch).
+- Deutsche Befehle für Nehmen, Ablegen und Inventar (`get`, `drop`, `inventory` sind noch englisch).
+- Ablegen in der Wildnis: `drop` meldet „That can't be dropped“, obwohl das Ding danach auf dem Feld liegt; nach einem Neustart des Servers kam bei `look` einmal ein Fehler (Koordinaten fehlten). Nicht untersucht, tritt auch ohne das Contrib auf.
 - `/home/gaming/mud.alt` löschen, wenn aus dem alten Spiel `nyx` nichts mehr
   gebraucht wird.
 - Wenn das MUD dauerhaft laufen soll: Autostart als OpenRC-Dienst und nginx
@@ -359,7 +359,5 @@ Schlüssel (die Dateien ohne `.pub`).
 ## Quellen
 
 - README des Contribs: `evennia/contrib/base_systems/german/README.md` im Fork
-- Zed, Issue 57730 (Node.js auf Alpine) und Issue 38712 (BusyBox-`wget`, behoben): https://github.com/zed-industries/zed/issues/57730 · https://github.com/zed-industries/zed/issues/38712
-- Zed, Remote Development (nicht gelesen): https://zed.dev/docs/remote-development
 - Evennia, Installation (nicht gelesen): https://www.evennia.com/docs/latest/Setup/Installation.html
 - GitHub, Fingerabdrücke der SSH-Schlüssel: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints

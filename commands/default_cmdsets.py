@@ -16,6 +16,7 @@ own cmdsets by inheriting from them or directly from `evennia.CmdSet`.
 
 from evennia import default_cmds
 
+from evennia.contrib.base_systems.german import GermanCmdSet
 from evennia.contrib.grid.xyzgrid.commands import XYZGridCmdSet
 
 from world.wildlands.commands import WildlandsCmdSet
@@ -40,6 +41,8 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         #
         self.add(XYZGridCmdSet)
         self.add(WildlandsCmdSet)
+        # deutsche Befehle (schau, grammatik) neben den englischen
+        self.add(GermanCmdSet)
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):

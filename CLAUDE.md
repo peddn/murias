@@ -13,6 +13,10 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
 - **Deutsche Grammatik kommt aus dem Contrib `german`** im Evennia-Fork
   (`peddn/evennia`, `evennia/contrib/base_systems/german/`). Was allgemein für
   deutsche Spiele gilt, gehört dorthin, nicht nach *murias*.
+- **Befehle folgen Evennias Schema:** Befehlswort, dann Argumente. Keine
+  Sonderbehandlung für nachgestellte Wörter wie in „schau den Dolch an“; der
+  Spieler bekommt die übliche Fehlermeldung und lässt das „an“ weg
+  (Entscheidung des Besitzers, 06.12.2026).
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
   Vor jedem Commit: `evennia test --settings settings.py world.wildlands`.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst

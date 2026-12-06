@@ -9,8 +9,14 @@ import itertools
 import random
 from unittest import mock
 
+from evennia import create_object
+from evennia.contrib.base_systems.german import CmdSchau, GermanObjectMixin
 from evennia.contrib.grid import wilderness
 from evennia.utils.test_resources import BaseEvenniaCommandTest, BaseEvenniaTest
+
+from commands.default_cmdsets import CharacterCmdSet
+from typeclasses.characters import Character
+from typeclasses.objects import Object
 
 from . import commands
 from .check import check_world
@@ -128,6 +134,10 @@ class TestWorld(BaseEvenniaTest):
 
 
 class TestWildlandsInGame(BaseEvenniaCommandTest):
+    # die Typeclasses des Spiels, sie bringen die deutsche Grammatik mit
+    character_typeclass = Character
+    object_typeclass = Object
+
     def setUp(self):
         super().setUp()
         wilderness.create_wilderness(
@@ -158,7 +168,9 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.enter(GRASS_BY_ROCK)
         west = [e for e in self.char1.location.exits if e.key == "west"][0]
         self.assertEqual(west.get_display_name(self.char1), "Westen (klettern)")
-        self.assertIn("Ausgänge:", self.char1.location.get_display_exits(self.char1))
+        exits = self.char1.location.get_display_exits(self.char1)
+        self.assertTrue(exits.startswith("|wAusgänge:|n Norden (klettern), Nordosten, "), exits)
+        self.assertTrue(exits.endswith(", Westen (klettern) und Nordwesten (klettern)"), exits)
         self.assertIn("norden", north.aliases.all())
         self.assertIn("n", north.aliases.all())
 
@@ -176,6 +188,30 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.call(commands.CmdWildLook(), "bäume", "Die Stämme sind so dick")
         self.call(commands.CmdWildLook(), "bäu", "Die Stämme sind so dick")
         self.call(commands.CmdWildLook(), "einhorn", "Could not find 'einhorn'.")
+
+    def test_things_get_german_grammar(self):
+        self.enter(GRASS)
+        room = self.char1.location
+        self.assertIsInstance(room, GermanObjectMixin)
+        dolch = create_object(Object, key="Dolch")
+        dolch.set_grammar("m", "Dolche", "rostig")
+        wilderness.enter_wilderness(dolch, coordinates=GRASS, name="nereid")
+        self.assertTrue(
+            room.get_display_things(self.char1).endswith(" einen rostigen Dolch"),
+            room.get_display_things(self.char1),
+        )
+        self.assertEqual(self.char1.search("den rostigen Dolch"), dolch)
+
+    def test_schau_detail(self):
+        self.enter(FOREST)
+        self.call(CmdSchau(), "die Bäume", "Die Stämme sind so dick")
+        self.call(CmdSchau(), "einhorn", "Could not find 'einhorn'.")
+
+    def test_german_commands_are_available(self):
+        cmdset = CharacterCmdSet()
+        cmdset.at_cmdset_creation()
+        for key in ("schau", "grammatik", "look", "wetter"):
+            self.assertTrue(cmdset.get(key), key)
 
     def test_walking_into_rock_is_refused(self):
         self.enter(GRASS_BY_ROCK)
@@ -417,6 +453,9 @@ class TestSentences(BaseEvenniaTest):
 class TestPlaces(BaseEvenniaCommandTest):
     """Orte aus normalen Räumen und ihre Zugänge, anhand von Furtheim und dem Wachturm."""
 
+    character_typeclass = Character
+    object_typeclass = Object
+
     def setUp(self):
         super().setUp()
         from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
@@ -456,6 +495,18 @@ class TestPlaces(BaseEvenniaCommandTest):
         self.assertEqual(market.xyz, (2, 2, "furtheim"))
         self.assertEqual(market.get_detail("brunnen"), "Ein achteckiges Becken aus grauem Stein.")
         self.assertEqual(self.problems, [])
+
+    def test_german_grammar_in_places(self):
+        market = self.place(2, 2)
+        self.assertIsInstance(market, GermanObjectMixin)
+        self.assertEqual(
+            market.get_display_exits(self.char1), "|wAusgänge:|n Norden, Osten, Süden und Westen"
+        )
+        dolch = create_object(Object, key="Dolch", location=market)
+        dolch.set_grammar("m", "Dolche", "rostig")
+        self.char1.location = market
+        self.assertTrue(market.get_display_things(self.char1).endswith(" einen rostigen Dolch"))
+        self.call(CmdSchau(), "den Brunnen", "Ein achteckiges Becken aus grauem Stein.")
 
     def test_indoor_and_outdoor(self):
         market = self.place(2, 2)
