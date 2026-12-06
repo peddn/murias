@@ -275,8 +275,6 @@ Die Datei `secret_settings.py` enthält den Schlüssel, mit dem Evennia Sitzunge
 
 💡 Die vier Einstellungen aus Schritt 7 sind in *murias* noch nicht gesetzt. Die 50 Tests laufen damit weiter durch (geprüft 06.12.2026).
 
-ℹ️ Bis die Doku-Änderungen gemergt sind, liegt dieses Dokument nur im Branch `claude/optimistic-mccarthy-bjmxxo`; der Code ist in `main` derselbe.
-
 ### Schritt 10 – Erster Start, dann die Orte erzeugen
 
 **Die Reihenfolge ist wichtig:** Erst der erste Start legt den Raum *Limbo* (`#2`) an, den das XYZ-Gitter als Heimatort braucht.

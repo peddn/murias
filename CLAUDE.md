@@ -48,6 +48,8 @@ erklären, besprechen, Fragen beantworten.
 
 - Nie direkt auf `main` committen. Änderungen kommen über einen Branch und
   einen Pull Request; der Besitzer merged selbst.
+- Pull Requests **nie beobachten** (kein Abonnieren von Kommentaren oder
+  Prüfläufen) und das auch nicht anbieten. Der Besitzer meldet sich selbst.
 - Keine Geheimnisse ins Repository: `server/conf/secret_settings.py`,
   Passwörter, private Schlüssel.
 
