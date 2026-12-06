@@ -110,7 +110,20 @@ ausprobiert.
     sind oder gar nicht existieren (Meer, Gebirge am Rand, Beschriftung).
     Das Prüfskript meldet das deshalb **nicht** als Fehler.
 
-  Noch offen: Farben (ein Zeichen pro Feld trägt keine Farbe), Ausschnitt
+  - **Farben (Tendenz des Besitzers, 06.12.2026):** Evennias Farbcodes
+    (`|g`, `|y`, …) stehen direkt in `display.map`; gelesen wird mit
+    Evennias `ANSIString`, das farbigen Text feldweise herausgibt
+    (ausprobiert). Die Spalten der Datei stehen dann nicht mehr unter denen
+    von `biome.map`, und `|` als Kartenzeichen muss `||` geschrieben werden.
+    Das wird in Kauf genommen, weil die Karte nicht von Hand, sondern mit
+    einem **externen Editor** gezeichnet werden soll. Verworfen: eine eigene
+    Ebene `color.map` mit einem Farbbuchstaben pro Feld.
+  - **Externer Karteneditor:** Idee des Besitzers, noch nicht geklärt, ob
+    ein vorhandenes Programm oder ein eigenes Werkzeug. Davon hängt ab, ob
+    die Datei Evennias Codes direkt enthält oder aus einem anderen Format
+    umgewandelt wird.
+
+  Noch offen: Ausschnitt
   und Zeichen für den Spieler, Anzeige über der Beschreibung oder als Befehl
   `karte`, Sichtweite je nach Gelände, Höhe und Nebel, Darstellung der Tore.
   Zu beachten: Die Kartengröße ist heute die der größten Ebene, und die Höhe
