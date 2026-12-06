@@ -62,6 +62,14 @@ erklären, besprechen, Fragen beantworten.
 - `docs/entwicklungsumgebung.md` wird aktuell gehalten: Ändert sich ein
   Branch, ein Befehl, eine Einstellung oder die Zahl der Tests, dort
   nachziehen.
+- `docs/offene-punkte.md` ist die Merkliste für Schwachstellen und
+  Aufgeschobenes, auch für das Contrib im Fork. Neue Funde dort eintragen,
+  Erledigtes streichen, Entscheidungen des Besitzers unter „Entschieden“.
+- `docs/wildlands.md` beschreibt das Wildlands-System und wächst mit dem
+  gemeinsamen Durchgehen; Plan und Stand stehen dort am Anfang. Nach jedem
+  besprochenen Teil den Abschnitt schreiben und den Stand nachziehen.
+- `docs/upstream/` enthält englische Notizen für Beiträge an Evennia; nur
+  dort ist die Doku nicht deutsch.
 - Die Entwicklung von *murias* und des Contribs wird **hier** beschrieben,
   nicht im Heimnetz-Repository (`peddn/heimnetz`). Dort steht nur, was auf
   der VM `gaming` installiert ist und läuft.

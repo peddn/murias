@@ -349,7 +349,9 @@ Schlüssel (die Dateien ohne `.pub`).
 
 ## Offene Punkte
 
-- Deutsche Befehle für Nehmen, Ablegen und Inventar (`get`, `drop`, `inventory` sind noch englisch).
+Schwachstellen und Aufgeschobenes stehen in
+[offene-punkte.md](offene-punkte.md). Zur Einrichtung selbst:
+
 - `/home/gaming/mud.alt` löschen, wenn aus dem alten Spiel `nyx` nichts mehr
   gebraucht wird.
 - Wenn das MUD dauerhaft laufen soll: Autostart als OpenRC-Dienst und nginx
