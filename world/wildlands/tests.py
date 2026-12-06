@@ -202,6 +202,24 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         )
         self.assertEqual(self.char1.search("den rostigen Dolch"), dolch)
 
+    def test_dropped_things_stay_on_their_field(self):
+        # braucht die Korrektur an Evennias wilderness (at_object_receive)
+        self.enter(GRASS)
+        stein = create_object(Object, key="Stein", location=self.char1)
+        self.assertTrue(stein.move_to(self.char1.location, quiet=True, move_type="drop"))
+        self.assertEqual(self.script.itemcoordinates[stein], GRASS)
+        self.script.move_obj(self.char1, FOREST)
+        self.script.move_obj(self.char1, GRASS)
+        self.assertEqual(stein.location, self.char1.location)
+
+    def test_entering_the_same_field_twice(self):
+        # braucht die Korrektur an Evennias wilderness (move_obj)
+        self.enter(GRASS)
+        self.enter(GRASS)
+        self.assertEqual(self.coordinates(), GRASS)
+        self.assertEqual(self.char1.location.coordinates, GRASS)
+        self.call(commands.CmdWildLook(), "", "Wiese")
+
     def test_schau_detail(self):
         self.enter(FOREST)
         self.call(CmdSchau(), "die Bäume", "Die Stämme sind so dick")

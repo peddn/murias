@@ -311,7 +311,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world.wildlands
 ```
 
-**Woran du es erkennst:** `Ran 54 tests`, `OK`.
+**Woran du es erkennst:** `Ran 56 tests`, `OK`.
 
 ## Teil E – Täglicher Gebrauch
 
@@ -350,7 +350,6 @@ Schlüssel (die Dateien ohne `.pub`).
 ## Offene Punkte
 
 - Deutsche Befehle für Nehmen, Ablegen und Inventar (`get`, `drop`, `inventory` sind noch englisch).
-- Ablegen in der Wildnis: `drop` meldet „That can't be dropped“, obwohl das Ding danach auf dem Feld liegt; nach einem Neustart des Servers kam bei `look` einmal ein Fehler (Koordinaten fehlten). Nicht untersucht, tritt auch ohne das Contrib auf.
 - `/home/gaming/mud.alt` löschen, wenn aus dem alten Spiel `nyx` nichts mehr
   gebraucht wird.
 - Wenn das MUD dauerhaft laufen soll: Autostart als OpenRC-Dienst und nginx
