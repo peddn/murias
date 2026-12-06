@@ -23,7 +23,7 @@ Am Ende liegt unter `/home/gaming/mud`:
 | `venv/` | Python-Umgebung (*venv*) mit Evennia und allen Paketen | neu angelegt |
 | `evennia/` | der Fork von Evennia mit dem Contrib `german`, **bearbeitbar** installiert | `github.com/peddn/evennia` |
 | `spielwiese/` | leeres Spiel nur zum Ausprobieren des Contribs | `evennia --init`, nicht auf GitHub |
-| `murias/` | dein MUD, Branch `orte` | `github.com/peddn/murias` |
+| `murias/` | dein MUD, Branch `main` | `github.com/peddn/murias` |
 
 **Bearbeitbar installiert** (`pip install -e`) heißt: Python benutzt den Ordner `evennia/` direkt. Was du dort änderst, gilt nach einem `evennia reload` sofort, ohne neue Installation.
 
@@ -262,7 +262,7 @@ evennia stop
 
 ```bash
 cd /home/gaming/mud
-git clone -b orte git@github-murias:peddn/murias.git
+git clone git@github-murias:peddn/murias.git
 cd murias
 pip install -r requirements.txt
 python -c "import secrets; print('SECRET_KEY = ' + repr(secrets.token_urlsafe(50)))" > server/conf/secret_settings.py
@@ -275,7 +275,7 @@ Die Datei `secret_settings.py` enthält den Schlüssel, mit dem Evennia Sitzunge
 
 💡 Die vier Einstellungen aus Schritt 7 sind in *murias* noch nicht gesetzt. Die 50 Tests laufen damit weiter durch (geprüft 06.12.2026).
 
-ℹ️ Der Branch `orte` ist der am weitesten fortgeschrittene Stand (die drei Pull Requests in `peddn/murias` bauen aufeinander auf und sind noch offen). Sind sie gemergt, wechselst du mit `git switch main && git pull`.
+ℹ️ Bis die Doku-Änderungen gemergt sind, liegt dieses Dokument nur im Branch `claude/optimistic-mccarthy-bjmxxo`; der Code ist in `main` derselbe.
 
 ### Schritt 10 – Erster Start, dann die Orte erzeugen
 

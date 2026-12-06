@@ -18,6 +18,22 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
   dazuschreiben, dass es ungeprüft ist.
 
+## Code gemeinsam durchgehen
+
+Der Besitzer will den Code nachvollziehen, nicht nur bekommen. An geeigneten
+Stellen den erstellten Code **am Quelltext** detailliert mit ihm durchgehen:
+erklären, besprechen, Fragen beantworten.
+
+- Geeignete Stellen: nach einem abgeschlossenen Baustein (neues Modul, neuer
+  Befehl, größerer Umbau), vor einem Pull Request, und immer wenn er danach
+  fragt.
+- Von selbst anbieten, statt darauf zu warten – aber nicht nach jeder kleinen
+  Änderung.
+- Am echten Code entlang, in der Reihenfolge, in der er abläuft: Datei und
+  Stelle nennen, was sie tut, warum sie so gebaut ist, welche Evennia-Mechanik
+  dahintersteckt. Auch Schwachstellen und offene Fragen ansprechen.
+- Ergibt das Gespräch Änderungen, erst besprechen, dann umbauen.
+
 ## Sprache
 
 - Antworten, Doku, Commit-Nachrichten und Texte im Spiel auf Deutsch.
