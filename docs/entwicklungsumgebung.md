@@ -173,7 +173,7 @@ evennia migrate
 evennia test evennia.contrib.base_systems.german
 ```
 
-**Woran du es erkennst:** `Found 32 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
+**Woran du es erkennst:** `Found 35 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
 
 ### Schritt 7 – Das Contrib in der Spielwiese einschalten
 
@@ -311,7 +311,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world.wildlands
 ```
 
-**Woran du es erkennst:** `Ran 56 tests`, `OK`.
+**Woran du es erkennst:** `Ran 60 tests`, `OK`.
 
 ## Teil E – Täglicher Gebrauch
 

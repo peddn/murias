@@ -15,9 +15,6 @@ ausprobiert.
 
 - **Nur Adjektive reichen nicht.** „nimm den rostigen“ wird nicht gefunden,
   es muss ein Nomen folgen. (geprüft)
-- **Namen aus mehreren Wörtern werden im Genitiv falsch gebeugt.** Aus
-  „Schwert aus Stahl“ wird „Schwert aus Stahls“. Abhilfe heute: `genitive`
-  von Hand setzen. (aus dem Code)
 - **Genitiv der Mehrzahl klingt hölzern:** „zwei roter Äpfel“ ist richtig,
   gebräuchlicher wäre „zweier roter Äpfel“. (geprüft)
 - **Anzahl 0** ergibt „0 Dolche“. Kommt im Spiel bisher nicht vor.
@@ -32,15 +29,8 @@ ausprobiert.
 
 ### Mixin und Suche (`german.py`)
 
-- **Ungefähre Treffer verdrängen gebeugte.** Evennias normale Suche findet
-  auch Wortanfänge. Liegen ein „Dolch“ und ein „Dolchetui“ im Raum, dürfte
-  `schau Dolche` das Etui finden, weil der Zweig für gebeugte Formen erst
-  läuft, wenn die normale Suche nichts findet. (aus dem Code)
-- **`schau an` findet „Anna“**, weil „an“ der Anfang des Namens ist.
-  Dieselbe Eigenheit. (geprüft)
-- **Gleichnamige Dinge werden mit der Grammatik des ersten aufgezählt.**
-  Zwei „Apfel“, von denen nur einer Grammatik hat, erscheinen als „zwei rote
-  Äpfel“; `schau die Äpfel` findet dann aber nur den einen. (geprüft)
+- **`schau an` findet „Anna“**, weil Evennias Suche auch Wortanfänge
+  findet und „an“ der Anfang des Namens ist. (geprüft)
 - **`get_display_things` ist eine Kopie** von Evennias Fassung und ruft kein
   `super()` auf. Ändert Evennia seine Fassung, bekommt das Contrib das nicht
   mit; steht in der Vererbung ein anderes Contrib dahinter (z.B. `clothing`),
@@ -133,20 +123,13 @@ ausprobiert.
   hinausragt, würde also das Wetter verschieben; die Anzeige-Ebene muss aus
   dieser Größenberechnung heraus. Gebaut wird nach dem Durchgehen des
   Wildlands-Systems.
-- **Ein Schritt auf ein gesperrtes Feld gibt keine Meldung.** `westen` vor
-  einer Steilwand bleibt stumm; nur `klettere westen` sagt „In diese
-  Richtung geht es nicht weiter.“ (geprüft, auch als normaler Spieler)
 - **`at_traverse` des Ausgangs ersetzt Evennias Fassung ganz**, statt sie zu
   erweitern. Ändert Evennia dort etwas, bekommt *murias* es nicht mit.
-- **Tore werden immer mit „das“ genannt** („durch das Nordtor“). Ein Zugang
-  mit anderem Geschlecht („die Pforte“) ergäbe falsches Deutsch; die Namen
-  der Zugänge haben keine Grammatik aus dem Contrib.
 - **Der Hinweis am Ausgang verschluckt Fehler.** `get_display_name` fängt
   drei Fehlerarten ab und zeigt dann einfach keinen Hinweis; ein echter
   Fehler bliebe unbemerkt.
 - **`klettere` und `schwimme` suchen den Ausgang selbst**, mit einer eigenen
   Schleife statt mit Evennias Suche.
-- **`@wildnis` meldet seine Benutzung auf Englisch** („Usage: …“).
 - **Ein unbekannter Platzhalter in einem Satz wird dem Spieler gezeigt.**
   Ein Tippfehler wie `{wohr}` erscheint wörtlich im Text; es gibt keinen
   Test, der die Platzhalter aller Sätze prüft. (geprüft)
@@ -189,7 +172,7 @@ ausprobiert.
   einmal von `xyzgrid`, einmal von Evennia.
 - **Nach `xyzgrid spawn` fehlen die Tore, bis der Server neu lädt.** Der
   Abgleich läuft nur beim Serverstart.
-- **28 der 56 Tests brauchen keine Datenbank, bekommen aber eine.**
+- **28 der 60 Tests brauchen keine Datenbank, bekommen aber eine.**
   `TestWorld`, `TestNoise`, `TestWeather` und `TestSentences` erben von
   Evennias Testklasse mit Datenbank, obwohl sie nur rechnen. Das
   widerspricht der Regel „reine Funktionen ohne Datenbank“ und kostet je
@@ -223,8 +206,7 @@ ausprobiert.
   „Wolf verlässt …“ statt „Ein Wolf verlässt …“.
 - **Mehrere Namen für ein Detail** (`"gras;wiese;halme"`) gibt es nur in der
   Wildnis. In den Orten hat jedes Detail genau einen Namen.
-- **`look` und `schau` sind zwei Befehle** nebeneinander. Der Hilfetext von
-  `look` ist halb deutsch, halb englisch.
+- **`look` und `schau` sind zwei Befehle** nebeneinander.
 - ***murias* startet nicht ohne den Fork** mit dem Contrib `german`.
 - **Altlast auf der VM `gaming`:** Dinge, die vor der Korrektur an der
   Wildnis dort abgelegt wurden, haben keinen Ort mehr.
@@ -266,6 +248,21 @@ Steht ausführlich (englisch) in
 Offen: Pull Request an `evennia/evennia`, Eintrag im Änderungsprotokoll,
 Evennias übrige Tests laufen lassen.
 
+## Erledigt
+
+- **Paket 1, Fehler, die ein Spieler bemerkt (06.12.2026):** Die Suche
+  prüft erst den genauen Namen, dann gebeugte Formen, dann Wortanfänge
+  („Dolche“ findet den Dolch, nicht das Dolchetui). Dinge werden nur
+  zusammengezählt, wenn Name und Grammatik gleich sind. In Namen aus
+  mehreren Wörtern wird das erste Wort gebeugt („des Schwerts aus Stahl“).
+  Zugänge haben ein Geschlecht (`Portal.gender`), Meldungen bilden daraus
+  den Artikel. Ein Schritt auf ein gesperrtes Feld antwortet immer mit „In
+  diese Richtung geht es nicht weiter.“ Die Befehle der Wildnis sprechen
+  durchgehend Deutsch.
+  Berichtigung dazu: Normale Spieler bekamen an der Steilwand schon vorher
+  eine Antwort (Evennias „Du kannst da nicht hingehen.“); stumm war es nur
+  für Superuser.
+
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
@@ -278,4 +275,8 @@ Evennias übrige Tests laufen lassen.
 - `func` in `schau` bleibt, der Satz für „nirgendwo“ steht deutsch im Code.
 - Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
 - Ausgänge werden mit „und“ aufgezählt.
+- Zugänge bekommen ein Geschlecht wie Dinge im Contrib, statt den Artikel
+  fest im Namen zu tragen.
+- Vor einem gesperrten Feld lautet die Antwort „In diese Richtung geht es
+  nicht weiter.“
 - Bearbeitet wird mit vim über SSH, nicht mit Zed.

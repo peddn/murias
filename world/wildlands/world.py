@@ -98,6 +98,8 @@ class Portal:
             das Feld läuft (also von Norden kommt), landet in diesem Raum.
             Aus jeder anderen Richtung ist der Zugang verschlossen.
         afar: Wie der Zugang vom Nachbarfeld aus aussieht, im Akkusativ.
+        gender: Geschlecht des Namens, "m", "f" oder "n". Bestimmt den Artikel
+            in Meldungen: "durch das Nordtor", "durch die Pforte".
         refuse: Meldung, wenn man aus einer falschen Richtung kommt.
 
     """
@@ -107,6 +109,7 @@ class Portal:
     targets: dict = field(default_factory=dict)
     afar: str = ""
     refuse: str = "Von hier aus kommst du dort nicht hinein."
+    gender: str = "n"
 
 
 @dataclass(frozen=True)

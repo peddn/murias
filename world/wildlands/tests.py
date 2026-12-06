@@ -5,6 +5,7 @@ Tests für die Wildnis-Mechanik, anhand der Testwelt Nereid.
 
 """
 
+import dataclasses
 import itertools
 import random
 from unittest import mock
@@ -20,7 +21,7 @@ from typeclasses.objects import Object
 
 from . import commands
 from .check import check_world
-from .rooms import WildlandsMapProvider, WildlandsRoom
+from .rooms import WildlandsMapProvider, WildlandsRoom, portal_phrase
 from .noise import Field
 from .places import GateExit, PlaceRoom, find_place_room, sync_portals
 from .scripts import weather_messages
@@ -261,6 +262,27 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
     def test_blocked_field_has_no_exit(self):
         self.enter(ROCK_BY_CLIFF)
         self.call(commands.CmdClimb(), "norden", "In diese Richtung geht es nicht weiter.")
+
+    def test_step_onto_blocked_field_says_so(self):
+        # Superuser dürfen gesperrte Ausgänge benutzen; auch sie bekommen eine Antwort
+        self.enter(ROCK_BY_CLIFF)
+        west = [e for e in self.char1.location.exits if e.key == "west"][0]
+        self.char1.msg = mock.Mock()
+        self.assertFalse(west.at_traverse(self.char1, west.destination))
+        self.char1.msg.assert_called_once_with("In diese Richtung geht es nicht weiter.")
+        self.assertEqual(self.coordinates(), ROCK_BY_CLIFF)
+        # der Weg, den Evennia für alle anderen nimmt
+        self.char1.msg.reset_mock()
+        west.at_failed_traverse(self.char1)
+        self.char1.msg.assert_called_once_with("In diese Richtung geht es nicht weiter.")
+
+    def test_commands_speak_german(self):
+        cmdset = commands.WildlandsCmdSet()
+        cmdset.at_cmdset_creation()
+        for cmd in cmdset.commands:
+            self.assertNotIn("Usage", cmd.__doc__, cmd.key)
+            self.assertNotIn("Example", cmd.__doc__, cmd.key)
+        self.call(commands.CmdEnterWild(), "", "Verwendung: @wildnis <welt> [= <x>,<y>]")
 
     def test_weather_commands(self):
         self.enter(GRASS)
@@ -585,6 +607,34 @@ class TestPlaces(BaseEvenniaCommandTest):
         self.assertTrue(south.at_traverse(self.char1, south.destination))
         self.assertEqual(self.char1.location, self.place(2, 4))
         self.assertNotIn(self.char1, self.script.db.itemcoordinates)
+
+    def test_gates_have_grammar(self):
+        self.assertEqual(portal_phrase("Nordtor"), "das Nordtor")
+        self.assertEqual(portal_phrase("Pforte", "f"), "die Pforte")
+        self.assertEqual(portal_phrase("Durchgang", "m"), "den Durchgang")
+        self.assertEqual(portal_phrase("Tor des Wachturms", "n"), "das Tor des Wachturms")
+        gate = [e for e in self.place(2, 4).exits if isinstance(e, GateExit)][0]
+        self.assertEqual(gate.db.gate_gender, "n")
+
+    def test_messages_use_the_article_of_the_gate(self):
+        portal = self.world.portals[(18, 7)]
+        self.world.portals[(18, 7)] = dataclasses.replace(portal, name="Pforte", gender="f")
+        self.addCleanup(self.world.portals.__setitem__, (18, 7), portal)
+        sync_portals(WORLD_PATH, "nereid")
+        self.addCleanup(sync_portals, WORLD_PATH, "nereid")
+        self.enter((18, 8))
+        south = self.wild_exit("south")
+        with mock.patch.object(WildlandsRoom, "msg_contents") as outside:
+            with mock.patch.object(PlaceRoom, "msg_contents") as inside:
+                self.assertTrue(south.at_traverse(self.char1, south.destination))
+        self.assertIn("durch die Pforte.", outside.call_args.args[0])
+        self.assertIn("durch die Pforte herein.", inside.call_args.args[0])
+        gate = [e for e in self.char1.location.exits if isinstance(e, GateExit)][0]
+        with mock.patch.object(PlaceRoom, "msg_contents") as inside:
+            with mock.patch.object(WildlandsRoom, "msg_contents") as outside:
+                self.assertTrue(gate.at_traverse(self.char1, gate.destination))
+        self.assertIn("durch die Pforte.", inside.call_args.args[0])
+        self.assertIn("durch die Pforte heraus.", outside.call_args.args[0])
 
     def test_wall_refuses_diagonal_entry(self):
         self.enter((17, 8))

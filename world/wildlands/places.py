@@ -40,7 +40,7 @@ from evennia.contrib.grid.xyzgrid.xyzroom import XYZExit, XYZRoom
 from evennia.utils import create, logger
 from evennia.utils.utils import iter_to_str
 
-from .rooms import DIRECTIONS
+from .rooms import DIRECTIONS, portal_phrase
 from .weather import season, time_of_day
 from .world import STEPS, Site, get_world
 
@@ -277,6 +277,7 @@ class GateExit(DefaultExit):
         wild_name (str): Name der Wildnis.
         wild_coordinates (tuple): Feld vor dem Tor.
         gate_name (str): Name des Zugangs, z.B. "Nordtor".
+        gate_gender (str): Geschlecht des Namens, "m", "f" oder "n".
 
     """
 
@@ -289,16 +290,16 @@ class GateExit(DefaultExit):
             return False
         name = traversing_object.get_display_name(None)
         origin = traversing_object.location
-        gate = self.db.gate_name or "Tor"
+        gate = portal_phrase(self.db.gate_name or "Tor", self.db.gate_gender)
         if not wilderness.enter_wilderness(
             traversing_object, coordinates=tuple(self.db.wild_coordinates), name=self.db.wild_name
         ):
             traversing_object.msg("Der Weg hinaus ist versperrt.")
             return False
         if origin:
-            origin.msg_contents(f"{name} verlässt den Ort durch das {gate}.")
+            origin.msg_contents(f"{name} verlässt den Ort durch {gate}.")
         traversing_object.location.msg_contents(
-            f"{name} kommt durch das {gate} heraus.", exclude=[traversing_object]
+            f"{name} kommt durch {gate} heraus.", exclude=[traversing_object]
         )
         traversing_object.at_post_move(origin)
         return True
@@ -351,6 +352,7 @@ def sync_portals(world_path, wilderness_name):
             exit_obj.db.wild_name = wilderness_name
             exit_obj.db.wild_coordinates = outside
             exit_obj.db.gate_name = portal.name
+            exit_obj.db.gate_gender = portal.gender
     for problem in problems:
         logger.log_warn(f"wildlands: {problem}")
     return problems

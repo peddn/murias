@@ -9,7 +9,7 @@ from evennia.commands.default.muxcommand import MuxCommand
 from evennia.contrib.grid import wilderness
 from evennia.contrib.grid.extended_room.extended_room import CmdExtendedRoomLook
 
-from .rooms import WildlandsMapProvider, WildlandsRoom
+from .rooms import BLOCKED_TEXT, WildlandsMapProvider, WildlandsRoom
 from .weather import HOUR, hour_of_day
 from .world import CLIMB, SWIM, WALK, get_world
 
@@ -18,7 +18,7 @@ class CmdWildLook(CmdExtendedRoomLook):
     """
     Umsehen
 
-    Usage:
+    Verwendung:
       look
       look <objekt>
       look <detail>
@@ -63,7 +63,7 @@ class _CmdMoveMode(MuxCommand):
                 exit_obj = candidate
                 break
         if not exit_obj or not exit_obj.access(caller, "traverse"):
-            caller.msg("In diese Richtung geht es nicht weiter.")
+            caller.msg(BLOCKED_TEXT)
             return
         if exit_obj.required_movement(caller) != self.mode:
             caller.msg(self.not_needed)
@@ -80,7 +80,7 @@ class CmdClimb(_CmdMoveMode):
     """
     Klettern
 
-    Usage:
+    Verwendung:
       klettere <richtung>
 
     Bewegt dich kletternd in eine Richtung. Nötig für jeden Schritt, der in
@@ -97,7 +97,7 @@ class CmdSwim(_CmdMoveMode):
     """
     Schwimmen
 
-    Usage:
+    Verwendung:
       schwimme <richtung>
 
     Bewegt dich schwimmend in eine Richtung. Nötig für jeden Schritt, der in
@@ -114,14 +114,14 @@ class CmdEnterWild(MuxCommand):
     """
     Wildnis betreten (Builder)
 
-    Usage:
+    Verwendung:
       @wildnis <welt> [= <x>,<y>]
 
     Legt die Wildnis einer Welt an, falls es sie noch nicht gibt, und setzt
     dich auf die angegebene Koordinate. Ohne Koordinate landest du auf dem
     ersten begehbaren Feld.
 
-    Example:
+    Beispiel:
       @wildnis nereid = 12,8
     """
 
@@ -133,7 +133,7 @@ class CmdEnterWild(MuxCommand):
         caller = self.caller
         name = self.lhs.strip().lower()
         if not name:
-            caller.msg("Usage: @wildnis <welt> [= <x>,<y>]")
+            caller.msg("Verwendung: @wildnis <welt> [= <x>,<y>]")
             return
         world_path = f"world.{name}"
         try:
@@ -184,7 +184,7 @@ class CmdWeather(MuxCommand):
     """
     Wetter ansehen
 
-    Usage:
+    Verwendung:
       wetter
 
     Beschreibt das Wetter an deinem Standort.
@@ -208,7 +208,7 @@ class CmdWeatherAdmin(MuxCommand):
     """
     Wetterwerte ansehen und Wetterzeit verschieben (Builder)
 
-    Usage:
+    Verwendung:
       @wetter
       @wetter/vor <stunden>
       @wetter/reset
@@ -240,7 +240,7 @@ class CmdWeatherAdmin(MuxCommand):
             try:
                 world.time_offset = world.time_offset + float(self.args) * HOUR
             except ValueError:
-                caller.msg("Usage: @wetter/vor <stunden>")
+                caller.msg("Verwendung: @wetter/vor <stunden>")
                 return
 
         t = world.now()

@@ -9,7 +9,7 @@ Provider, Raum und Ausgang für die Wildnis.
 
 """
 
-from evennia.contrib.base_systems.german import GermanObjectMixin
+from evennia.contrib.base_systems.german import GermanObjectMixin, noun_phrase
 from evennia.contrib.grid.wilderness.wilderness import (
     WildernessExit,
     WildernessMapProvider,
@@ -46,6 +46,25 @@ MOVEMENT_TEXT = {
         "schwimmen",
     ),
 }
+
+
+BLOCKED_TEXT = "In diese Richtung geht es nicht weiter."
+
+
+def portal_phrase(name, gender="n"):
+    """
+    Name eines Zugangs mit bestimmtem Artikel im Akkusativ, für Meldungen wie
+    "geht durch das Nordtor".
+
+    Args:
+        name (str): Name des Zugangs, z.B. "Nordtor".
+        gender (str): Geschlecht des Namens, "m", "f" oder "n".
+
+    Returns:
+        str: Zum Beispiel "das Nordtor", "die Pforte", "den Durchgang".
+
+    """
+    return noun_phrase(name, gender or "n", case="akk", definite=True)
 
 
 class WildlandsMapProvider(WildernessMapProvider):
@@ -202,16 +221,15 @@ class WildlandsExit(WildernessExit):
         if not traversing_object.at_pre_move(room):
             return False
         name = traversing_object.get_display_name(None)
+        gate = portal_phrase(portal.name, portal.gender)
         origin = traversing_object.location
         origin.msg_contents(
-            f"{name} geht nach {DIRECTIONS[self.key][1]} durch das {portal.name}.",
+            f"{name} geht nach {DIRECTIONS[self.key][1]} durch {gate}.",
             exclude=[traversing_object],
         )
         if not traversing_object.move_to(room, quiet=True, move_type="traverse"):
             return False
-        room.msg_contents(
-            f"{name} kommt durch das {portal.name} herein.", exclude=[traversing_object]
-        )
+        room.msg_contents(f"{name} kommt durch {gate} herein.", exclude=[traversing_object])
         return True
 
     def required_movement(self, traversing_object):
@@ -224,6 +242,9 @@ class WildlandsExit(WildernessExit):
     def at_traverse_coordinates(self, traversing_object, current_coordinates, new_coordinates):
         wilderness = self.wilderness
         if not wilderness.is_valid_coordinates(new_coordinates):
+            # Für Spieler ist dieser Ausgang gesperrt und unsichtbar. Hierher
+            # kommt nur, für wen keine Sperren gelten (Superuser).
+            self.at_failed_traverse(traversing_object)
             return False
         required = wilderness.mapprovider.world.required_movement(
             current_coordinates, new_coordinates
@@ -236,6 +257,14 @@ class WildlandsExit(WildernessExit):
                 traversing_object.msg("Das geht hier nicht.")
             return False
         return True
+
+    def at_failed_traverse(self, traversing_object, **kwargs):
+        """
+        Evennia-Hook: der Ausgang ist für das Objekt gesperrt, weil er auf ein
+        Feld führt, das es nicht gibt oder das man nicht betreten kann.
+
+        """
+        traversing_object.msg(BLOCKED_TEXT)
 
     def at_traverse(self, traversing_object, target_location):
         wilderness = self.wilderness
