@@ -10,6 +10,8 @@ Fälle, die Suche nach gebeugten Formen und die Befehle `schau` und
 
 ## Aufbau
 
+Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
+
 - `world/wildlands/` – Mechanik für eine handgezeichnete Wildnis, aufbauend auf
   dem Evennia-Contrib `grid/wilderness`. Enthält keinen Weltinhalt.
 - `world/nereid/` – Testwelt: Kartenebenen (`maps/*.map`), Biome, Regionen,

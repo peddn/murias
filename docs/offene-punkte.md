@@ -93,12 +93,21 @@ ausprobiert.
 
 ## 2. *murias*
 
-- **Das Wildlands-System ist nicht zusammenhängend dokumentiert.** Es gibt
-  rund 60 Zeilen im README (Karte, Wetter, Orte) und Modulbeschreibungen im
-  Code. Es fehlt eine Beschreibung des Aufbaus und eine Anleitung, wie man
-  eine Welt baut (Biom, Region, Überlagerung, Ort, Zugang, Wettersätze). Der
-  Code ist mit dem Besitzer auch noch nicht am Quelltext durchgegangen
-  worden.
+- **Vorhaben: das Wildlands-System durchgehen und dabei dokumentieren.**
+  In sechs Teilen, jeder Teil wird am Quelltext besprochen und ergibt einen
+  Abschnitt in [wildlands.md](wildlands.md). Plan und Stand stehen dort in
+  der Tabelle am Anfang. Teil 1 (Karte und Weltbeschreibung) ist erledigt,
+  als Nächstes kommt Teil 2 (Räume, Ausgänge, Bewegung).
+- **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
+  dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
+  es nicht. (aus dem Code)
+- **Gemischte Sprache bei den Feldnamen von `Site`:** `biom`, `bewegung`,
+  `ueberlagerung` neben `height`, `moisture`, `shelter`.
+- **Die Weltbeschreibung hält auch Zustand:** die Verschiebung der
+  Wetterzeit (`time_offset`) liegt an `WorldDefinition`, obwohl die Klasse
+  sonst nur beschreibt.
+- **Karten werden nur einmal gelesen.** Nach einer Änderung an einer
+  `.map`-Datei braucht es ein `evennia reload`.
 - **`get_display_exits` steht doppelt**, fast gleich in
   `world/wildlands/rooms.py` und `world/wildlands/places.py`.
 - **Eigene Meldungen benutzen den nackten Namen** (fünf Stellen in
