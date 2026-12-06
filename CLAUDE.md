@@ -33,6 +33,10 @@ erklären, besprechen, Fragen beantworten.
   Stelle nennen, was sie tut, warum sie so gebaut ist, welche Evennia-Mechanik
   dahintersteckt. Auch Schwachstellen und offene Fragen ansprechen.
 - Ergibt das Gespräch Änderungen, erst besprechen, dann umbauen.
+- Das gilt genauso für die Arbeit am **Evennia-Fork** (`peddn/evennia`), vor
+  allem am Contrib `german`. Die Regel steht hier und nicht im Fork, weil
+  dessen Regeldateien (`AGENTS.md`, `CLAUDE.md`) vom Evennia-Projekt stammen
+  und ein Eintrag dort in jeden Pull Request an Evennia mitwandern würde.
 
 ## Sprache
 
