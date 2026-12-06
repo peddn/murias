@@ -1,0 +1,165 @@
+# Offene Punkte und bekannte Schwachstellen
+
+Gesammelt beim gemeinsamen Durchgehen des Contribs `german` und beim
+Einschalten in *murias* (06.12.2026). Nichts davon ist dringend; es ist die
+Merkliste für später. Wird ein Punkt erledigt oder entschieden, hier
+streichen oder nach unten zu „Entschieden“ verschieben.
+
+Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
+**(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
+ausprobiert.
+
+## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
+
+### Grammatik (`grammar.py`)
+
+- **Nur Adjektive reichen nicht.** „nimm den rostigen“ wird nicht gefunden,
+  es muss ein Nomen folgen. (geprüft)
+- **Namen aus mehreren Wörtern werden im Genitiv falsch gebeugt.** Aus
+  „Schwert aus Stahl“ wird „Schwert aus Stahls“. Abhilfe heute: `genitive`
+  von Hand setzen. (aus dem Code)
+- **Genitiv der Mehrzahl klingt hölzern:** „zwei roter Äpfel“ ist richtig,
+  gebräuchlicher wäre „zweier roter Äpfel“. (geprüft)
+- **Anzahl 0** ergibt „0 Dolche“. Kommt im Spiel bisher nicht vor.
+  (aus dem Code)
+- **Die Endung muss nicht zum Fall passen.** „rotem Dolch“ und „roter Dolch“
+  finden dasselbe Ding. Das ist gewollt großzügig, steht hier nur, damit es
+  nicht als Fehler gemeldet wird. (geprüft)
+- **Adjektive mit Stammwechsel** muss der Builder so eintragen, wie sie vor
+  einer Endung lauten: `hoh` für „hoch“, `teur` für „teuer“, `dunkl` für
+  „dunkel“. Steht im README des Contribs; eine Prüfung oder Hilfe im Befehl
+  `grammatik` gibt es nicht.
+
+### Mixin und Suche (`german.py`)
+
+- **Ungefähre Treffer verdrängen gebeugte.** Evennias normale Suche findet
+  auch Wortanfänge. Liegen ein „Dolch“ und ein „Dolchetui“ im Raum, dürfte
+  `schau Dolche` das Etui finden, weil der Zweig für gebeugte Formen erst
+  läuft, wenn die normale Suche nichts findet. (aus dem Code)
+- **`schau an` findet „Anna“**, weil „an“ der Anfang des Namens ist.
+  Dieselbe Eigenheit. (geprüft)
+- **Gleichnamige Dinge werden mit der Grammatik des ersten aufgezählt.**
+  Zwei „Apfel“, von denen nur einer Grammatik hat, erscheinen als „zwei rote
+  Äpfel“; `schau die Äpfel` findet dann aber nur den einen. (geprüft)
+- **`get_display_things` ist eine Kopie** von Evennias Fassung und ruft kein
+  `super()` auf. Ändert Evennia seine Fassung, bekommt das Contrib das nicht
+  mit; steht in der Vererbung ein anderes Contrib dahinter (z.B. `clothing`),
+  wird dessen Fassung übergangen. (aus dem Code)
+- **Die Reihenfolge in `_GRAMMAR` muss zu `matches_phrase` passen.** Stellt
+  jemand dort zwei Parameter um, sucht das Mixin falsch, ohne Fehlermeldung.
+  Die Tests würden es bemerken. (aus dem Code)
+- **Die Suche hängt am Suchenden.** Ein Charakter ohne Mixin findet keine
+  gebeugten Formen, auch wenn die Dinge Grammatik haben. (aus dem Code)
+- **Suchen mit Einschränkung** auf Typeclass, Tag oder Attribut kennen nur
+  den Namen ohne Beugung. (aus dem Code)
+
+### Befehle (`german.py`) und Beispielwelt
+
+- **`schau <etwas>` sucht immer zweimal**: einmal still, um Details zu
+  erlauben, dann normal für die Meldungen. Unerheblich für die
+  Geschwindigkeit, aber unschön. (aus dem Code)
+- **Ein Detail ist unerreichbar, solange ein gleichnamiges Ding in
+  Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
+  `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
+  kein Ding trägt. (geprüft)
+- **Nehmen, Ablegen, Inventar fehlen auf Deutsch.** `get`, `drop`,
+  `inventory` sind englisch und bekommen den Nominativ: „You pick up ein
+  alter rostiger Dolch.“ (geprüft)
+- **Kein deutscher Hilfe-Befehl.** `hilfe schau` geht nicht, nur
+  `help schau`. (geprüft)
+- **Die Beispielwelt hängt den Befehlssatz fest an den Charakter**
+  (`persistent=True`); er bleibt, auch wenn die Beispielwelt gelöscht wird.
+  (aus dem Code)
+- **Die Beispielwelt speichert ein leeres `desc`** bei Dingen ohne
+  Beschreibung (`examine` zeigt `desc=None`). (geprüft)
+
+### Tests und Übersetzung
+
+- **Die deutsche Raumbeschreibung ist nur über einen Umweg getestet**
+  (`patch` auf die Übersetzungsfunktion), weil Evennias Tests ohne
+  Übersetzung laufen.
+- **Kein Test läuft mit den empfohlenen Einstellungen.** Die Schreibweise
+  „2. Apfel“ ist nur im laufenden Spiel ausprobiert.
+- **`django.mo` ist eine Binärdatei.** Ein Pull Request zeigt dafür nur
+  „geändert“; wer prüft, muss sie aus der `.po`-Datei neu erzeugen.
+
+### Zusammenspiel mit anderen Contribs
+
+- Verträglich (in *murias* im Einsatz): `wilderness`, `xyzgrid`,
+  `extended_room`.
+- Zusammenstoß zu erwarten, weil dieselben Hooks überschrieben werden:
+  `rpsystem` (Suche, „Personen“, „Du siehst“), `clothing` („Du siehst“).
+  (aus dem Code)
+
+## 2. *murias*
+
+- **Das Wildlands-System ist nicht zusammenhängend dokumentiert.** Es gibt
+  rund 60 Zeilen im README (Karte, Wetter, Orte) und Modulbeschreibungen im
+  Code. Es fehlt eine Beschreibung des Aufbaus und eine Anleitung, wie man
+  eine Welt baut (Biom, Region, Überlagerung, Ort, Zugang, Wettersätze). Der
+  Code ist mit dem Besitzer auch noch nicht am Quelltext durchgegangen
+  worden.
+- **`get_display_exits` steht doppelt**, fast gleich in
+  `world/wildlands/rooms.py` und `world/wildlands/places.py`.
+- **Eigene Meldungen benutzen den nackten Namen** (fünf Stellen in
+  `rooms.py` und `places.py`, z.B. „… verlässt den Ort durch das Nordtor“).
+  Für Spielercharaktere stimmt das. Ein Wesen mit Grammatik stünde dort als
+  „Wolf verlässt …“ statt „Ein Wolf verlässt …“.
+- **Mehrere Namen für ein Detail** (`"gras;wiese;halme"`) gibt es nur in der
+  Wildnis. In den Orten hat jedes Detail genau einen Namen.
+- **`look` und `schau` sind zwei Befehle** nebeneinander. Der Hilfetext von
+  `look` ist halb deutsch, halb englisch.
+- ***murias* startet nicht ohne den Fork** mit dem Contrib `german`.
+- **Altlast auf der VM `gaming`:** Dinge, die vor der Korrektur an der
+  Wildnis dort abgelegt wurden, haben keinen Ort mehr.
+
+## 3. Evennias deutsche Übersetzung (`evennia/locale/de`)
+
+Stand 06.12.2026, gezählt mit `msgfmt --statistics`: 152 übersetzt, 87 leer,
+7 als unsicher markiert; dazu etwa 3 Texte, die im Code stehen, aber in der
+Datei fehlen.
+
+Für Spieler sichtbar und noch englisch:
+
+| Englisch | Wo |
+|---|---|
+| `somewhere`, `nowhere` | Ortsangaben in Meldungen |
+| `{self} say, "…"` · `{object} says, "…"` | sagen |
+| `{self} whisper to …` · `{object} whispers: …` | flüstern |
+| `You` | das „Du“ in solchen Sätzen |
+| ` (carried)` | Zusatz in der Trefferliste |
+| `A character named '…' already exists.` | Charakter anlegen |
+| `Your current location has ceased to exist, …` | Raum gelöscht |
+| `This place should not exist ... contact an admin.` | Raum gelöscht |
+| `You become {key}.` | unsicher markiert |
+| `{object} is leaving {origin}, heading for {destination}.` | unsicher markiert; sehen andere beim Weggehen |
+| `Could not view '{target_name}'.` | unsicher markiert |
+| `You cannot drop {obj}` | unsicher markiert |
+| ` (exit to {destination})` | unsicher markiert |
+
+Der Rest betrifft den Zeileneditor für Builder (55 Texte) und die Prüfung
+von Einstellungen (20 Texte).
+
+Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
+`inventory`, `help`) sind im Evennia-Code gar nicht zum Übersetzen markiert.
+
+## 4. Korrektur an Evennias `wilderness` einreichen
+
+Steht ausführlich (englisch) in
+[upstream/wilderness-move-hooks.md](upstream/wilderness-move-hooks.md).
+Offen: Pull Request an `evennia/evennia`, Eintrag im Änderungsprotokoll,
+Evennias übrige Tests laufen lassen.
+
+## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
+- Globale Suchen kennen nur den Namen ohne Beugung.
+- Befehle folgen Evennias Schema; kein nachgestelltes „an“.
+- Mehrere gleiche Dinge: Evennias Mechanik bleibt, die Form „2. Apfel“ kommt
+  aus den Einstellungen.
+- Beschriftungen der Raumbeschreibung kommen aus Evennias Übersetzung.
+- `schau` zeigt Details über `get_detail`, ohne Meldung an die Umstehenden.
+- `func` in `schau` bleibt, der Satz für „nirgendwo“ steht deutsch im Code.
+- Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
+- Ausgänge werden mit „und“ aufgezählt.
+- Bearbeitet wird mit vim über SSH, nicht mit Zed.
