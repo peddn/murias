@@ -1,8 +1,9 @@
 # Das Wildlands-System
 
 Beschreibung der Wildnis-Mechanik in `world/wildlands/` und der Testwelt in
-`world/nereid/`. Dieses Dokument entsteht Teil für Teil, während der Code
-gemeinsam am Quelltext durchgegangen wird.
+`world/nereid/`. Dieses Dokument ist Teil für Teil entstanden, während der
+Code gemeinsam am Quelltext durchgegangen wurde. Bei Änderungen am Code den
+passenden Abschnitt nachziehen.
 
 ## Vorhaben und Stand
 
@@ -13,7 +14,7 @@ gemeinsam am Quelltext durchgegangen wird.
 | 3 | Beschreibungen, Nachbarfelder und Details | `world.py` (`describe…`, `get_details`), `sentences.py` | durchgegangen 06.12.2026 |
 | 4 | Wetter | `noise.py`, `weather.py`, `world.py` (Wetter), `nereid/sentences.py`, `scripts.py`, `weathermap.py`, Befehle `wetter` und `@wetter` | durchgegangen 06.12.2026 |
 | 5 | Orte und Zugänge | `places.py`, `nereid/places.py`, `nereid/portals.py` | durchgegangen 06.12.2026 |
-| 6 | Tests und Werkzeuge | `tests.py`, `tools/play.py` | offen |
+| 6 | Tests und Werkzeuge | `tests.py`, `tools/play.py` | durchgegangen 06.12.2026 |
 
 Schwachstellen, die dabei auffallen, stehen in
 [offene-punkte.md](offene-punkte.md).
@@ -593,3 +594,81 @@ Warnung im Protokoll. Deshalb das `evennia reload` nach `xyzgrid spawn`.
 4. `python -m world.wildlands.check world.nereid` – meldet Tore ohne Zugang
    und Zugänge, die von außen nicht erreichbar sind.
 5. `evennia xyzgrid add …`, `evennia xyzgrid spawn`, `evennia reload`.
+
+## Teil 6: Tests und Werkzeuge
+
+### Die Tests (`world/wildlands/tests.py`)
+
+```bash
+evennia test --settings settings.py world.wildlands
+```
+
+56 Tests in sechs Klassen (Stand 06.12.2026, Laufzeit gut 40 Sekunden):
+
+| Klasse | Tests | prüft | Laufzeit |
+|---|---|---|---|
+| `TestWorld` | 10 | Karte, Biome, Bewegung, Höhe, Namen, Beschreibung, Details (Teil 1 und 3) | 4 s |
+| `TestWildlandsInGame` | 13 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
+| `TestNoise` | 2 | Referenzwerte und Wertebereich des Rauschens | 1 s |
+| `TestWeather` | 9 | Kalender, Wetter als reine Funktion, Zustand, nasser Boden (Teil 4) | 5 s |
+| `TestSentences` | 7 | Satzauswahl und Vollständigkeit der Wettersätze | 3 s |
+| `TestPlaces` | 15 | Orte, Wetter und Zustände in Orten, Tore hinein und hinaus (Teil 5) | 20 s |
+
+Eine einzelne Klasse oder einen einzelnen Test lässt man laufen, indem man
+den Pfad verlängert:
+
+```bash
+evennia test --settings settings.py world.wildlands.tests.TestWeather
+evennia test --settings settings.py world.wildlands.tests.TestWeather.test_calendar
+```
+
+**Feste Stellen und feste Zeit.** Am Anfang der Datei stehen benannte
+Koordinaten der Testkarte (`GRASS`, `ROCK`, `LAKE`, `BRIDGE`, …) und eine
+feste Spielzeit `SUMMER_DAY`. Tests im Spiel ersetzen `WorldDefinition.now`
+durch diese Zeit, damit das Wetter während eines Tests nicht umschlägt.
+
+**Vier Arten von Tests:**
+
+- **Beispiele:** eine bestimmte Eingabe, ein bestimmtes Ergebnis
+  (`test_climb`, `test_enter_through_gate`).
+- **Eigenschaften über viele Stichproben:** `TestWeather` zieht 600 zufällige
+  Paare aus Ort und Zeit, mit festem Startwert, also bei jedem Lauf
+  dieselben. Geprüft wird, was immer gelten muss: kein Niederschlag ohne
+  Wolken, Schnee nur unter 0,5 Grad, Nebel nur bei Windstille.
+- **Vollständigkeit der Texte:** `TestSentences` geht alle Kombinationen
+  durch und verlangt, dass es zu jeder einen Satz gibt, z.B. zu jedem
+  Niederschlag bei jedem Wind in jedem Biom, und zu jedem Wetterwechsel eine
+  Meldung. Diese Tests prüfen den Inhalt der Welt, nicht die Mechanik: Wer
+  ein Biom hinzufügt, erfährt hier, welche Sätze fehlen.
+- **Suchen in der Zeit:** Tests wie `test_ground_remembers_rain` gehen
+  Stunde für Stunde durch bis zu 60 Tage, bis der gesuchte Fall eintritt
+  (Regen hört auf), und prüfen ihn dann.
+
+**Schutz der Zahlen:** `TestNoise.test_reference_values` hält drei Werte des
+Rauschens fest. Schlägt er nach einem Update der Bibliothek fehl, hat sich
+das Wetter der ganzen Welt verschoben.
+
+**Schutz der Karte:** `TestWorld.test_map_has_no_problems` lässt das
+Prüfskript laufen (Teil 1).
+
+### Werkzeuge
+
+| Werkzeug | Aufruf | Zweck |
+|---|---|---|
+| Prüfskript | `python -m world.wildlands.check world.nereid` | Karte zeichnen und auf Widersprüche prüfen (Teil 1) |
+| Wetterkarte | `python -m world.wildlands.weathermap world.nereid --start 0 --frames 4 --step 3` | Wetter über die ganze Karte und die Zeit (Teil 4) |
+| Telnet-Skript | `python tools/play.py <konto> <passwort> "befehl 1" "befehl 2"` | Befehle an den laufenden Server schicken und den Mitschnitt ausgeben |
+| `@wildnis`, `@wetter` | im Spiel, Builder | Feld betreten; Wetterwerte ansehen und die Wetterzeit verschieben |
+| `quell` / `unquell` | im Spiel | sehen, was ein Spieler ohne Sonderrechte sieht |
+
+`tools/play.py` verbindet sich mit `localhost:4000`, meldet sich an,
+schickt die Befehle nacheinander und wartet nach jedem kurz auf die
+Antwort. Mit `--ansi` bleiben die Farbcodes erhalten. Gedacht zum schnellen
+Nachstellen eines Ablaufs, nicht als Test.
+
+### Abhängigkeiten (`requirements.txt`)
+
+- `opensimplex==0.4.5.1` – das Rauschen, auf eine Version festgelegt.
+- `scipy` – wird von `xyzgrid` für die Wegsuche gebraucht.
+- Dazu der Evennia-Fork mit dem Contrib `german`
+  ([entwicklungsumgebung.md](entwicklungsumgebung.md)).

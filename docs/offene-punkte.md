@@ -96,8 +96,9 @@ ausprobiert.
 - **Vorhaben: das Wildlands-System durchgehen und dabei dokumentieren.**
   In sechs Teilen, jeder Teil wird am Quelltext besprochen und ergibt einen
   Abschnitt in [wildlands.md](wildlands.md). Plan und Stand stehen dort in
-  der Tabelle am Anfang. Teil 1 (Karte und Weltbeschreibung) ist erledigt,
-  als Nächstes kommt Teil 2 (Räume, Ausgänge, Bewegung).
+  der Tabelle am Anfang. **Alle sechs Teile sind durchgegangen
+  (06.12.2026).** Der Punkt bleibt als Hinweis stehen: Bei Änderungen am
+  Wildlands-System den passenden Abschnitt dort nachziehen.
 - **Vorhaben: eine sichtbare Karte der Wildnis für Spieler.** Bisher gibt es
   keine; die Zeichen in `biome.map` sind nur Zeichen für den Autor.
   Entschieden vom Besitzer (06.12.2026):
@@ -188,6 +189,22 @@ ausprobiert.
   einmal von `xyzgrid`, einmal von Evennia.
 - **Nach `xyzgrid spawn` fehlen die Tore, bis der Server neu lädt.** Der
   Abgleich läuft nur beim Serverstart.
+- **28 der 56 Tests brauchen keine Datenbank, bekommen aber eine.**
+  `TestWorld`, `TestNoise`, `TestWeather` und `TestSentences` erben von
+  Evennias Testklasse mit Datenbank, obwohl sie nur rechnen. Das
+  widerspricht der Regel „reine Funktionen ohne Datenbank“ und kostet je
+  Test knapp eine halbe Sekunde.
+- **`TestPlaces` baut für jeden Test alle Orte neu auf** und braucht 20 der
+  gut 40 Sekunden.
+- **Mechanik und Testwelt sind in den Tests verwoben.** Die Tests benutzen
+  feste Koordinaten von Nereid; wer die Testkarte umzeichnet, muss sie
+  nachziehen.
+- **Nicht getestet:** das Skript `WeatherWatch` selbst (nur die Funktion,
+  die die Meldungen auswählt), die Wetterkarte und `tools/play.py`.
+- **`tools/play.py` nimmt das Passwort auf der Befehlszeile.** Es steht
+  damit in der Befehlsgeschichte der Shell und ist für andere Benutzer des
+  Rechners in der Prozessliste sichtbar. Adresse und Port sind fest.
+- **`scipy` ist in `requirements.txt` nicht auf eine Version festgelegt.**
 - **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
   dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
   es nicht. (aus dem Code)
