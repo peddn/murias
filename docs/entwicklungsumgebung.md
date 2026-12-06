@@ -8,11 +8,11 @@ nur der Paketbefehl in Schritt 3 und die Pfade.
 Dieses Dokument wird aktuell gehalten, es ist kein Protokoll. Ändert sich ein
 Branch, ein Befehl oder eine Einstellung, wird es hier nachgezogen.
 
-**Stand der Prüfung (06.12.2026):** Die Schritte 3, 5, 6 und 9 bis 11 liefen in
-einem Container mit Alpine 3.25.0 und Python 3.14.10 durch, ohne Compiler. Die
-Schritte 7 und 8 habe ich unter Alpine 3.24.4 durchgespielt. Nicht geprüft:
-das Hochladen über die Deploy-Keys, der Fingerabdruck von GitHub in Schritt 4
-und Teil F (Zed über SSH).
+**Stand der Prüfung (06.12.2026):** Die Schritte 1 bis 11 sind auf `gaming`
+so durchgeführt worden, wie sie hier stehen (Evennia 6.1.0, 24 Tests des
+Contribs und 50 Tests von `world.wildlands` grün, beide Spiele gestartet und
+im Browser bespielt). Die Deploy-Keys sind mit `ssh -T` geprüft; hochgeladen
+wurde von der VM noch nichts. Nicht ausprobiert: Teil F (Zed über SSH).
 
 ## Ziel
 
@@ -72,11 +72,13 @@ mkdir /home/gaming/mud
 
 **Woran du es erkennst:** `ls /home/gaming/mud.alt` zeigt `venv` und `nyx`, `/home/gaming/mud` ist leer.
 
-### Schritt 3 – `git` installieren (als root, nur wenn es in Schritt 1 fehlte)
+### Schritt 3 – `git` installieren (nur wenn es in Schritt 1 fehlte)
 
 ```bash
-apk add git
+doas apk add git
 ```
+
+Auf `gaming` darf das Konto `gaming` `doas` benutzen (das Gegenstück zu `sudo` auf Alpine). Sonst als root `apk add git`.
 
 **Woran du es erkennst:** `git --version` nennt eine Version. Einen Compiler brauchst du nicht.
 
@@ -129,7 +131,7 @@ ssh -T github-evennia
 ssh -T github-murias
 ```
 
-**Woran du es erkennst:** Beim ersten Mal fragt SSH nach dem Fingerabdruck von GitHub – vergleiche ihn mit der Seite von GitHub (Link unter „Quellen“; für ED25519 sollte dort `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` stehen – dieser Wert ist nicht nachgeprüft), erst dann `yes`. Danach antwortet GitHub mit `Hi peddn/evennia! You've successfully authenticated …` beziehungsweise `Hi peddn/murias! …`.
+**Woran du es erkennst:** Beim ersten Mal fragt SSH nach dem Fingerabdruck von GitHub – vergleiche ihn mit der Seite von GitHub (Link unter „Quellen“; für ED25519 steht dort `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, nachgelesen am 06.12.2026), erst dann `yes`. Danach antwortet GitHub mit `Hi peddn/evennia! You've successfully authenticated …` beziehungsweise `Hi peddn/murias! …`.
 
 Einmalig den Namen für Commits setzen (die Adresse steht später öffentlich in jedem Commit; GitHub bietet dafür unter *Settings → Emails* eine `…@users.noreply.github.com`-Adresse an):
 
@@ -275,8 +277,6 @@ Die Datei `secret_settings.py` enthält den Schlüssel, mit dem Evennia Sitzunge
 
 💡 Die vier Einstellungen aus Schritt 7 sind in *murias* noch nicht gesetzt. Die 50 Tests laufen damit weiter durch (geprüft 06.12.2026).
 
-ℹ️ Bis die Doku-Änderungen gemergt sind, liegt dieses Dokument nur im Branch `claude/optimistic-mccarthy-bjmxxo`; der Code ist in `main` derselbe.
-
 ### Schritt 10 – Erster Start, dann die Orte erzeugen
 
 **Die Reihenfolge ist wichtig:** Erst der erste Start legt den Raum *Limbo* (`#2`) an, den das XYZ-Gitter als Heimatort braucht.
@@ -362,4 +362,4 @@ Schlüssel (die Dateien ohne `.pub`).
 - Zed, Issue 57730 (Node.js auf Alpine) und Issue 38712 (BusyBox-`wget`, behoben): https://github.com/zed-industries/zed/issues/57730 · https://github.com/zed-industries/zed/issues/38712
 - Zed, Remote Development (nicht gelesen): https://zed.dev/docs/remote-development
 - Evennia, Installation (nicht gelesen): https://www.evennia.com/docs/latest/Setup/Installation.html
-- GitHub, Fingerabdrücke der SSH-Schlüssel (nicht gelesen): https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+- GitHub, Fingerabdrücke der SSH-Schlüssel: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
