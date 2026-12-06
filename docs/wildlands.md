@@ -9,7 +9,7 @@ gemeinsam am Quelltext durchgegangen wird.
 | Teil | Inhalt | Dateien | Stand |
 |---|---|---|---|
 | 1 | Karte und Weltbeschreibung | `maps.py`, `world.py` (Anfang und Abfragen), `check.py`, `nereid/__init__.py`, `nereid/biomes.py`, `nereid/maps/` | durchgegangen 06.12.2026 |
-| 2 | Die Wildnis im Spiel: Räume, Ausgänge, Gehen, Klettern, Schwimmen | `rooms.py`, `commands.py` (Bewegung, `@wildnis`), Serverstart | offen |
+| 2 | Die Wildnis im Spiel: Räume, Ausgänge, Gehen, Klettern, Schwimmen | `rooms.py`, `commands.py` (Bewegung, `@wildnis`), `server/conf/at_server_startstop.py` | durchgegangen 06.12.2026 |
 | 3 | Beschreibungen, Nachbarfelder und Details | `world.py` (`describe…`, `get_details`), `sentences.py` | offen |
 | 4 | Wetter | `noise.py`, `weather.py`, `world.py` (Wetter), `nereid/sentences.py`, `scripts.py`, `weathermap.py`, Befehle `wetter` und `@wetter` | offen |
 | 5 | Orte und Zugänge | `places.py`, `nereid/places.py`, `nereid/portals.py` | offen |
@@ -127,3 +127,95 @@ Dieselbe Prüfung läuft als Test (`test_map_has_no_problems`).
   und der passenden Ebene.
 - **Höhe ändern:** Ziffern in `height.map`; ohne Ziffer gilt die Höhe des
   Bioms.
+
+## Teil 2: Die Wildnis im Spiel
+
+### Was Evennias `wilderness` vorgibt
+
+Die Wildnis hat nicht einen Raum pro Feld. Evennias Contrib arbeitet so:
+
+- Pro Wildnis gibt es **ein Skript** (`WildernessScript`) in der Datenbank.
+  Es führt zwei Listen: `itemcoordinates` (welches Objekt steht auf welcher
+  Koordinate) und `rooms` (welcher Raum zeigt gerade welche Koordinate).
+- Ein **Raum ist ein Sichtfenster.** Er wird erst angelegt, wenn jemand ein
+  Feld betritt, und zeigt dann dessen Koordinate. Geht der letzte weg, wird
+  derselbe Raum für das nächste Feld wiederverwendet. Stehen zwei Spieler
+  auf verschiedenen Feldern, gibt es zwei Räume.
+- Jeder Raum hat **acht Ausgänge**, die in den Raum selbst zurückführen.
+  „Gehen“ heißt: die Koordinate ändern, nicht den Raum wechseln.
+- Woher die Karte kommt, bestimmt ein **Map-Provider**. Das ist die Stelle,
+  an der *murias* einhängt.
+
+### Der Map-Provider (`rooms.py`, `WildlandsMapProvider`)
+
+Verbindet Evennias Wildnis mit der Weltbeschreibung aus Teil 1:
+
+| Evennia fragt | *murias* antwortet mit |
+|---|---|
+| Welche Klasse hat ein Raum, ein Ausgang? | `WildlandsRoom`, `WildlandsExit` |
+| Ist diese Koordinate gültig? | `world.is_valid(k)` |
+| Wie heißt der Ort? | `world.get_location_name(k)` |
+
+Der Provider wird vom Contrib in der Datenbank gespeichert. Er hält deshalb
+nur den Python-Pfad der Welt (`"world.nereid"`) und holt die Welt bei jedem
+Zugriff frisch. So wirkt eine Änderung an der Welt nach einem Neuladen,
+ohne dass in der Datenbank etwas veraltet.
+
+### Der Raum (`WildlandsRoom`)
+
+Der Raum speichert nichts über sein Feld. Name, Beschreibung, Details und
+die Liste der Ausgänge werden bei jedem Ansehen aus der Koordinate
+berechnet. Builder sehen hinter dem Namen Koordinate und Höhe.
+
+### Der Ausgang (`WildlandsExit`)
+
+- **Namen:** Die Ausgänge heißen intern englisch (`north`, `east`, …), wie
+  Evennia sie anlegt. `DIRECTIONS` ordnet jedem deutsche Eingaben
+  (`norden`, `o`, `no`, …) und den Anzeigenamen zu. Die deutschen Eingaben
+  werden beim Anlegen des Ausgangs als Aliase eingetragen; Evennias Kürzel
+  (`n`, `ne`, `e`, …) bleiben daneben gültig.
+- **Hinweis am Namen:** „Westen (klettern)“, „Osten (schwimmen)“ oder der
+  Name eines Tores. Er hängt davon ab, wo der Betrachter steht, und wird
+  deshalb für jeden Betrachter berechnet.
+- **Der Schritt** (`at_traverse`): Liegt auf dem Zielfeld ein Zugang, geht
+  es in den Ort (Teil 5). Sonst wird geprüft, ob die verlangte
+  Fortbewegungsart zur gewählten passt; dann folgen die Meldung an die
+  Zurückbleibenden, der Wechsel der Koordinate über `move_obj` und die
+  Meldung an die neuen Nachbarn.
+
+### Gehen, Klettern, Schwimmen
+
+Eine Richtung allein (`westen`) bedeutet Gehen. Verlangt der Schritt etwas
+anderes, kommt ein Hinweis mit dem passenden Befehl.
+
+`klettere <richtung>` und `schwimme <richtung>` (`commands.py`) suchen den
+Ausgang, prüfen, dass der Schritt genau diese Art verlangt, und setzen dann
+für die Dauer des Schrittes ein Merkzeichen am Charakter
+(`ndb.wild_move_mode`). Der Ausgang liest es und lässt den Schritt zu.
+Danach wird es wieder entfernt, auch wenn unterwegs ein Fehler auftritt.
+
+| Eingabe | Schritt verlangt | Ergebnis |
+|---|---|---|
+| `westen` | gehen | geht |
+| `westen` | klettern | Hinweis auf `klettere` |
+| `klettere westen` | klettern | klettert |
+| `klettere süden` | gehen | „Dorthin musst du nicht klettern.“ |
+| `schwimme osten` | schwimmen | schwimmt |
+
+### Gesperrte Felder
+
+Führt ein Ausgang auf ein Feld, das es nicht gibt oder das gesperrt ist
+(Steilwand), sperrt Evennias Wildnis ihn: Er ist weder zu sehen noch zu
+benutzen. Superuser sehen ihn trotzdem, weil für sie keine Sperren gelten;
+zum Prüfen als Builder `quell` benutzen.
+
+### Die Wildnis anlegen und betreten
+
+- **Beim Serverstart** (`server/conf/at_server_startstop.py`) wird für jede
+  Welt aus der Einstellung `WILDLANDS_WORLDS` die Wildnis angelegt, falls es
+  sie noch nicht gibt, und die Ausgänge der Orte zurück in die Wildnis
+  werden abgeglichen (Teil 5).
+- **`@wildnis <welt> [= <x>,<y>]`** setzt einen Builder auf ein Feld. Ohne
+  Koordinate ist es das erste begehbare Feld. Felder mit einem Zugang und
+  gesperrte Felder werden abgelehnt.
+- Spieler kommen sonst über die Tore der Orte in die Wildnis (Teil 5).

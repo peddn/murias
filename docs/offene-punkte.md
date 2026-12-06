@@ -118,10 +118,11 @@ ausprobiert.
     Das wird in Kauf genommen, weil die Karte nicht von Hand, sondern mit
     einem **externen Editor** gezeichnet werden soll. Verworfen: eine eigene
     Ebene `color.map` mit einem Farbbuchstaben pro Feld.
-  - **Externer Karteneditor:** Idee des Besitzers, noch nicht geklärt, ob
-    ein vorhandenes Programm oder ein eigenes Werkzeug. Davon hängt ab, ob
-    die Datei Evennias Codes direkt enthält oder aus einem anderen Format
-    umgewandelt wird.
+  - **Eigener Karteneditor** (entschieden 06.12.2026): ein eigenes Werkzeug
+    statt eines vorhandenen Programms. Es schreibt die `.map`-Dateien
+    direkt, mit Evennias Farbcodes. Naheliegend: alle Ebenen gemeinsam
+    bearbeiten und Abweichungen zwischen Karte und Wirklichkeit zeigen.
+    Form (z.B. eine Webseite im Browser) und Umfang sind noch offen.
 
   Noch offen: Ausschnitt
   und Zeichen für den Spieler, Anzeige über der Beschreibung oder als Befehl
@@ -131,6 +132,20 @@ ausprobiert.
   hinausragt, würde also das Wetter verschieben; die Anzeige-Ebene muss aus
   dieser Größenberechnung heraus. Gebaut wird nach dem Durchgehen des
   Wildlands-Systems.
+- **Ein Schritt auf ein gesperrtes Feld gibt keine Meldung.** `westen` vor
+  einer Steilwand bleibt stumm; nur `klettere westen` sagt „In diese
+  Richtung geht es nicht weiter.“ (geprüft, auch als normaler Spieler)
+- **`at_traverse` des Ausgangs ersetzt Evennias Fassung ganz**, statt sie zu
+  erweitern. Ändert Evennia dort etwas, bekommt *murias* es nicht mit.
+- **Tore werden immer mit „das“ genannt** („durch das Nordtor“). Ein Zugang
+  mit anderem Geschlecht („die Pforte“) ergäbe falsches Deutsch; die Namen
+  der Zugänge haben keine Grammatik aus dem Contrib.
+- **Der Hinweis am Ausgang verschluckt Fehler.** `get_display_name` fängt
+  drei Fehlerarten ab und zeigt dann einfach keinen Hinweis; ein echter
+  Fehler bliebe unbemerkt.
+- **`klettere` und `schwimme` suchen den Ausgang selbst**, mit einer eigenen
+  Schleife statt mit Evennias Suche.
+- **`@wildnis` meldet seine Benutzung auf Englisch** („Usage: …“).
 - **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
   dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
   es nicht. (aus dem Code)
