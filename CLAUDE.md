@@ -1,0 +1,41 @@
+# CLAUDE.md – Arbeitsregeln für dieses Repository
+
+*murias* ist ein deutschsprachiges MUD auf Basis von Evennia. Überblick über
+den Aufbau: `README.md`. Einrichtung zum Entwickeln:
+`docs/entwicklungsumgebung.md`.
+
+## Grundsätze
+
+- **Was Evennia kann, macht Evennia.** Erst prüfen, ob ein Ziel mit
+  Einstellungen, Evennias Übersetzung (`LANGUAGE_CODE`), einem vorhandenen
+  Hook oder einem Contrib erreichbar ist. Eigener Code nur für das, was
+  Evennia nicht leistet.
+- **Deutsche Grammatik kommt aus dem Contrib `german`** im Evennia-Fork
+  (`peddn/evennia`, `evennia/contrib/base_systems/german/`). Was allgemein für
+  deutsche Spiele gilt, gehört dorthin, nicht nach *murias*.
+- **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
+  Vor jedem Commit: `evennia test --settings settings.py world.wildlands`.
+- Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
+  dazuschreiben, dass es ungeprüft ist.
+
+## Sprache
+
+- Antworten, Doku, Commit-Nachrichten und Texte im Spiel auf Deutsch.
+- Der Besitzer hat Grundkenntnisse: Fachbegriffe beim ersten Auftreten kurz
+  erklären.
+
+## Git
+
+- Nie direkt auf `main` committen. Änderungen kommen über einen Branch und
+  einen Pull Request; der Besitzer merged selbst.
+- Keine Geheimnisse ins Repository: `server/conf/secret_settings.py`,
+  Passwörter, private Schlüssel.
+
+## Doku
+
+- `docs/entwicklungsumgebung.md` wird aktuell gehalten: Ändert sich ein
+  Branch, ein Befehl, eine Einstellung oder die Zahl der Tests, dort
+  nachziehen.
+- Die Entwicklung von *murias* und des Contribs wird **hier** beschrieben,
+  nicht im Heimnetz-Repository (`peddn/heimnetz`). Dort steht nur, was auf
+  der VM `gaming` installiert ist und läuft.
