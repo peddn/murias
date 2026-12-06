@@ -10,7 +10,7 @@ gemeinsam am Quelltext durchgegangen wird.
 |---|---|---|---|
 | 1 | Karte und Weltbeschreibung | `maps.py`, `world.py` (Anfang und Abfragen), `check.py`, `nereid/__init__.py`, `nereid/biomes.py`, `nereid/maps/` | durchgegangen 06.12.2026 |
 | 2 | Die Wildnis im Spiel: Räume, Ausgänge, Gehen, Klettern, Schwimmen | `rooms.py`, `commands.py` (Bewegung, `@wildnis`), `server/conf/at_server_startstop.py` | durchgegangen 06.12.2026 |
-| 3 | Beschreibungen, Nachbarfelder und Details | `world.py` (`describe…`, `get_details`), `sentences.py` | offen |
+| 3 | Beschreibungen, Nachbarfelder und Details | `world.py` (`describe…`, `get_details`), `sentences.py` | durchgegangen 06.12.2026 |
 | 4 | Wetter | `noise.py`, `weather.py`, `world.py` (Wetter), `nereid/sentences.py`, `scripts.py`, `weathermap.py`, Befehle `wetter` und `@wetter` | offen |
 | 5 | Orte und Zugänge | `places.py`, `nereid/places.py`, `nereid/portals.py` | offen |
 | 6 | Tests und Werkzeuge | `tests.py`, `tools/play.py` | offen |
@@ -219,3 +219,101 @@ zum Prüfen als Builder `quell` benutzen.
   Koordinate ist es das erste begehbare Feld. Felder mit einem Zugang und
   gesperrte Felder werden abgelehnt.
 - Spieler kommen sonst über die Tore der Orte in die Wildnis (Teil 5).
+
+## Teil 3: Beschreibungen, Nachbarfelder und Details
+
+Alles in diesem Teil wird bei jedem Ansehen berechnet. Gespeichert ist
+nichts; dieselbe Koordinate und dieselbe Spielzeit ergeben denselben Text.
+
+### Der Name eines Feldes (`get_location_name`)
+
+- ohne Region: der Name des Bioms, z.B. „Wiese“
+- mit Region: „Region (Biom)“, z.B. „Grauzinnen (Fels)“
+- ersetzt eine Überlagerung das Biom (siehe unten), steht ihr Name: „Spiegelsee
+  (Brücke)“
+- außerhalb der Karte: „Nirgendwo“
+
+### Die Beschreibung (`describe`)
+
+Sie wird aus Sätzen in fester Reihenfolge zusammengesetzt:
+
+1. **Grundbeschreibung des Bioms:** eine der Varianten aus `descs`, fest
+   gewählt je Feld (`pick`, Teil 1).
+2. **Satz der Überlagerung,** falls dort eine liegt: „Eine gepflasterte
+   Straße führt hier entlang.“
+3. **Wettersätze,** je Thema höchstens einer, in der Reihenfolge Himmel,
+   Niederschlag, Wind, Temperatur, Boden, Trend (Teil 4).
+4. **Nebel oder Nachbarfelder:** Bei Nebel ein Nebelsatz. Sonst die Sätze
+   über die Nachbarfelder. Im Nebel sieht man sie nicht.
+
+**Wann eine Überlagerung das Biom ersetzt:** wenn sie begehbar ist und das
+Biom darunter nicht (`_overlay_replaces_biome`). Auf der Brücke steht man
+nicht im See; dann entfällt Schritt 1, und Name und Beschreibung kommen von
+der Brücke. Eine Straße über eine Wiese ersetzt nichts, ihr Satz kommt dazu.
+
+### Nachbarfelder (`describe_surroundings`)
+
+Betrachtet werden die vier Hauptrichtungen, nicht die Diagonalen. Erwähnt
+wird ein Nachbarfeld, wenn sein Biom ein anderes ist als das eigene und eine
+Angabe `afar` hat, oder wenn dort ein Zugang mit `afar` liegt. Gleiche
+Angaben werden zusammengefasst:
+
+- „Im Norden und Westen siehst du schroffen Fels.“
+- „Im Süden siehst du das Nordtor von Furtheim.“
+
+`afar` muss im Akkusativ stehen („dichten Wald“), weil es in den Satz „… siehst
+du …“ eingesetzt wird. Ein leeres `afar` heißt: wird nicht erwähnt.
+
+### Details (`get_details`)
+
+Ansehbare Kleinigkeiten ohne eigenes Objekt (`schau halme`). Vier Quellen
+werden übereinandergelegt, die spätere überschreibt die frühere:
+
+1. Details der ganzen Welt (`DETAILS`)
+2. Wetter: „wetter“ und, unter freiem Himmel, „himmel“ (berechnet)
+3. Biom
+4. Region, dann Überlagerung
+
+Mehrere Namen für einen Text trennt man mit Semikolon:
+`"gras;wiese;halme": "…"`. Unter freiem Himmel geht der berechnete Himmel
+einem festen Text des Bioms vor; im Wald (`open_sky=False`) gilt der feste
+Text des Bioms.
+
+Der Raum sucht erst den genauen Namen, dann das kürzeste Detail, das mit der
+Eingabe beginnt (`schau hal`).
+
+### Sätze mit Bedingungen (`sentences.py`)
+
+Das Werkzeug, mit dem die Wettersätze ausgewählt werden. Es ist allgemein
+gehalten und weiß nichts vom Wetter.
+
+```python
+S("niederschlag", "Feiner Regen fällt gleichmäßig.",
+  niederschlag="regen", wind=("still", "brise"))
+S("niederschlag", "Es tropft unablässig aus dem Blätterdach.",
+  niederschlag="regen", wind=("still", "brise"), biom="forest")
+```
+
+- `S(thema, text, …, bedingung=wert)` legt einen Satz an. Mehrere Texte sind
+  gleichwertige Varianten. Ein Wert in Klammern heißt „einer von diesen“.
+- Ein Satz **passt**, wenn alle seine Bedingungen zum aktuellen Zustand
+  passen. Der Zustand ist ein Wörterbuch wie
+  `{"niederschlag": "regen", "wind": "brise", "biom": "forest", …}`.
+- Je Thema gewinnt unter den passenden Sätzen der **mit den meisten
+  Bedingungen**, also der speziellste. Bei Gleichstand kommen alle Texte in
+  einen Topf.
+- Aus dem Topf wählt `pick` einen aus: je Feld verschieden, eine Spielstunde
+  lang gleich.
+- Ein Satz ohne Bedingungen ist der Rückfall und muss immer stimmen. Passt
+  gar kein Satz, bleibt das Thema stumm.
+- Platzhalter wie `{woher}` werden aus dem Zustand gefüllt. Ein unbekannter
+  Platzhalter bleibt stehen, statt einen Fehler auszulösen.
+
+### Eine Welt erweitern
+
+- **Andere Grundbeschreibung:** Texte in `descs` des Bioms ändern oder
+  ergänzen. Mehr Varianten heißt mehr Abwechslung zwischen Feldern.
+- **Neues Detail:** einen Eintrag in `details` beim Biom, bei der Region,
+  der Überlagerung oder in `DETAILS` für die ganze Welt.
+- **Wie etwas von nebenan aussieht:** `afar` des Bioms oder des Zugangs, im
+  Akkusativ.

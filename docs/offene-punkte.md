@@ -146,6 +146,17 @@ ausprobiert.
 - **`klettere` und `schwimme` suchen den Ausgang selbst**, mit einer eigenen
   Schleife statt mit Evennias Suche.
 - **`@wildnis` meldet seine Benutzung auf Englisch** („Usage: …“).
+- **Ein unbekannter Platzhalter in einem Satz wird dem Spieler gezeigt.**
+  Ein Tippfehler wie `{wohr}` erscheint wörtlich im Text; es gibt keinen
+  Test, der die Platzhalter aller Sätze prüft. (geprüft)
+- **Die Auswahl des speziellsten Satzes zählt nur Bedingungen.** Ein Satz
+  mit zwei unwichtigen Bedingungen schlägt einen mit einer wichtigen; ein
+  Gewicht gibt es nicht. (aus dem Code)
+- **Nachbarfelder werden nur in den vier Hauptrichtungen beschrieben,**
+  gehen kann man in acht. Ein See im Nordosten wird nicht erwähnt.
+- **`afar` ist fester Text im Akkusativ.** Die Grammatik aus dem Contrib
+  wird dafür nicht benutzt; ein falscher Fall fällt nicht auf.
+- **`describe` nimmt einen Betrachter entgegen, benutzt ihn aber nicht.**
 - **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
   dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
   es nicht. (aus dem Code)
