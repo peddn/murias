@@ -98,6 +98,26 @@ ausprobiert.
   Abschnitt in [wildlands.md](wildlands.md). Plan und Stand stehen dort in
   der Tabelle am Anfang. Teil 1 (Karte und Weltbeschreibung) ist erledigt,
   als Nächstes kommt Teil 2 (Räume, Ausgänge, Bewegung).
+- **Vorhaben: eine sichtbare Karte der Wildnis für Spieler.** Bisher gibt es
+  keine; die Zeichen in `biome.map` sind nur Zeichen für den Autor.
+  Entschieden vom Besitzer (06.12.2026):
+  - **Mischung:** Das Aussehen eines Feldes kommt aus der Tabelle (neues
+    Anzeigezeichen je Biom und Überlagerung), eine neue Ebene `display.map`
+    überschreibt es feldweise. Leere Stelle = Zeichen aus der Tabelle. Ist
+    `display.map` vollständig bemalt, bestimmt sie die Karte allein.
+  - **Die sichtbare Karte darf von der Wirklichkeit abweichen.** In
+    `display.map` dürfen Zeichen auch auf Feldern stehen, die nicht begehbar
+    sind oder gar nicht existieren (Meer, Gebirge am Rand, Beschriftung).
+    Das Prüfskript meldet das deshalb **nicht** als Fehler.
+
+  Noch offen: Farben (ein Zeichen pro Feld trägt keine Farbe), Ausschnitt
+  und Zeichen für den Spieler, Anzeige über der Beschreibung oder als Befehl
+  `karte`, Sichtweite je nach Gelände, Höhe und Nebel, Darstellung der Tore.
+  Zu beachten: Die Kartengröße ist heute die der größten Ebene, und die Höhe
+  der Karte geht ins Wetter ein. Eine `display.map`, die über die Biom-Ebene
+  hinausragt, würde also das Wetter verschieben; die Anzeige-Ebene muss aus
+  dieser Größenberechnung heraus. Gebaut wird nach dem Durchgehen des
+  Wildlands-Systems.
 - **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
   dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
   es nicht. (aus dem Code)
