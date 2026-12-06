@@ -11,7 +11,7 @@ gemeinsam am Quelltext durchgegangen wird.
 | 1 | Karte und Weltbeschreibung | `maps.py`, `world.py` (Anfang und Abfragen), `check.py`, `nereid/__init__.py`, `nereid/biomes.py`, `nereid/maps/` | durchgegangen 06.12.2026 |
 | 2 | Die Wildnis im Spiel: Räume, Ausgänge, Gehen, Klettern, Schwimmen | `rooms.py`, `commands.py` (Bewegung, `@wildnis`), `server/conf/at_server_startstop.py` | durchgegangen 06.12.2026 |
 | 3 | Beschreibungen, Nachbarfelder und Details | `world.py` (`describe…`, `get_details`), `sentences.py` | durchgegangen 06.12.2026 |
-| 4 | Wetter | `noise.py`, `weather.py`, `world.py` (Wetter), `nereid/sentences.py`, `scripts.py`, `weathermap.py`, Befehle `wetter` und `@wetter` | offen |
+| 4 | Wetter | `noise.py`, `weather.py`, `world.py` (Wetter), `nereid/sentences.py`, `scripts.py`, `weathermap.py`, Befehle `wetter` und `@wetter` | durchgegangen 06.12.2026 |
 | 5 | Orte und Zugänge | `places.py`, `nereid/places.py`, `nereid/portals.py` | offen |
 | 6 | Tests und Werkzeuge | `tests.py`, `tools/play.py` | offen |
 
@@ -317,3 +317,155 @@ S("niederschlag", "Es tropft unablässig aus dem Blätterdach.",
   der Überlagerung oder in `DETAILS` für die ganze Welt.
 - **Wie etwas von nebenan aussieht:** `afar` des Bioms oder des Zugangs, im
   Akkusativ.
+
+## Teil 4: Wetter
+
+### Grundgedanke
+
+Das Wetter ist eine **reine Funktion von Ort und Zeit**. Es wird nichts
+gespeichert und nichts fortgeschrieben: Dieselbe Koordinate zur selben
+Spielzeit ergibt immer dasselbe Wetter, auch nach einem Neustart. Daraus
+folgt alles Weitere:
+
+- Vergangenheit und Zukunft lassen sich einfach abfragen (nasser Boden,
+  aufziehender Regen).
+- Zwei Spieler am selben Ort sehen dasselbe, ohne dass etwas abgeglichen
+  wird.
+- Zum Testen lässt sich die Zeit beliebig vor- und zurückstellen.
+
+Der Weg von der Zahl zum Satz hat vier Stufen:
+
+```
+Rauschfelder  ->  Wetter (Zahlen)  ->  Zustand (benannte Stufen)  ->  Sätze
+  noise.py         weather.py           world.py: site_state           Teil 3
+```
+
+### Rauschfelder (`noise.py`)
+
+Ein Rauschfeld liefert zu jeder Stelle eine Zahl zwischen 0 und 1, und zwar
+so, dass benachbarte Stellen ähnliche Zahlen haben: sanfte Hügel statt
+Würfelzufall. Die Berechnung kommt aus der Bibliothek `opensimplex`;
+`Field` ist eine dünne Schicht darüber.
+
+- `seed`: gleicher Startwert, gleiches Feld.
+- `scale`: Größe der Strukturen in Kartenfeldern.
+- `octaves`: mehrere Schichten übereinander für feinere Ränder.
+- `warp`: verzerrt die Formen, damit sie geschwungen statt rundlich sind.
+- Die dritte Achse `z` ist die Zeit: Das Feld verformt sich langsam.
+
+Die Version der Bibliothek ist in `requirements.txt` festgelegt, und ein
+Test (`TestNoise`) hält Referenzwerte fest. Ändern sich die Zahlen, hätte
+sich das Wetter der ganzen Welt verschoben.
+
+### Das Wettermodell (`weather.py`)
+
+Fünf Felder, alle aus dem Startwert der Welt abgeleitet:
+
+| Feld | Größe | Rolle |
+|---|---|---|
+| Luftdruck | groß, langsam | bildet die Wetterlagen |
+| Wolken | mittel, schneller | liegen darüber |
+| Feuchte | mittel | |
+| Wärme | sehr groß, kaum bewegt | warme und kühle Gegenden |
+| Böen | klein, schnell | |
+
+**Das Wetter zieht.** Statt die Felder zu bewegen, wird die Abfragestelle
+gegen den Wind verschoben (`_shifted`): Was jetzt hier ist, lag vor einer
+Stunde windaufwärts. Die Felder ziehen verschieden schnell.
+
+Daraus werden abgeleitet, damit keine unmöglichen Kombinationen entstehen:
+
+- **Bewölkung:** tiefer Druck und Wolkenfeld, verstärkt durch feuchtes
+  Klima des Bioms.
+- **Temperatur:** Jahresmittel, Jahreszeit, Tageszeit (durch Wolken
+  gedämpft), Höhe, Nord-Süd-Lage, Wärmefeld, Klima des Bioms.
+- **Wind:** je steiler das Druckfeld, desto stärker; in der Höhe mehr;
+  Windschutz des Bioms zieht Stufen ab.
+- **Niederschlag:** nur wenn Bewölkung und Feuchte beide hoch sind; unter
+  0,5 Grad als Schnee.
+- **Nebel:** feucht, windstill, kein Niederschlag, nicht in der
+  Mittagswärme.
+- **Gewitter:** Wolkenbruch bei Wärme und sehr tiefem Druck.
+
+Das Ergebnis ist ein `Weather` mit den Zahlen und den benannten Stufen:
+
+| Größe | Stufen |
+|---|---|
+| Himmel | klar, locker, bedeckt, duester |
+| Niederschlag | kein, niesel, regen, wolkenbruch, schnee, starkschnee |
+| Wind | still, brise, boeig, sturm |
+| Temperatur | frost, kalt, mild, warm, heiss |
+
+**Zeit:** Das Jahr hat 360 Tage zu 24 Stunden und beginnt mitten im Winter.
+Tageszeiten: nacht (22–5 Uhr), morgen (bis 9), tag (bis 18), abend. Die
+Spielzeit kommt von Evennia und läuft in der Voreinstellung doppelt so
+schnell wie die echte Zeit (`TIME_FACTOR`).
+
+**Stellschrauben** stehen als `WeatherConfig` in der Welt
+(`nereid/__init__.py`): Größe und Zuggeschwindigkeit der Wetterlagen,
+Windrichtung, Nässe, Temperaturen.
+
+### Vom Wetter zum Zustand (`world.py`)
+
+- **Standort (`Site`):** bündelt, was das Wetter über einen Ort wissen muss:
+  Koordinate, Biom, Höhe, Klimawerte. Für ein Kartenfeld entsteht er aus
+  Biom und Höhe (`site_at`), für einen Ort wird er festgelegt (Teil 5).
+- **Zustand (`site_state`):** das Wörterbuch, gegen das die Sätze geprüft
+  werden. Es enthält die Stufen des Wetters und dazu:
+
+| Schlüssel | Werte | Herkunft |
+|---|---|---|
+| `biom`, `band`, `bewegung`, `ueberlagerung`, `region` | | vom Standort |
+| `tageszeit`, `jahreszeit` | | aus der Zeit |
+| `sicht` | frei, verdeckt, nebel | Nebel, sonst `open_sky` des Bioms |
+| `boden` | trocken, nass, schnee | **Blick zurück**: Regen in den letzten Stunden, je nach `dries` des Bioms |
+| `trend` | aufzug, abzug, gleich | **Blick voraus**: das Wetter in zwei Stunden |
+| `woher` | Himmelsrichtung | aus der Windrichtung, für Platzhalter |
+
+Je Ansehen eines Feldes wird das Wetter achtmal berechnet (jetzt,
+Vergangenheit, Zukunft); gemessen dauert eine Beschreibung knapp 6 ms.
+
+### Die Sätze der Welt (`nereid/sentences.py`)
+
+82 Sätze in acht Themen: Himmel, Niederschlag, Wind, Temperatur, Boden,
+Trend, Nebel und „wechsel“ (Meldungen bei Wetterumschwung). Die Schlüssel
+und Werte für Bedingungen stehen am Anfang der Datei. Die Auswahl
+beschreibt Teil 3.
+
+### Im Spiel
+
+- **In der Beschreibung:** je Thema höchstens ein Satz (Teil 3).
+- **`wetter`:** alle Wettersätze des Standorts.
+- **`schau himmel`, `schau wetter`:** als Details.
+- **Meldungen bei Wechsel (`scripts.py`):** Das Skript `WeatherWatch` läuft
+  alle 30 Sekunden, sieht in jedem Raum nach, in dem ein Spieler steht, und
+  vergleicht das Wetter mit dem der letzten Prüfung. Ändern sich
+  Niederschlag, Wind oder Nebel, bekommt der Raum einen Satz. Angelegt wird
+  das Skript über `GLOBAL_SCRIPTS` in den Einstellungen.
+
+### Werkzeuge zum Abstimmen
+
+- **`@wetter`** (Builder): Rohwerte und Stufen am Standort.
+- **`@wetter/vor <stunden>`**: verschiebt die Wetterzeit der Welt (auch
+  negativ). **`@wetter/reset`** setzt sie zurück. Die Verschiebung betrifft
+  Wetter, Tages- und Jahreszeit, nicht Evennias Spielzeit.
+- **Wetterkarte:**
+
+  ```bash
+  python -m world.wildlands.weathermap world.nereid --start 0 --frames 4 --step 3
+  ```
+
+  zeichnet das Wetter über die ganze Karte in mehreren Zeitschritten, mit
+  einem Zeichen je Feld für Himmel, Niederschlag, Nebel oder Gewitter. Damit
+  sieht man, ob Wetterlagen die richtige Größe und Geschwindigkeit haben.
+
+### Eine Welt erweitern
+
+- **Klima eines Bioms:** `moisture`, `warmth`, `shelter`, `open_sky`,
+  `dries` am Biom.
+- **Wetter der ganzen Welt:** `WeatherConfig` in der Welt; danach mit der
+  Wetterkarte prüfen.
+- **Neuer Satz:** `S(thema, text, bedingungen…)` in `nereid/sentences.py`.
+  Je mehr Bedingungen, desto eher gewinnt er.
+- **Welt ohne Wetter:** `weather` weglassen; dann entfallen Wettersätze,
+  Details und Meldungen.

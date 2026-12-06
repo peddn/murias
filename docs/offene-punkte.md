@@ -157,6 +157,20 @@ ausprobiert.
 - **`afar` ist fester Text im Akkusativ.** Die Grammatik aus dem Contrib
   wird dafür nicht benutzt; ein falscher Fall fällt nicht auf.
 - **`describe` nimmt einen Betrachter entgegen, benutzt ihn aber nicht.**
+- **Die Schwellen des Wetters stehen fest im Code** (`weather.py`, Methode
+  `at`): ab welcher Bewölkung es regnet, ab wann Nebel entsteht und
+  Ähnliches. Einstellbar über `WeatherConfig` sind nur Größe, Zug,
+  Temperaturen und Nässe.
+- **Das Intervall der Wettermeldungen steht doppelt:** 30 Sekunden im
+  Skript `WeatherWatch` und noch einmal in `GLOBAL_SCRIPTS` der
+  Einstellungen.
+- **Wettermeldungen hängen am Raum, nicht am Spieler.** Das Skript merkt
+  sich das zuletzt gesehene Wetter im Raum. Wer ein Feld neu betritt,
+  bekommt bis zur nächsten Prüfung keine Meldung; ob dabei Wechsel verloren
+  gehen, ist nicht untersucht. (aus dem Code)
+- **Die Wetterzeit lässt sich nur für die ganze Welt verschieben,** und die
+  Verschiebung bleibt nach einem Neustart bestehen, bis `@wetter/reset`
+  läuft.
 - **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
   dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
   es nicht. (aus dem Code)
