@@ -23,11 +23,27 @@ from . import commands
 from .check import check_world
 from .rooms import WildlandsMapProvider, WildlandsRoom, portal_phrase
 from .noise import Field
-from .places import GateExit, PlaceRoom, find_place_room, sync_portals
+from .places import (
+    GateExit,
+    PlaceRoom,
+    area_problems,
+    check_areas,
+    find_place_room,
+    sync_portals,
+)
 from .scripts import weather_messages
 from .sentences import S, SentenceBook
 from .weather import HOUR, YEAR, season, time_of_day
-from .world import BLOCKED, CLIMB, SWIM, WALK, WorldDefinition, get_world
+from .world import (
+    BLOCKED,
+    CLIMB,
+    STATE_VALUES,
+    SWIM,
+    WALK,
+    Biome,
+    WorldDefinition,
+    get_world,
+)
 
 WORLD_PATH = "world.nereid"
 
@@ -57,6 +73,19 @@ class TestWorld(BaseEvenniaTest):
 
     def test_map_has_no_problems(self):
         self.assertEqual(check_world(self.world), [])
+
+    def test_duplicate_symbols_are_reported(self):
+        world = WorldDefinition(
+            name="Doppelt",
+            map_directory="/nirgends",
+            biomes=(
+                Biome(key="grass", symbol=".", name="Wiese"),
+                Biome(key="sand", symbol=".", name="Sand"),
+            ),
+        )
+        self.assertEqual(
+            check_world(world), ["Zeichen '.' steht in 'biome' für 'Wiese' und für 'Sand'."]
+        )
 
     def test_biomes(self):
         self.assertEqual(self.world.get_biome(GRASS).key, "grass")
@@ -259,6 +288,14 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.assertEqual(self.coordinates(), (23, 11))
         self.call(commands.CmdClimb(), "süden", "Dorthin musst du nicht klettern.")
 
+    def test_exit_name_without_onlooker(self):
+        # ohne Betrachter oder für jemanden außerhalb gibt es keinen Hinweis
+        self.enter(GRASS_BY_ROCK)
+        west = [e for e in self.char1.location.exits if e.key == "west"][0]
+        self.assertEqual(west.get_display_name(self.char1), "Westen (klettern)")
+        self.assertEqual(west.get_display_name(None), "Westen")
+        self.assertEqual(west.get_display_name(self.char2), "Westen")
+
     def test_blocked_field_has_no_exit(self):
         self.enter(ROCK_BY_CLIFF)
         self.call(commands.CmdClimb(), "norden", "In diese Richtung geht es nicht weiter.")
@@ -438,6 +475,28 @@ class TestSentences(BaseEvenniaTest):
         text = book.choose("t", {"woher": "Westen"}, lambda options, salt: options[0])
         self.assertEqual(text, "Aus dem Westen kommt {unbekannt}.")
 
+    def test_typing_errors_in_sentences_are_reported(self):
+        book = SentenceBook(
+            (
+                S("trend", "Im {wohr} wird es heller.", niederschlag="regen"),
+                S("wind", "Es stürmt.", wnd="sturm"),
+                S("wind", "Es weht.", wind=("brise", "boeigg")),
+                S("himmel", "Aus dem {woher} ziehen Wolken auf.", himmel="bedeckt", biom="neu"),
+            )
+        )
+        self.assertEqual(
+            book.problems(STATE_VALUES),
+            [
+                "Satz 'Im {wohr} wird es heller.' (trend): unbekannter Platzhalter {wohr}.",
+                "Satz 'Es stürmt.' (wind): unbekannte Bedingung 'wnd'.",
+                "Satz 'Es weht.' (wind): unbekannter Wert 'boeigg' für 'wind'.",
+            ],
+        )
+
+    def test_sentences_of_the_world_have_no_typing_errors(self):
+        self.assertEqual(self.book.problems(STATE_VALUES), [])
+        self.assertEqual(check_world(self.world), [])
+
     def test_every_precipitation_has_a_sentence(self):
         """Für jede Kombination aus Niederschlag, Wind und Biom gibt es einen Satz."""
         precipitation = ("niesel", "regen", "wolkenbruch", "schnee", "starkschnee")
@@ -547,6 +606,34 @@ class TestPlaces(BaseEvenniaCommandTest):
         self.char1.location = market
         self.assertTrue(market.get_display_things(self.char1).endswith(" einen rostigen Dolch"))
         self.call(CmdSchau(), "den Brunnen", "Ein achteckiges Becken aus grauem Stein.")
+
+    def test_area_settings_are_checked(self):
+        good = {"world": WORLD_PATH, "weather_at": (18, 5), "biome": "grass", "height": 2}
+        self.assertEqual(area_problems("x", good), [])
+        self.assertEqual(area_problems("x", {}), [])
+        self.assertEqual(
+            area_problems(
+                "x", {"world": WORLD_PATH, "wether_at": (18, 5), "biome": "gras", "height": 12}
+            ),
+            [
+                "Ort 'x': unbekannte Einstellung 'wether_at'.",
+                "Ort 'x': Biom 'gras' gibt es in world.nereid nicht.",
+                "Ort 'x': Höhe 12 liegt nicht zwischen 0 und 9.",
+            ],
+        )
+        self.assertEqual(
+            area_problems("x", {"world": "world.gibtesnicht", "weather_at": (1, 1)}),
+            ["Ort 'x': Welt 'world.gibtesnicht' lässt sich nicht laden."],
+        )
+        self.assertEqual(
+            area_problems("x", {"world": WORLD_PATH, "weather_at": (99, 5)}),
+            ["Ort 'x': 'weather_at' (99, 5) liegt außerhalb der Karte von world.nereid."],
+        )
+        self.assertEqual(
+            area_problems("x", {"weather_at": (1, 1)}), ["Ort 'x': 'weather_at' ohne 'world'."]
+        )
+        # die Orte der Testwelt sind in Ordnung
+        self.assertEqual(check_areas(), [])
 
     def test_indoor_and_outdoor(self):
         market = self.place(2, 2)

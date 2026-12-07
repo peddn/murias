@@ -25,6 +25,7 @@ SEASONS = ("winter", "fruehling", "sommer", "herbst")
 
 # Stufen, jeweils (obere Grenze, Name). Die letzte Stufe gilt für alles darüber.
 SKY_LEVELS = ((0.36, "klar"), (0.52, "locker"), (0.66, "bedeckt"), (9, "duester"))
+PRECIPITATION_LEVELS = ("kein", "niesel", "regen", "wolkenbruch", "schnee", "starkschnee")
 WIND_LEVELS = ("still", "brise", "boeig", "sturm")
 WIND_LIMITS = (0.6, 1.3, 1.85)
 TEMPERATURE_LEVELS = ((0, "frost"), (8, "kalt"), (18, "mild"), (26, "warm"), (99, "heiss"))

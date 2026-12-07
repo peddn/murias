@@ -33,7 +33,7 @@ def at_server_start():
     from django.conf import settings
     from evennia.contrib.grid import wilderness
 
-    from world.wildlands.places import sync_portals
+    from world.wildlands.places import check_areas, sync_portals
     from world.wildlands.rooms import WildlandsMapProvider
 
     # Wildnis jeder Welt anlegen (geschieht nur beim ersten Mal) und die
@@ -41,6 +41,8 @@ def at_server_start():
     for name, world_path in getattr(settings, "WILDLANDS_WORLDS", {}).items():
         wilderness.create_wilderness(name=name, mapprovider=WildlandsMapProvider(world_path))
         sync_portals(world_path, name)
+    # Tippfehler in den Einstellungen der Orte ins Protokoll schreiben
+    check_areas()
 
 
 def at_server_stop():

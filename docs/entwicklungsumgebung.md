@@ -311,7 +311,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world.wildlands
 ```
 
-**Woran du es erkennst:** `Ran 60 tests`, `OK`.
+**Woran du es erkennst:** `Ran 65 tests`, `OK`.
 
 ## Teil E – Täglicher Gebrauch
 

@@ -57,11 +57,6 @@ ausprobiert.
   alter rostiger Dolch.“ (geprüft)
 - **Kein deutscher Hilfe-Befehl.** `hilfe schau` geht nicht, nur
   `help schau`. (geprüft)
-- **Die Beispielwelt hängt den Befehlssatz fest an den Charakter**
-  (`persistent=True`); er bleibt, auch wenn die Beispielwelt gelöscht wird.
-  (aus dem Code)
-- **Die Beispielwelt speichert ein leeres `desc`** bei Dingen ohne
-  Beschreibung (`examine` zeigt `desc=None`). (geprüft)
 
 ### Tests und Übersetzung
 
@@ -125,14 +120,8 @@ ausprobiert.
   Wildlands-Systems.
 - **`at_traverse` des Ausgangs ersetzt Evennias Fassung ganz**, statt sie zu
   erweitern. Ändert Evennia dort etwas, bekommt *murias* es nicht mit.
-- **Der Hinweis am Ausgang verschluckt Fehler.** `get_display_name` fängt
-  drei Fehlerarten ab und zeigt dann einfach keinen Hinweis; ein echter
-  Fehler bliebe unbemerkt.
 - **`klettere` und `schwimme` suchen den Ausgang selbst**, mit einer eigenen
   Schleife statt mit Evennias Suche.
-- **Ein unbekannter Platzhalter in einem Satz wird dem Spieler gezeigt.**
-  Ein Tippfehler wie `{wohr}` erscheint wörtlich im Text; es gibt keinen
-  Test, der die Platzhalter aller Sätze prüft. (geprüft)
 - **Die Auswahl des speziellsten Satzes zählt nur Bedingungen.** Ein Satz
   mit zwei unwichtigen Bedingungen schlägt einen mit einer wichtigen; ein
   Gewicht gibt es nicht. (aus dem Code)
@@ -165,14 +154,15 @@ ausprobiert.
   Tore und Zugänge ab, nicht Lage und Größe.
 - **Das Feld `biom` eines Standorts hat in Orten eine andere Bedeutung:**
   dort steht die Art des Raums (`strasse`, `platz`), kein Biom.
-- **Fehler werden an zwei Stellen pauschal verschluckt** (`PlaceRoom.area`
-  und `find_place_room`, jeweils `except Exception`). Ein Tippfehler in den
-  Einstellungen eines Ortes ergäbe stillschweigend „kein Wetter“.
+- **Zwei Stellen fangen weiterhin jeden Fehler ab** (`PlaceRoom.area` und
+  `find_place_room`, jeweils `except Exception`). Tippfehler in den
+  Einstellungen eines Ortes meldet inzwischen `check_areas` beim
+  Serverstart; andere Fehler an diesen Stellen blieben unbemerkt.
 - **Builder sehen die Raumnummer doppelt:** „Am Nordtor[#23(2,4,furtheim)](#23)“,
   einmal von `xyzgrid`, einmal von Evennia.
 - **Nach `xyzgrid spawn` fehlen die Tore, bis der Server neu lädt.** Der
   Abgleich läuft nur beim Serverstart.
-- **28 der 60 Tests brauchen keine Datenbank, bekommen aber eine.**
+- **31 der 65 Tests brauchen keine Datenbank, bekommen aber eine.**
   `TestWorld`, `TestNoise`, `TestWeather` und `TestSentences` erben von
   Evennias Testklasse mit Datenbank, obwohl sie nur rechnen. Das
   widerspricht der Regel „reine Funktionen ohne Datenbank“ und kostet je
@@ -188,9 +178,6 @@ ausprobiert.
   damit in der Befehlsgeschichte der Shell und ist für andere Benutzer des
   Rechners in der Prozessliste sichtbar. Adresse und Port sind fest.
 - **`scipy` ist in `requirements.txt` nicht auf eine Version festgelegt.**
-- **Doppelte Zeichen in einer Tabelle fallen nicht auf.** Haben zwei Biome
-  dasselbe `symbol`, gilt stillschweigend das spätere; das Prüfskript meldet
-  es nicht. (aus dem Code)
 - **Gemischte Sprache bei den Feldnamen von `Site`:** `biom`, `bewegung`,
   `ueberlagerung` neben `height`, `moisture`, `shelter`.
 - **Die Weltbeschreibung hält auch Zustand:** die Verschiebung der
@@ -262,6 +249,18 @@ Evennias übrige Tests laufen lassen.
   Berichtigung dazu: Normale Spieler bekamen an der Steilwand schon vorher
   eine Antwort (Evennias „Du kannst da nicht hingehen.“); stumm war es nur
   für Superuser.
+
+- **Paket 2, Fallen für den Autor (07.12.2026):** Das Prüfskript meldet
+  jetzt Tippfehler in Sätzen (unbekannte Platzhalter, Bedingungen und
+  Werte; das Vokabular steht als `STATE_VALUES` in `world.py`) und Zeichen,
+  die in einer Tabelle doppelt vergeben sind. Die Einstellungen der Orte
+  werden beim Serverstart geprüft (`check_areas`), Meldungen stehen im
+  Protokoll. Der Hinweis am Ausgang fängt keine Fehler mehr pauschal ab.
+  Die Beispielwelt des Contribs hinterlässt nichts mehr am Charakter und
+  speichert keine leeren Beschreibungen.
+  Dabei gelernt: `weather_at` eines Ortes muss kein betretbares Feld sein.
+  Furtheim nimmt eine Stelle innerhalb seiner Mauern, wo die Biom-Ebene leer
+  ist.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 

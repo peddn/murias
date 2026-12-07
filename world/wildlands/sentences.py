@@ -18,6 +18,7 @@ Im Wald gewinnt der zweite Satz, überall sonst der erste.
 """
 
 from dataclasses import dataclass
+from string import Formatter
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,36 @@ class SentenceBook:
         self.by_topic = {}
         for sentence in sentences:
             self.by_topic.setdefault(sentence.topic, []).append(sentence)
+
+    def problems(self, known):
+        """
+        Sucht Tippfehler: Platzhalter und Bedingungen, die es im Zustand gar
+        nicht gibt. Ein solcher Satz würde nie gewählt, oder der Spieler sähe
+        den Platzhalter wörtlich.
+
+        Args:
+            known (dict): `{schlüssel: erlaubte werte oder None für beliebig}`.
+
+        Returns:
+            list: Meldungen als Text. Leer, wenn alles passt.
+
+        """
+        found = []
+        for topic, sentences in self.by_topic.items():
+            for sentence in sentences:
+                where = f"Satz '{sentence.texts[0]}' ({topic})"
+                for text in sentence.texts:
+                    for _, name, _, _ in Formatter().parse(text):
+                        if name is not None and name not in known:
+                            found.append(f"{where}: unbekannter Platzhalter {{{name}}}.")
+                for key, allowed in sentence.when:
+                    if key not in known:
+                        found.append(f"{where}: unbekannte Bedingung '{key}'.")
+                        continue
+                    for value in allowed:
+                        if known[key] is not None and value not in known[key]:
+                            found.append(f"{where}: unbekannter Wert '{value}' für '{key}'.")
+        return found
 
     def candidates(self, topic, state):
         """Texte der speziellsten Sätze, die zum Zustand passen."""

@@ -11,7 +11,17 @@ from dataclasses import dataclass, field
 from importlib import import_module
 
 from .maps import EMPTY, MapLayers
-from .weather import HOUR, WeatherModel, season, time_of_day
+from .weather import (
+    HOUR,
+    PRECIPITATION_LEVELS,
+    SEASONS,
+    SKY_LEVELS,
+    TEMPERATURE_LEVELS,
+    WIND_LEVELS,
+    WeatherModel,
+    season,
+    time_of_day,
+)
 
 # Fortbewegungsarten
 WALK = "walk"
@@ -45,6 +55,33 @@ CARDINALS = (
     ((0, -1), "Süden"),
     ((-1, 0), "Westen"),
 )
+
+
+# Was Sätze wissen dürfen: jeder Schlüssel des Zustands (siehe `site_state`)
+# mit seinen erlaubten Werten. None heißt: beliebiger Wert. "von" und "zu"
+# gibt es nur in den Meldungen zum Wetterwechsel. Das Prüfskript meldet
+# Sätze, die etwas anderes benutzen.
+STATE_VALUES = {
+    "biom": None,
+    "band": tuple(name for _, name in HEIGHT_BANDS),
+    "bewegung": None,
+    "ueberlagerung": None,
+    "region": None,
+    "tageszeit": ("nacht", "morgen", "tag", "abend"),
+    "jahreszeit": SEASONS,
+    "himmel": tuple(name for _, name in SKY_LEVELS),
+    "niederschlag": PRECIPITATION_LEVELS,
+    "wind": WIND_LEVELS,
+    "temperatur": tuple(name for _, name in TEMPERATURE_LEVELS),
+    "nebel": ("ja", "nein"),
+    "gewitter": ("ja", "nein"),
+    "sicht": ("frei", "verdeckt", "nebel"),
+    "boden": ("trocken", "nass", "schnee"),
+    "trend": ("aufzug", "abzug", "gleich"),
+    "woher": None,
+    "von": None,
+    "zu": None,
+}
 
 
 def height_band(height):
@@ -233,9 +270,12 @@ class WorldDefinition:
         self.name = name
         self.map_directory = map_directory
         self.seed = seed
-        self.biomes = {biome.symbol: biome for biome in biomes}
-        self.regions = {region.symbol: region for region in regions}
-        self.overlays = {overlay.symbol: overlay for overlay in overlays}
+        # Zeichen, die in einer Tabelle doppelt vergeben sind:
+        # (ebene, zeichen, erster name, zweiter name). Für das Prüfskript.
+        self.duplicate_symbols = []
+        self.biomes = self._by_symbol("biome", biomes)
+        self.regions = self._by_symbol("region", regions)
+        self.overlays = self._by_symbol("overlay", overlays)
         self.details = details or {}
         self.portals = {tuple(portal.coordinates): portal for portal in portals}
         self.weather_config = weather
@@ -243,6 +283,17 @@ class WorldDefinition:
         self._maps = None
         self._weather_model = None
         self._time_offset = None
+
+    def _by_symbol(self, layer, entries):
+        """Tabelle `{zeichen: eintrag}`; merkt sich doppelt vergebene Zeichen."""
+        table = {}
+        for entry in entries:
+            if entry.symbol in table:
+                self.duplicate_symbols.append(
+                    (layer, entry.symbol, table[entry.symbol].name, entry.name)
+                )
+            table[entry.symbol] = entry
+        return table
 
     @property
     def maps(self):
@@ -645,6 +696,7 @@ __all__ = (
     "BLOCKED",
     "CLIMB",
     "EMPTY",
+    "STATE_VALUES",
     "STEPS",
     "SWIM",
     "WALK",

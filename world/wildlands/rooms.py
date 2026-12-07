@@ -181,17 +181,20 @@ class WildlandsExit(WildernessExit):
 
     def get_display_name(self, looker=None, **kwargs):
         name = DIRECTIONS.get(self.key, ((), self.key))[1]
+        # Der Hinweis hängt davon ab, wo der Betrachter steht. Ohne Betrachter
+        # oder für jemanden außerhalb dieser Wildnis gibt es keinen.
+        room = self.location
+        wilderness = room.wilderness if room else None
+        if not looker or not wilderness or looker not in wilderness.db.itemcoordinates:
+            return name
         # Hinweis, wenn dort ein Zugang liegt oder der Schritt Klettern oder
         # Schwimmen verlangt
-        try:
-            portal = self.get_portal(looker)
-            if portal:
-                # den Namen nur zeigen, wenn man von hier aus hineinkommt
-                hint = portal.name if self.key in portal.targets else ""
-            else:
-                hint = MOVEMENT_TEXT[self.required_movement(looker)][2]
-        except (AttributeError, KeyError, TypeError):
-            hint = ""
+        portal = self.get_portal(looker)
+        if portal:
+            # den Namen nur zeigen, wenn man von hier aus hineinkommt
+            hint = portal.name if self.key in portal.targets else ""
+        else:
+            hint = MOVEMENT_TEXT.get(self.required_movement(looker), ("", "", ""))[2]
         return f"{name} ({hint})" if hint else name
 
     def get_portal(self, traversing_object):

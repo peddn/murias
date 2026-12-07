@@ -305,6 +305,78 @@ class GateExit(DefaultExit):
         return True
 
 
+AREA_SETTINGS = ("world", "weather_at", "biome", "height", "outdoor", "kind")
+
+
+def area_problems(name, area):
+    """
+    Sucht Fehler in den Einstellungen eines Ortes (dem Eintrag "wildlands" in
+    den `options` seiner Karte). Ein Tippfehler dort fiele sonst nicht auf:
+    der Ort hätte einfach kein Wetter.
+
+    Args:
+        name (str): Name des Ortes, für die Meldungen.
+        area (dict): Die Einstellungen.
+
+    Returns:
+        list: Meldungen als Text. Leer, wenn alles passt.
+
+    """
+    problems = [
+        f"Ort '{name}': unbekannte Einstellung '{key}'."
+        for key in area
+        if key not in AREA_SETTINGS
+    ]
+    path = area.get("world")
+    if not path:
+        if area.get("weather_at"):
+            problems.append(f"Ort '{name}': 'weather_at' ohne 'world'.")
+        return problems
+    try:
+        world = get_world(path)
+    except (ImportError, AttributeError):
+        problems.append(f"Ort '{name}': Welt '{path}' lässt sich nicht laden.")
+        return problems
+    # Die Stelle muss kein betretbares Feld sein (eine Stadt liegt innerhalb
+    # ihrer Mauern), aber auf der Karte liegen.
+    weather_at = area.get("weather_at")
+    if weather_at:
+        x, y = weather_at
+        if not (0 <= x < world.maps.width and 0 <= y < world.maps.height):
+            problems.append(
+                f"Ort '{name}': 'weather_at' {tuple(weather_at)} liegt außerhalb der Karte"
+                f" von {path}."
+            )
+    biome = area.get("biome")
+    if biome and biome not in (entry.key for entry in world.biomes.values()):
+        problems.append(f"Ort '{name}': Biom '{biome}' gibt es in {path} nicht.")
+    height = area.get("height", 0)
+    if not isinstance(height, int) or not 0 <= height <= 9:
+        problems.append(f"Ort '{name}': Höhe {height} liegt nicht zwischen 0 und 9.")
+    return problems
+
+
+def check_areas():
+    """
+    Prüft die Einstellungen aller Orte, die im XYZ-Gitter registriert sind.
+    Läuft beim Serverstart; Meldungen stehen dann im Protokoll.
+
+    Returns:
+        list: Meldungen als Text.
+
+    """
+    from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
+
+    problems = []
+    for xymap in get_xyzgrid().all_maps():
+        area = (xymap.options or {}).get("wildlands")
+        if area is not None:
+            problems.extend(area_problems(xymap.Z, area))
+    for problem in problems:
+        logger.log_warn(f"wildlands: {problem}")
+    return problems
+
+
 def find_place_room(xyz):
     """Raum an einer XYZ-Koordinate, oder None, wenn er nicht gespawnt ist."""
     try:
