@@ -13,31 +13,50 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests).
+Tests; mit `world/regeln.py` 93).
 
-**Nächstes Vorhaben des Besitzers:** eigenen Code aus einer älteren
-Fassung des Spiels einbauen – eine Figurenerschaffung und ein Figurensystem
-auf Grundlage des Regelwerks OpenQuest; ein Kampfsystem war dort kurz vor
-dem Anfang. Der Besitzer stellt Code und Regelwerk zur Verfügung. Dazu:
+**Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
+älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
 
-- **Erst lesen, dann vorschlagen.** Den alten Code und das Regelwerk
-  sichten und dem Besitzer einen Plan vorlegen, was wohin kommt, bevor
-  etwas eingebaut wird. Es ist sein Code; nichts stillschweigend
-  umschreiben.
-- **Der Anschluss steht schon:** Eine neue Figur entsteht mit `erschaffe`
-  im Menü `world/chargen.py` (Evennias Contrib `character_creator`). Das
-  Menü fragt bisher nur den Namen; weitere Schritte sind weitere Knoten
-  `menunode_…`. Die Figur selbst ist `typeclasses/characters.py`, noch
-  leer. Der Abschnitt „Mehrere Spielfiguren je Konto“ in 2 nennt, was
-  dabei offen ist.
-- **Regeln eines Spiels gehören nach *murias*,** nicht ins Contrib
-  `german`; dorthin kommt nur, was jedes deutsche Spiel brauchte.
-- **Vor dem Einbau klären:** unter welcher Lizenz OpenQuest steht und was
-  davon (Regeltexte, Tabellen, Namen) ins Repository darf. Nicht geprüft.
-- **Evennia zuerst fragen:** Für Werte und Würfe gibt es Contribs (etwa
-  `rpg/traits`, `rpg/dice`, `rpg/buffs`), für rundenweisen Kampf
-  `game_systems/turnbattle`. Prüfen, was davon den alten Code ersetzt oder
-  trägt, bevor Eigenes entsteht.
+- **Der alte Code** liegt unverändert auf dem Branch `archiv/alte-fassung`
+  im Ordner `alt/` (nicht nach `main` mergen). Nachlesen mit
+  `git show origin/archiv/alte-fassung:alt/<pfad>`. Der Besitzer hat
+  erlaubt, ihn beim Einbau zu verbessern und Doppeltes zusammenzufassen.
+- **Lizenz (geprüft am Text des SRD, Fassung 1.2):** CC BY 4.0. Der
+  Quellenvermerk steht wörtlich im `README.md` und muss dort bleiben.
+  Benutzt wird nur das SRD, nichts aus dem gedruckten Regelbuch. Der Name
+  „OpenQuest“ darf außerhalb des Vermerks nicht im Spiel auftauchen
+  (Spielname, Begrüßung, Hilfetexte); Logo und Spielwelt des Regelwerks
+  sind tabu.
+- **Stufe 1** (Werte, Erschaffung, Anzeigebefehle), in dieser Reihenfolge:
+  1. `world/regeln.py` – Formeln und Probe als reine Funktionen.
+     **Erledigt**, 15 Tests in `world/test_regeln.py`.
+  2. Werte an der Figur (`typeclasses/characters.py`) mit Evennias
+     Contribs `rpg/traits` und `rpg/dice`, wie im alten Code.
+  3. Menü `world/chargen.py`: Volk → Charakteristiken → Abwehr → Kampf →
+     Name → Ende. Jeder Knoten setzt `chargen_step` und bietet
+     „abbrechen“.
+  4. Befehle `charakteristiken`, `attribute` (kurz `attr`),
+     `fertigkeiten`.
+- **Stufe 2** Ausrüstung und Waffen, **Stufe 3** Kampf: eigener Bau im
+  5-Sekunden-Takt wie im alten `CombatManager`. Evennias `turnbattle`
+  passt nicht (zugweise mit Bedenkzeit); Vorlage zum Nachlesen ist
+  `contrib/tutorials/evadventure` (`combat_twitch.py`, `equipment.py`).
+- **Noch mit dem Besitzer zu besprechen, vor Schritt 3:**
+  - Punkte für Charakteristiken: 30 (SRD) oder 40 (alter Code)? Vorschlag:
+    Menschen 40 ab Startwert 8, Elfen 10 ab den Durchschnittswerten des
+    SRD (10/11/17/10/17/13/11); das ergibt 96 gegen 99 Punkte.
+  - Grenzen für Elfen: Vorschlag kleinster und größter erwürfelbarer Wert
+    (5–15, 3–18, 9–24, 5–15, 9–24, 8–18, 3–18).
+  - Höchstens 30 Punkte je Fertigkeit bei der Erschaffung (SRD; fehlt im
+    alten Code)?
+  - „Volk“ oder „Rasse“ als Wort im Spiel?
+  - Kurzform von `besitz` (Vorschlag `bes`) und die Namen der Befehle
+    zum An- und Ablegen (das alte `rüste … in … aus` hat ein
+    nachgestelltes Wort).
+- **Folgearbeit im Contrib:** Das Inventar soll `besitz` heißen statt
+  `ausrüstung`; `ausrüstung` wird frei für Angelegtes. Braucht zwei Pull
+  Requests (Fork, dann *murias*). Noch nicht begonnen.
 
 **Was eine neue Sitzung wissen muss:**
 
@@ -632,3 +651,16 @@ README des Contribs nennt sie als Voraussetzung.
 - Bearbeitet wird mit vim über SSH, nicht mit Zed.
 - Im Fork bleibt `main` eine Kopie des Originals; gearbeitet wird auf
   `feature/german`.
+- Figurensystem (07.12.2026): Regeln nach dem OpenQuest-SRD (CC BY 4.0).
+  Erste Stufe sind Werte, Erschaffung und Anzeigebefehle; Ausrüstung und
+  Kampf folgen getrennt. Im Menü kommt der Name zuletzt. Völker: Menschen
+  und Elfen mit eigenen Grenzen (Zahlen noch offen). Wissens- und
+  Alltagsfertigkeiten vorerst nicht. Befehle `charakteristiken`,
+  `attribute` (kurz `attr`), `fertigkeiten`. Vorhandene Figuren werden
+  bei Änderungen gelöscht und neu erschaffen, nicht nachgerüstet.
+  `ingame_reports` bleibt vorerst draußen.
+- Das Inventar heißt künftig `besitz`; `ausrüstung` bleibt dem
+  vorbehalten, was eine Figur angelegt hat (07.12.2026, ersetzt die
+  frühere Wahl von `ausrüstung` für das Inventar).
+- Der alte Code bleibt auf `archiv/alte-fassung` und kommt nicht nach
+  `main` (07.12.2026).
