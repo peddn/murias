@@ -25,9 +25,13 @@ ausprobiert.
   Konto-Befehle (`nachricht`, `passwort`, `verbindungen`); siehe
   „Erledigt“.
 - Mehrere Spielfiguren je Konto sind gebaut (siehe „Erledigt“ und den
-  Abschnitt in 2). **Auf der VM noch auszuprobieren:** anmelden, Übersicht,
-  `erschaffe`, `spiele`, `verlasse`, `lösche`; gelaufen ist das bisher nur
-  in den Tests.
+  Abschnitt in 2). Durchgespielt am 07.12.2026 auf einem Wegwerf-Server
+  mit leerer Datenbank, über Telnet: als Verwalter und als neu angelegtes
+  Konto anmelden, Übersicht, `erschaffe` mit ungültigem, vergebenem und
+  gutem Namen, unterbrechen und fortsetzen, `spiele`, `verlasse`, die
+  Grenze von drei Figuren, `lösche`. Alles lief wie beschrieben.
+  **Auf der VM noch auszuprobieren:** dasselbe mit den dort vorhandenen
+  Konten und Figuren, nach `evennia reboot`.
 - Danach: die sichtbare Karte.
 
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
@@ -106,11 +110,11 @@ ausprobiert.
 - **`rechte` zeigt eine leere Zeile,** wenn die Figur keine eigenen
   Berechtigungen hat („Figur Tom: “). Das ist der Normalfall, die Rechte
   hängen am Konto. So macht es auch Evennias `access`. (geprüft)
-- **Noch englisch:** die Befehle des Kontos außer `wer`, `ende`, `hilfe`,
-  `nachricht`, `passwort` und `verbindungen` (`@channel`, `option`, `ic`,
-  `ooc`, `charcreate`, …) und die Befehle vor dem Anmelden (`connect`, `create`,
-  …, 8), darunter das dortige `help`. Die rund 50 Befehle für Builder und
-  Verwaltung bleiben bewusst englisch.
+- **Noch englisch:** am Konto die Kanal-Befehle (`@channel`), `option`
+  und einige weitere, und die Befehle vor dem Anmelden außer
+  `registriere` (`connect`, `quit`, `look`, …), darunter das dortige
+  `help`. Die rund 50 Befehle für Builder und Verwaltung bleiben bewusst
+  englisch.
 - **`kürzel` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
   Dessen Texte stehen fest im Ablauf. Ändert Evennia `nick`, muss
   `kürzel` von Hand nachgezogen werden.
@@ -325,7 +329,32 @@ Gebaut am 07.12.2026 (siehe „Erledigt“). Was dabei offen geblieben ist:
   in der Übersicht; `spiele` ohne Namen nimmt die zuletzt gespielte.
   (aus dem Code, auf der VM nicht ausprobiert)
 - **Neue Figuren beginnen im Limbo** (`START_LOCATION`, Vorgabe „#2“),
-  wie bisher neue Konten. (aus dem Code)
+  wie bisher neue Konten. (geprüft)
+- **`erschaffe` gibt es nur außerhalb einer Figur.** Wer gerade spielt,
+  liest „Der Befehl 'erschaffe' ist nicht verfügbar. Meintest du
+  vielleicht "flüstere"?“ und muss erst `verlasse` eingeben. So sperrt es
+  Evennias Contrib (`is_ooc()`); der Verwalter ist davon ausgenommen.
+  (geprüft)
+- **Vor dem Anmelden ist nur `registriere` deutsch.** Englisch bleiben
+  dort `connect`, `quit`, `look`, `help` (ein `hilfe` gibt es dort nicht:
+  „Der Befehl 'hilfe registriere' ist nicht verfügbar“) und die drei
+  Befehle für Client-Einstellungen. Deren Texte stehen wie bei `create`
+  fest in Evennias `unloggedin.py`, ohne Markierung zum Übersetzen.
+  (geprüft)
+- **Der Begrüßungsbildschirm ist englisch und nennt `create`.**
+  `server/conf/connection_screens.py`; der Besitzer bearbeitet ihn selbst
+  (07.12.2026).
+- **`registriere` zeigt das Passwort bei der Rückfrage im Klartext,** wie
+  Evennias `create`. So gewollt, siehe „Entschieden“.
+- **Höchstens zwei neue Konten in zehn Minuten von einer Adresse**
+  (`CREATION_THROTTLE_LIMIT`, `CREATION_THROTTLE_TIMEOUT`, Evennias
+  Vorgaben). Das dritte wird abgelehnt; die Meldung kommt aus Evennias
+  Übersetzung. Trifft etwa zwei Spieler hinter demselben Anschluss nicht,
+  eine Familie mit drei Neulingen schon. (die Grenze im Test erlebt, die
+  deutsche Meldung nicht gesehen)
+- **Die dritte Figur kann eine unfertige sein:** Dann steht „3/3“ da, und
+  eine weitere geht erst, wenn die unfertige fertig erstellt oder eine
+  andere gelöscht ist. (geprüft)
 - **Außerhalb der Figur fehlen die deutschen Befehle der Figur,** etwa
   `kürzel`; `schau` gibt es dort jetzt. Englisch sind dort weiter die
   Kanal-Befehle und `option`.
@@ -515,6 +544,13 @@ README des Contribs nennt sie als Voraussetzung.
   - Die Tests des Spiels laufen jetzt mit `evennia test --settings
     settings.py world`; `world.wildlands` allein ließe die Tests der
     Figuren aus.
+- **`registriere` (07.12.2026):** Die deutsche Fassung von `create`, im
+  Contrib, in einem eigenen Befehlssatz für die Zeit vor dem Anmelden
+  (`GermanUnloggedinCmdSet`); in *murias* eingehängt. Rückfrage „Ist das
+  so gewollt? [J]/N?“, nur „n“ oder „nein“ bricht ab. Was an Name oder
+  Passwort nicht geht, sagen weiter Evennia und Django, mit den
+  Einstellungen von *murias* auf Deutsch. Am laufenden Server
+  durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
@@ -540,6 +576,9 @@ README des Contribs nennt sie als Voraussetzung.
   Kurzformen `"`, `'` und `:` nicht weg.
 - Das deutsche `page` heißt `nachricht`, das deutsche `sessions` heißt
   `verbindungen` (07.12.2026).
+- Das deutsche `create` heißt `registriere`. Die Rückfrage zeigt das
+  Passwort im Klartext wie bei Evennia; das bleibt so. Den
+  Begrüßungsbildschirm bearbeitet der Besitzer selbst (07.12.2026).
 - `?` bleibt bei `help`; `hilfe` steht daneben und ersetzt `help` nicht
   (07.12.2026).
 - Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
