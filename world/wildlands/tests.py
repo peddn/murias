@@ -17,7 +17,7 @@ from evennia.contrib.base_systems.german import CmdSchau, GermanObjectMixin
 from evennia.contrib.grid import wilderness
 from evennia.utils.test_resources import BaseEvenniaCommandTest
 
-from commands.default_cmdsets import CharacterCmdSet
+from commands.default_cmdsets import AccountCmdSet, CharacterCmdSet
 from typeclasses.characters import Character
 from typeclasses.objects import Object
 
@@ -260,11 +260,15 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
     def test_german_commands_are_available(self):
         cmdset = CharacterCmdSet()
         cmdset.at_cmdset_creation()
-        for key in ("schau", "nimm", "leg", "gib", "ausrüstung", "sag", "spitzname", "wetter"):
+        for key in ("schau", "nimm", "leg", "gib", "ausrüstung", "sag", "kürzel", "wetter"):
             self.assertTrue(cmdset.get(key), key)
         # die englischen bleiben daneben
         for key in ("look", "get", "drop", "inventory", "say", "pose", "nick"):
             self.assertTrue(cmdset.get(key), key)
+        account_cmdset = AccountCmdSet()
+        account_cmdset.at_cmdset_creation()
+        for key in ("wer", "ende", "who", "quit"):
+            self.assertTrue(account_cmdset.get(key), key)
 
     def test_walking_into_rock_is_refused(self):
         self.enter(GRASS_BY_ROCK)

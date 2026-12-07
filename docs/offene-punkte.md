@@ -49,13 +49,13 @@ ausprobiert.
   Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
   `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
   kein Ding trägt. (geprüft)
-- **Noch englisch:** alle Befehle für Konto und Spielbetrieb (`who`, `quit`,
-  `ic`, `ooc`, `page`, …, etwa 20) und vor dem Anmelden (`connect`,
-  `create`, …, 8), dazu `help`. Die rund 50 Befehle für Builder und
+- **Noch englisch:** die Befehle des Kontos außer `wer` und `ende` (`page`,
+  `@channel`, `option`, `password`, `ic`, `ooc`, `charcreate`, …), die
+  Befehle vor dem Anmelden (`connect`, `create`, …, 8) und `help`. Die rund 50 Befehle für Builder und
   Verwaltung bleiben bewusst englisch.
-- **`spitzname` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
+- **`kürzel` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
   Dessen Texte stehen fest im Ablauf. Ändert Evennia `nick`, muss
-  `spitzname` von Hand nachgezogen werden.
+  `kürzel` von Hand nachgezogen werden.
 - **Rückfragen von `say` und `pose` sind englisch** („Say what?“), weil die
   Kurzformen `"`, `'` und `:` bei den englischen Befehlen geblieben sind.
 - **Zahlwörter werden nicht verstanden:** `nimm 2 Äpfel` geht, `nimm zwei
@@ -195,6 +195,25 @@ ausprobiert.
 - **Altlast auf der VM `gaming`:** Dinge, die vor der Korrektur an der
   Wildnis dort abgelegt wurden, haben keinen Ort mehr.
 
+### Vorhaben: mehrere Spielfiguren je Konto
+
+Der Besitzer plant Evennias Contrib `rpg/character_creator` (07.12.2026).
+Es verlangt `AUTO_PUPPET_ON_LOGIN = False` und
+`AUTO_CREATE_CHARACTER_WITH_ACCOUNT = False`. Folgen:
+
+- Jeder Spieler landet nach dem Anmelden **außerhalb** einer Figur und
+  wählt sie mit `ic`. Der Bereich außerhalb der Figur ist dann der Eingang
+  ins Spiel und nicht mehr eine Ecke, die niemand sieht. Die Entscheidung,
+  `look` und `nick` am Konto zurückzustellen, muss dann neu getroffen
+  werden: Zu übersetzen wären `look` am Konto, `ic`, `ooc`, `charcreate`,
+  `chardelete` und der Übersichtsbildschirm (`ooc_appearance_template`).
+- Das Menü zur Erstellung einer Figur schreibt jedes Spiel selbst
+  (`CHARGEN_MENU`); das Beispielmenü des Contribs ist englisch.
+- Das Menü wäre der Ort, an dem eine Figur ihre Grammatik bekommen kann
+  (Geschlecht für „der“/„die“ in Meldungen); heute haben Figuren keine.
+- Außerhalb der Figur gelten nur die Befehle des Kontos: `schau`, `kürzel`
+  und die übrigen deutschen Befehle der Figur gibt es dort nicht.
+
 ## 3. Evennias deutsche Übersetzung (`evennia/locale/de`)
 
 Stand 07.12.2026, gezählt mit `msgfmt --statistics`: 157 übersetzt, 82 leer,
@@ -224,7 +243,7 @@ Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
 
 ## 4. Beiträge an Evennia
 
-Zwei weitere Fehler in Evennia, beim Bauen von `spitzname` gesehen, nicht
+Zwei weitere Fehler in Evennia, beim Bauen von `kürzel` gesehen, nicht
 behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
 
 - `evennia/typeclasses/attributes.py`, Prüfung der `$`-Platzhalter eines
@@ -297,9 +316,10 @@ README des Contribs nennt sie als Voraussetzung.
   Deploy-Key; es funktioniert.
 
 - **Deutsche Befehle der Gruppe 1 (07.12.2026):** `nimm`, `leg`, `gib`,
-  `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`, `spitzname`,
+  `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`, `kürzel`,
   `rechte` im Contrib. Mit `schau` sind damit alle Befehle der Figur
-  übersetzt außer `help`.
+  übersetzt außer `help`. Dazu vom Konto `wer` und `ende`, in einem
+  eigenen Befehlssatz `GermanAccountCmdSet`.
   Dinge stehen im Akkusativ, der Empfänger bei `gib` im Dativ. Die Sätze von
   `sag` und `flüster` baut Evennia selbst; das Deutsch kommt aus fünf neuen
   Einträgen der Übersetzung.
@@ -316,6 +336,10 @@ README des Contribs nennt sie als Voraussetzung.
 - `func` in `schau` bleibt, der Satz für „nirgendwo“ steht deutsch im Code.
 - Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
 - Ausgänge werden mit „und“ aufgezählt.
+- Das deutsche `nick` heißt `kürzel`; ohne Angaben zeigt es die Liste.
+- Vom Konto werden jetzt nur `who` und `quit` übersetzt (`wer`, `ende`).
+  `look` und `nick` am Konto sind zurückgestellt, bis über mehrere
+  Spielfiguren je Konto entschieden ist.
 - `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
   Kurzformen `"`, `'` und `:` nicht weg.
 - Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`

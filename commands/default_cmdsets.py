@@ -16,7 +16,7 @@ own cmdsets by inheriting from them or directly from `evennia.CmdSet`.
 
 from evennia import default_cmds
 
-from evennia.contrib.base_systems.german import GermanCmdSet
+from evennia.contrib.base_systems.german import GermanAccountCmdSet, GermanCmdSet
 from evennia.contrib.grid.xyzgrid.commands import XYZGridCmdSet
 
 from world.wildlands.commands import WildlandsCmdSet
@@ -63,6 +63,8 @@ class AccountCmdSet(default_cmds.AccountCmdSet):
         #
         # any commands you add below will overload the default ones.
         #
+        # deutsche Befehle des Kontos (wer, ende) neben den englischen
+        self.add(GermanAccountCmdSet)
 
 
 class UnloggedinCmdSet(default_cmds.UnloggedinCmdSet):
