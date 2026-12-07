@@ -8,6 +8,7 @@ creation commands.
 
 """
 
+from evennia import TICKER_HANDLER
 from evennia.contrib.rpg.dice import roll
 from evennia.contrib.rpg.traits import TraitHandler
 from evennia.objects.objects import DefaultCharacter
@@ -315,7 +316,110 @@ class Character(ObjectParent, DefaultCharacter):
 
         """
         self.traits.hp.current = 1
+        self.start_recovery("hp")
         self.msg("|rDir wird schwarz vor Augen.|n")
         if self.home and self.home != self.location:
             self.move_to(self.home, quiet=True, move_type="teleport")
         self.msg("Als du wieder zu dir kommst, bist du in Sicherheit, aber schwer angeschlagen.")
+
+    # Erholung. Wer verletzt ist oder Magiepunkte verbraucht hat, meldet
+    # sich bei Evennias TickerHandler an (ein Zeitgeber, der angemeldete
+    # Methoden in festem Abstand aufruft) und bekommt bei jedem Aufruf einen
+    # Punkt zurück, bis der Vorrat voll ist. Im Kampf ruht die Erholung.
+    # `self.db.recovery` merkt sich je Vorrat den Abstand der Anmeldung,
+    # damit sie sich wieder lösen lässt.
+
+    # je Vorrat: die Charakteristik, die das Tempo bestimmt, und die Meldung
+    _RECOVERY = {"hp": ("con", "|gTP +1|n"), "mp": ("pow", "|cMP +1|n")}
+
+    def in_combat(self):
+        """
+        Sagt, ob die Figur gerade kämpft.
+
+        Returns:
+            bool: Wahr, wenn sie jemanden im selben Raum angreift oder von
+            jemandem dort angegriffen wird.
+
+        """
+        room = self.location
+        if not room:
+            return False
+        target = self.db.combat_target
+        if target and target.location == room:
+            return True
+        return any(obj.db.combat_target == self for obj in room.contents)
+
+    def start_recovery(self, key):
+        """
+        Beginnt die Erholung eines Vorrats, wenn er nicht voll ist und sie
+        nicht schon läuft.
+
+        Args:
+            key (str): "hp" für Trefferpunkte oder "mp" für Magiepunkte.
+
+        """
+        trait = self.traits.get(key)
+        recovery = self.db.recovery or {}
+        if key in recovery or trait.value >= trait.max:
+            return
+        interval = regeln.recovery_interval(self.characteristics[self._RECOVERY[key][0]])
+        TICKER_HANDLER.add(interval, self.recover, idstring=key, persistent=True, key=key)
+        recovery[key] = interval
+        self.db.recovery = recovery
+
+    def stop_recovery(self, key):
+        """
+        Beendet die Erholung eines Vorrats.
+
+        Args:
+            key (str): "hp" oder "mp".
+
+        """
+        recovery = self.db.recovery or {}
+        if key in recovery:
+            TICKER_HANDLER.remove(recovery.pop(key), self.recover, idstring=key, persistent=True)
+            self.db.recovery = recovery
+
+    def recover(self, key="hp", **kwargs):
+        """
+        Der Zeitgeber ruft das in festem Abstand: ein Punkt dazu, mit einer
+        kurzen Meldung. Im Kampf geschieht nichts; ist der Vorrat voll,
+        endet die Erholung.
+
+        Args:
+            key (str): "hp" oder "mp".
+            **kwargs: Was der TickerHandler sonst mitgibt.
+
+        """
+        trait = self.traits.get(key)
+        if trait.value < trait.max and not self.in_combat():
+            trait.current += 1
+            self.msg(f"{self._RECOVERY[key][1]} ({trait.value} von {trait.max})")
+        if trait.value >= trait.max:
+            self.stop_recovery(key)
+
+    def at_post_puppet(self, **kwargs):
+        """
+        Evennia ruft das, wenn ein Spieler die Figur betritt. Wer dabei
+        nicht bei vollen Kräften ist, erholt sich von da an (wieder).
+
+        Args:
+            **kwargs: Was Evennia durchreicht.
+
+        """
+        super().at_post_puppet(**kwargs)
+        for key in self._RECOVERY:
+            self.start_recovery(key)
+
+    def at_object_delete(self):
+        """
+        Evennia ruft das, bevor die Figur gelöscht wird: Sie meldet sich
+        vorher beim Zeitgeber ab.
+
+        Returns:
+            bool: Ob gelöscht werden darf.
+
+        """
+        for key in list(self.db.recovery or {}):
+            self.stop_recovery(key)
+        return super().at_object_delete()

@@ -12,7 +12,7 @@ from evennia.contrib.rpg.traits import TraitException, TraitHandler
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.default_cmdsets import CharacterCmdSet
-from commands.werte import CmdAttribute, CmdCharakteristiken, CmdFertigkeiten
+from commands.werte import CmdAttribute, CmdCharakteristiken, CmdFertigkeiten, CmdSpielstand
 
 from . import regeln
 
@@ -110,8 +110,9 @@ class TestValues(EvenniaCommandTest):
     def test_commands_are_available(self):
         cmdset = CharacterCmdSet()
         cmdset.at_cmdset_creation()
-        for key in ("charakteristiken", "attribute", "fertigkeiten"):
+        for key in ("spielstand", "charakteristiken", "attribute", "fertigkeiten"):
             self.assertTrue(cmdset.get(key), key)
+        self.assertEqual(CmdSpielstand.aliases, ["sp"])
         self.assertEqual(CmdCharakteristiken.aliases, ["char"])
         self.assertEqual(CmdAttribute.aliases, ["attr"])
         self.assertEqual(CmdFertigkeiten.aliases, ["fert"])
@@ -140,3 +141,38 @@ class TestValues(EvenniaCommandTest):
         self.assertIn("Ausweichen         48 %  Lehrling", text)
         self.assertIn("Persönliche Magie  24 %  Anfänger", text)
         self.assertEqual(text.count("%"), len(regeln.SKILLS))
+
+    def test_spielstand(self):
+        from evennia.prototypes.spawner import spawn
+
+        text = self.call(CmdSpielstand(), "")
+        self.assertIn("Char (Mensch)", text)
+        self.assertIn("Trefferpunkte: 8 von 8   Magiepunkte: 8 von 8", text)
+        self.assertIn("In den Händen: nichts", text)
+        self.assertIn("Am Körper:     nichts", text)
+        self.assertNotIn("Du greifst", text)
+        for key in ("LANGSCHWERT", "KLEINER_SCHILD", "LEDERRUESTUNG", "DOLCH"):
+            item = spawn(key)[0]
+            item.location = self.char1
+            if key != "DOLCH":
+                self.char1.equip(item)
+        self.char1.traits.hp.current = 3
+        rat = spawn("RATTE")[0]
+        rat.location = self.room1
+        self.char1.db.combat_target = rat
+        text = self.call(CmdSpielstand(), "")
+        self.assertIn("Trefferpunkte: 3 von 8", text)
+        self.assertIn("In den Händen: ein Langschwert und ein kleiner Schild", text)
+        self.assertIn("Am Körper:     eine Lederrüstung", text)
+        self.assertNotIn("Dolch", text)
+        self.assertIn("Du greifst die Ratte an.", text)
+        # ein Zweihänder steht nur einmal da; ein Gegner, der fort ist, gar nicht
+        for item in self.char1.equipped("hand"):
+            self.char1.unequip(item)
+        great = spawn("ZWEIHAENDER")[0]
+        great.location = self.char1
+        self.char1.equip(great)
+        rat.location = self.room2
+        text = self.call(CmdSpielstand(), "")
+        self.assertIn("In den Händen: ein Zweihänder\n", text + "\n")
+        self.assertNotIn("Du greifst", text)

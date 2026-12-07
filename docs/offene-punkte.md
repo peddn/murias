@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 169).
+Tests; mit dem Figurensystem 174).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -37,7 +37,8 @@ Tests; mit dem Figurensystem 169).
   - `world/chargen.py` – Menü: Begrüßung → Volk → Charakteristiken →
     Abwehr → Kampf → Name → Bestätigung → Ende.
   - `commands/werte.py` – `charakteristiken` (`char`), `attribute`
-    (`attr`), `fertigkeiten` (`fert`).
+    (`attr`), `fertigkeiten` (`fert`), dazu `spielstand` (`sp`) als
+    Übersicht in wenigen Zeilen.
 - **Stufe 2 ist gebaut** (Ausrüstung und Waffen) und am laufenden Server
   ausprobiert (geprüft, 07.12.2026, Wegwerf-Server):
   - `typeclasses/gear.py` – `Gear`, `Weapon`, `Shield`, `Armour`; die
@@ -57,7 +58,7 @@ Tests; mit dem Figurensystem 169).
 - **Stufe 3 ist gebaut** (Kampf) und am laufenden Server ausprobiert
   (geprüft, 07.12.2026, Wegwerf-Server, gegen Ratte und Ork):
   - `world/kampf.py` – der Ablauf: `start_attack`, `run_round` und das
-    Skript `CombatManager`, das am Raum hängt, alle 5 Sekunden eine Runde
+    Skript `CombatManager`, das am Raum hängt, alle 3 Sekunden eine Runde
     auslöst und sich löscht, wenn niemand mehr kämpft. Wen jemand
     angreift, steht an ihm in `db.combat_target`.
   - `world/regeln.py` – `resolve_attack` (die Tabelle Angriff gegen
@@ -82,9 +83,18 @@ Tests; mit dem Figurensystem 169).
     gegen Geschosse keine Abwehr. Ein Raum kennt keine Entfernung.
   - Wer den Raum verlässt, ist entkommen; das SRD verlangt dafür eine
     Probe.
-  - Erholung: Trefferpunkte ein Viertel der Konstitution je Stunde
-    Echtzeit (`regeln.HEAL_PERIOD`), Magiepunkte zwölfmal so schnell. Das
-    SRD rechnet in Spieltagen.
+- **Erholung** (geprüft, 07.12.2026, Wegwerf-Server, auch über einen
+  `reload`): Wer verletzt ist, bekommt außerhalb eines Kampfs alle paar
+  Sekunden einen Punkt zurück und liest `TP +1 (10 von 13)`; ebenso
+  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (60 Sekunden) geteilt
+  durch ein Viertel der Konstitution bzw. Seelenkraft, so dass eine Figur
+  nach drei bis vier Minuten voll ist. Gebaut mit Evennias
+  `TickerHandler`: Die Figur meldet sich an, wenn sie Schaden nimmt oder
+  betreten wird, und ab, wenn sie voll ist (`start_recovery`,
+  `recover`, `stop_recovery` in `typeclasses/characters.py`). Die Rate
+  des Contribs `traits` wird dafür nicht benutzt.
+- **Idee des Besitzers, noch nicht gebaut:** Verbrauchsgüter wie Bier
+  oder ein Trank verkürzen den Abstand der Erholung für eine Weile.
 - **Bekannte Lücken der Stufe 3** (aus dem Code):
   - Gegner greifen nie von sich aus an und laufen nicht umher; sie
     wehren sich nur.
@@ -93,8 +103,9 @@ Tests; mit dem Figurensystem 169).
     keine Reichweite, Schilde wehren keine Geschosse ab.
   - Kein Zuwachs: Das SRD vergibt Wachstumspunkte, auch für kritische
     Erfolge und Patzer.
-  - Die Meldungen nennen den Schaden als Zahl; eine Anzeige der
-    Trefferpunkte im Kampf (Prompt) gibt es nicht, nur `attr`.
+  - Die Meldungen nennen den Schaden als Zahl; eine ständige Anzeige
+    der Trefferpunkte im Kampf (Prompt) gibt es nicht, nur `spielstand`
+    und `attr`.
   - Wer mitten im Kampf den Raum wechselt, behält `db.combat_target`,
     bis er wieder kämpft; es stört nicht, weil nur der Raum mit dem
     Skript Runden spielt.
@@ -744,3 +755,10 @@ README des Contribs nennt sie als Voraussetzung.
   (07.12.2026).
 - Die Kampfbefehle heißen `attackiere` (kurz `atta`) und `aufgeben`
   (kurz `aufg`), wie im alten Code (07.12.2026).
+- `spielstand` (kurz `sp`) zeigt Trefferpunkte, Magiepunkte, Angelegtes
+  und den Gegner auf einen Blick; `attribute` bleibt daneben
+  (07.12.2026).
+- Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), voll nach drei
+  bis vier Minuten, keine Erholung im Kampf (07.12.2026).
+- Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
+  (`regeln.COMBAT_ROUND`, 07.12.2026).

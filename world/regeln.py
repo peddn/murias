@@ -95,9 +95,10 @@ SKILL_MAX = 100
 SLOT_TYPES = {"hand": "Hand", "body": "Körper"}
 DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
 
-# Kampf. Eine Kampfrunde dauert so viele Sekunden; jede weitere Abwehr in
-# derselben Runde ist um diesen Wert schwerer.
-COMBAT_ROUND = 5
+# Kampf. Eine Kampfrunde dauert COMBAT_ROUND Sekunden (das Regelwerk nennt
+# fünf; drei spielen sich flüssiger). Jede weitere Abwehr in derselben
+# Runde ist um DEFENCE_PENALTY schwerer.
+COMBAT_ROUND = 3
 DEFENCE_PENALTY = 20
 # Wer waffenlos kämpft, schlägt mit der Faust.
 UNARMED_DAMAGE = "1W4"
@@ -108,11 +109,12 @@ BLOCKED = "abgewehrt"
 HIT = "Treffer"
 HIT_MAX = "Volltreffer"
 
-# Erholung. In so vielen Sekunden Echtzeit heilt eine Figur, was das
-# Regelwerk für einen Tag Ruhe vorsieht (ein Viertel der Konstitution an
-# Trefferpunkten); Magiepunkte kehren zwölfmal so schnell zurück (ein
-# Viertel der Seelenkraft je zwei Stunden Ruhe).
-HEAL_PERIOD = 3600
+# Erholung. Außerhalb eines Kampfs kehren Trefferpunkte und Magiepunkte
+# von selbst zurück, immer ein Punkt auf einmal. RECOVERY_BASE geteilt durch
+# ein Viertel der Charakteristik (Konstitution oder Seelenkraft) ergibt die
+# Sekunden bis zum nächsten Punkt. Mit 60 ist eine Figur nach drei bis vier
+# Minuten wieder voll.
+RECOVERY_BASE = 60
 
 _DICE = re.compile(r"([0-9]+)W([0-9]+)([+-][0-9]+)?")
 
@@ -442,32 +444,20 @@ def choose_slots(slots, slot_type, needed, wanted=None):
     return [], "Du hast keine Hand frei."
 
 
-def healing_rate(constitution):
+def recovery_interval(characteristic):
     """
-    Berechnet, wie schnell Trefferpunkte von selbst zurückkehren.
+    Berechnet, wie lange eine Figur auf den nächsten Punkt wartet, wenn sie
+    sich erholt. Zähe Figuren erholen sich schneller.
 
     Args:
-        constitution (int): Konstitution.
+        characteristic (int): Konstitution für Trefferpunkte, Seelenkraft
+            für Magiepunkte.
 
     Returns:
-        float: Trefferpunkte je Sekunde.
+        int: Die Sekunden bis zum nächsten Punkt, mindestens 1.
 
     """
-    return math.ceil(constitution / 4) / HEAL_PERIOD
-
-
-def magic_rate(power):
-    """
-    Berechnet, wie schnell Magiepunkte von selbst zurückkehren.
-
-    Args:
-        power (int): Seelenkraft.
-
-    Returns:
-        float: Magiepunkte je Sekunde.
-
-    """
-    return math.ceil(power / 4) / (HEAL_PERIOD / 12)
+    return max(1, round(RECOVERY_BASE / max(1, math.ceil(characteristic / 4))))
 
 
 def best_defence(dodge, parry):

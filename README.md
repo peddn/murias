@@ -26,13 +26,13 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   hier.
 - `world/traits.py`, `typeclasses/characters.py` – die Werte an der Figur,
   aufbauend auf Evennias Contribs `rpg/traits` und `rpg/dice`.
-- `commands/werte.py` – `charakteristiken`, `attribute`, `fertigkeiten`
-  zeigen einer Figur ihre Werte.
+- `commands/werte.py` – `spielstand`, `charakteristiken`, `attribute`,
+  `fertigkeiten` zeigen einer Figur ihre Werte.
 - `typeclasses/gear.py`, `world/prototypes.py` – Ausrüstung: Waffen, Schilde
   und Rüstungen als Prototypen (`spawn KURZSCHWERT`).
 - `commands/ausruestung.py` – `rüste <ding> aus`, `entferne <ding>`,
   `ausrüstung`; was man bei sich trägt, zeigt `besitz` aus dem Contrib.
-- `world/kampf.py`, `commands/kampf.py` – der Kampf im Takt von fünf
+- `world/kampf.py`, `commands/kampf.py` – der Kampf im Takt von drei
   Sekunden: `attackiere <ziel>`, `aufgeben`.
 - `typeclasses/mobs.py` – Gegner (`spawn RATTE`, `spawn ORK`).
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
