@@ -32,10 +32,24 @@ def characteristics_of(trait):
     return {key: int(trait.get_trait(key).value) for key in regeln.CHARACTERISTICS}
 
 
+def level_of(trait):
+    """
+    Liest die Stufe der Figur, zu der ein Trait gehört.
+
+    Args:
+        trait (Trait): Irgendein Trait der Figur.
+
+    Returns:
+        int: Die Stufe; 1, wenn der Handler seine Figur nicht kennt.
+
+    """
+    return getattr(getattr(trait.traithandler, "obj", None), "level", 1)
+
+
 class _DerivedGauge(GaugeTrait):
     """
     Ein Vorrat, der sich verbrauchen lässt und dessen Höchstwert sich aus
-    den Charakteristiken ergibt. `current` ist der jetzige Stand, `max` der
+    den Charakteristiken und der Stufe ergibt. `current` ist der jetzige Stand, `max` der
     Höchstwert; solange nichts verbraucht wurde, ist der Vorrat voll.
 
     """
@@ -43,14 +57,14 @@ class _DerivedGauge(GaugeTrait):
     # ein ganzzahliger Faktor, damit Höchstwert und Stand ganze Zahlen bleiben
     default_keys = GaugeTrait.default_keys | {"mult": 1}
 
-    def _derive(self, characteristics):
+    def _derive(self, characteristics, level):
         """Berechnet den Höchstwert; jede Unterklasse füllt das aus."""
         raise NotImplementedError
 
     @property
     def base(self):
         """Der Höchstwert ohne Zu- oder Abschlag, frisch berechnet."""
-        return self._derive(characteristics_of(self))
+        return self._derive(characteristics_of(self), level_of(self))
 
     @base.setter
     def base(self, value):
@@ -62,8 +76,8 @@ class HitPoints(_DerivedGauge):
 
     trait_type = "hp"
 
-    def _derive(self, characteristics):
-        return regeln.hit_points(characteristics["con"], characteristics["siz"])
+    def _derive(self, characteristics, level):
+        return regeln.hit_points(characteristics["con"], characteristics["siz"], level)
 
 
 class MagicPoints(_DerivedGauge):
@@ -71,8 +85,8 @@ class MagicPoints(_DerivedGauge):
 
     trait_type = "mp"
 
-    def _derive(self, characteristics):
-        return regeln.magic_points(characteristics["pow"])
+    def _derive(self, characteristics, level):
+        return regeln.magic_points(characteristics["pow"], level)
 
 
 class SkillTrait(Trait):

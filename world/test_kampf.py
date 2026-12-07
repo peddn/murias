@@ -17,7 +17,8 @@ from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.default_cmdsets import CharacterCmdSet
-from commands.kampf import CmdAttackiere, CmdAufgeben
+from commands.kampf import CmdAttackiere, CmdAufgeben, CmdPluendere
+from typeclasses.corpse import DECAY_KEY, Corpse
 from typeclasses.mobs import Mob, Ork, Ratte
 
 from . import kampf, regeln
@@ -82,7 +83,7 @@ class TestCombat(EvenniaCommandTest):
     def test_rat(self):
         rat = self.mob()
         self.assertIsInstance(rat, Ratte)
-        self.assertEqual(rat.traits.hp.max, 6)
+        self.assertEqual((rat.level, rat.xp_value, rat.traits.hp.max), (1, 10, 6))
         self.assertEqual(rat.traits.close.value, 35)
         self.assertEqual(rat.traits.dodge.value, 40)
         self.assertEqual(rat.damage_modifier, (-1, 6))
@@ -97,7 +98,8 @@ class TestCombat(EvenniaCommandTest):
         orc = self.mob("ORK")
         self.assertIsInstance(orc, Ork)
         self.assertEqual(orc.characteristics["str"], 14)
-        self.assertEqual(orc.traits.hp.max, 11)
+        # Grundwert 11, auf Stufe 3 zwei Fünftel mehr
+        self.assertEqual((orc.level, orc.xp_value, orc.traits.hp.max), (3, 25, 16))
         self.assertEqual(orc.traits.close.value, 40)
         self.assertEqual(
             {name: slot["item"].key for name, slot in orc.db.slots.items()},
@@ -287,46 +289,157 @@ class TestCombat(EvenniaCommandTest):
         self.assertTrue(self.char1.ndb.combat_stunned)
         self.assertEqual(self.char1.traits.hp.value, 6)
 
-    def test_mob_dies(self):
+    def corpses(self, room=None):
+        """Die Leichen in einem Raum."""
+        return [obj for obj in (room or self.room1).contents if isinstance(obj, Corpse)]
+
+    def kill_orc(self, loot_roll):
+        """`char1` erschlägt einen Ork; jeder Wurf auf die Beute zeigt `loot_roll`."""
         orc = self.mob("ORK")
         orc.traits.hp.current = 3
         self.char1.db.combat_target = orc
         orc.db.combat_target = self.char1
-        self.char2.db.combat_target = orc
-        self.give("LANGSCHWERT")
-        self.char1.traits.close.points = 30  # 46, vor dem Ork mit 40
+        if not self.char1.equipped("hand"):
+            self.give("LANGSCHWERT")
+            self.char1.traits.close.points = 30  # 46, vor dem Ork mit 40
         # Angriff 10 gelingt, Parade 80 misslingt, Langschwert 1W8 zeigt 6,
         # davon gehen 2 in die Lederrüstung
-        self.assertFalse(self.round(10, 80, 6))
+        with patch("typeclasses.mobs.roll", return_value=loot_roll):
+            still_fighting = self.round(10, 80, 6)
+        return orc, still_fighting
+
+    def test_mob_dies(self):
+        orc, still_fighting = self.kill_orc(loot_roll=1)
+        self.assertFalse(still_fighting)
         self.assertIsNone(orc.pk)
         self.assertIsNone(self.char1.db.combat_target)
-        self.assertIsNone(self.char2.db.combat_target)
         self.assertEqual(
             self.text(self.char1),
-            "Du triffst den Ork mit dem Langschwert: 4 Schaden.\n|gDu hast den Ork besiegt.|n",
+            "Du triffst den Ork mit dem Langschwert: 4 Schaden.\n"
+            "|gDu hast den Ork besiegt.|n\nDu gewinnst 25 Erfahrung.",
         )
         self.assertIn("Der Ork bricht zusammen.", self.text(self.char2))
-        left = sorted(obj.key for obj in self.room1.contents if obj.key not in ("Char", "Char2"))
-        for key in ("Krummschwert", "Lederrüstung", "Leiche", "Schild"):
-            self.assertIn(key, left)
-        corpse = [obj for obj in self.room1.contents if obj.key == "Leiche"][0]
+        self.assertEqual((self.char1.level, self.char1.xp), (1, 25))
+        # am Boden liegt nur die Leiche; die Beute ist in ihr
+        on_floor = [obj.key for obj in self.room1.contents]
+        self.assertEqual(on_floor.count("Leiche"), 1)
+        for key in ("Krummschwert", "Lederrüstung", "Schild"):
+            self.assertNotIn(key, on_floor)
+        corpse = self.corpses()[0]
         self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche eines Orks.")
+        self.assertEqual(
+            sorted(obj.key for obj in corpse.contents), ["Krummschwert", "Lederrüstung", "Schild"]
+        )
+        # die Lederrüstung ist die zerfetzte: keine Ausrüstung mehr
+        armour = [obj for obj in corpse.contents if obj.key == "Lederrüstung"][0]
+        self.assertEqual(armour.adjective, "zerfetzt")
+        self.assertFalse(hasattr(armour, "armour_points"))
 
-    def test_player_is_knocked_out_not_killed(self):
+    def test_loot_is_rolled(self):
+        self.kill_orc(loot_roll=40)  # reicht für das Krummschwert (50), nicht für den Schild (30)
+        self.assertEqual(
+            sorted(obj.key for obj in self.corpses()[0].contents), ["Krummschwert", "Lederrüstung"]
+        )
+
+    def test_rat_leaves_an_empty_corpse(self):
+        rat = self.mob()
+        rat.traits.hp.current = 1
+        self.char1.db.combat_target = rat
+        self.round(10, 80, 3)
+        self.assertEqual(self.corpses()[0].contents, [])
+        self.assertEqual(self.corpses()[0].db.desc, "Die übel zugerichtete Leiche einer Ratte.")
+        self.assertEqual(self.char1.xp, 10)
+
+    def test_experience_is_shared(self):
+        self.char2.db.combat_target = None
+        orc = self.mob("ORK")
+        orc.traits.hp.current = 3
+        self.char2.db.combat_target = orc
+        self.char1.db.combat_target = orc
+        self.give("LANGSCHWERT")
+        self.char1.traits.close.points = 30
+        self.char1.level = 5  # zwei Stufen über dem Ork: vier Zehntel weniger
+        with patch("typeclasses.mobs.roll", return_value=100):
+            self.round(10, 80, 6)
+        self.assertIsNone(self.char2.db.combat_target)
+        self.assertEqual(self.char1.xp, 8)  # 25 * 0,6 / 2 = 7,5
+        self.assertEqual(self.char2.xp, 12)  # 25 / 2 = 12,5
+        self.assertIn("Du gewinnst 12 Erfahrung.", self.text(self.char2))
+
+    def test_pluendere(self):
+        self.kill_orc(loot_roll=1)
+        del self.char1.msg  # `call` liest wieder mit
+        self.call(CmdPluendere(), "", "Was willst du plündern?")
+        self.call(CmdPluendere(), "Char2", "Char2 lässt sich nicht plündern.")
+        self.call(
+            CmdPluendere(),
+            "Leiche",
+            "Du plünderst die Leiche und nimmst ein Krummschwert, "
+            "eine zerfetzte Lederrüstung und einen mittleren Schild.",
+        )
+        self.assertEqual(self.corpses()[0].contents, [])
+        self.assertEqual(len(self.char1.contents), 4)  # dazu das eigene Langschwert
+        self.assertIn("Char plündert eine Leiche.", self.text(self.char2))
+        self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")
+
+    def test_corpse_cannot_be_carried_and_decays(self):
+        from evennia.contrib.base_systems.german import CmdNimm
+
+        self.kill_orc(loot_roll=1)
+        corpse = self.corpses()[0]
+        del self.char1.msg
+        self.call(CmdNimm(), "Leiche", "Eine Leiche trägst du nicht mit dir herum.")
+        script = corpse.scripts.get(DECAY_KEY)[0]
+        self.assertEqual((script.interval, script.repeats), (regeln.CORPSE_DECAY, 1))
+        corpse.decay()
+        self.assertEqual(self.corpses(), [])
+        on_floor = sorted(obj.key for obj in self.room1.contents)
+        for key in ("Krummschwert", "Lederrüstung", "Schild"):
+            self.assertIn(key, on_floor)
+        self.assertIn("Eine Leiche zerfällt zu Staub.", self.text(self.char2))
+
+    def test_player_dies_and_returns(self):
         rat = self.mob()
         rat.db.combat_target = self.char1
         self.char1.db.combat_target = rat
         self.char1.home = self.room2
+        sword = self.give("LANGSCHWERT")
         self.char1.traits.hp.current = 2
-        self.assertFalse(self.round(20, 50, 2, 4))
+        self.char1.xp = 90
+        self.assertFalse(
+            self.round(
+                20,
+                50,
+                2,
+                4,
+            )
+        )
         self.assertEqual(self.char1.location, self.room2)
         self.assertEqual(self.char1.traits.hp.value, 1)
         self.assertIsNone(self.char1.db.combat_target)
         self.assertIsNone(rat.db.combat_target)
         text = self.text(self.char1)
         self.assertIn("|rDie Ratte hat dich besiegt.|n", text)
-        self.assertIn("Dir wird schwarz vor Augen.", text)
+        self.assertIn("|rDu stirbst.|n", text)
+        self.assertIn("sie liegt bei deiner Leiche. Du verlierst 22 Erfahrung.", text)
         self.assertIn("Char bricht zusammen.", self.text(self.char2))
+        # ein Viertel der Erfahrung der Stufe ist fort, die Stufe bleibt
+        self.assertEqual((self.char1.level, self.char1.xp), (1, 68))
+        # alles liegt in der Leiche am Ort des Kampfs, nichts ist mehr angelegt
+        self.assertEqual(self.char1.contents, [])
+        self.assertEqual(self.char1.equipped(), [])
+        corpse = self.corpses()[0]
+        self.assertEqual(corpse.contents, [sword])
+        self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche von Char.")
+        # die Ratte bekommt dafür nichts
+        self.assertEqual(rat.xp, 0)
+
+    def test_death_without_experience_mentions_no_loss(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.char1.traits.hp.current = 2
+        self.round(20, 50, 2, 4)
+        self.assertNotIn("Erfahrung", self.text(self.char1))
 
     def test_opponent_gone(self):
         rat = self.mob()
@@ -426,6 +539,7 @@ class TestCombat(EvenniaCommandTest):
         self.assertIn("hp", self.char1.db.recovery)
         self.char1.recover("hp")
         self.assertEqual(self.char1.traits.hp.value, 2)
+        self.assertEqual(len(self.corpses()), 1)
 
     def test_entering_a_wounded_character_starts_recovery(self):
         self.char1.traits.hp.current = 5

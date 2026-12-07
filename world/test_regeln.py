@@ -22,6 +22,16 @@ class TestAttributes(SimpleTestCase):
     def test_magic_points(self):
         self.assertEqual(regeln.magic_points(power=13), 13)
 
+    def test_points_grow_with_the_level(self):
+        # je Stufe über der ersten ein Fünftel des Grundwerts dazu, aufgerundet
+        for level, low, high in ((1, 8, 14), (2, 10, 17), (5, 15, 26), (10, 23, 40), (20, 39, 68)):
+            with self.subTest(level=level):
+                self.assertEqual(regeln.hit_points(8, 8, level), low)
+                self.assertEqual(regeln.hit_points(14, 14, level), high)
+                self.assertEqual(regeln.magic_points(8, level), low)
+        self.assertEqual(regeln.magic_points(16, 10), 45)
+        self.assertEqual(regeln.magic_points(10, 6), 20)  # genau das Doppelte
+
     def test_damage_modifier(self):
         expected = {
             1: (-1, 6),
@@ -130,10 +140,17 @@ class TestSkillTest(SimpleTestCase):
         self.assertEqual(regeln.skill_test(80, 100, modifier=20), regeln.FUMBLE)
 
     def test_master_never_fails(self):
-        for roll in (1, 56, 99, 100):
+        # ein Meister scheitert nie; kritisch ist sein Erfolg nur mit Pasch
+        expected = {
+            1: regeln.SUCCESS,
+            56: regeln.SUCCESS,
+            99: regeln.CRITICAL,
+            100: regeln.CRITICAL,
+        }
+        for roll, outcome in expected.items():
             with self.subTest(roll=roll):
-                self.assertEqual(regeln.skill_test(100, roll), regeln.CRITICAL)
-        self.assertEqual(regeln.skill_test(100, 100, modifier=-50), regeln.CRITICAL)
+                self.assertEqual(regeln.skill_test(100, roll), outcome)
+        self.assertEqual(regeln.skill_test(100, 98, modifier=-50), regeln.SUCCESS)
 
     def test_roll_out_of_range(self):
         with self.assertRaises(ValueError):
@@ -379,3 +396,65 @@ class TestCombat(SimpleTestCase):
                 self.assertEqual(regeln.recovery_interval(characteristic), seconds)
         self.assertEqual(regeln.recovery_interval(0), 60)
         self.assertEqual(regeln.recovery_interval(400), 1)
+
+
+class TestGrowth(SimpleTestCase):
+    """Erfahrung, Stufen und das Steigern."""
+
+    def test_xp_for_next(self):
+        expected = {1: 100, 2: 150, 3: 225, 4: 338, 5: 506, 9: 2563, 19: 147789}
+        for level, need in expected.items():
+            with self.subTest(level=level):
+                self.assertEqual(regeln.xp_for_next(level), need)
+        self.assertEqual(sum(regeln.xp_for_next(level) for level in range(1, 10)), 7489)
+
+    def test_xp_award(self):
+        self.assertEqual(regeln.xp_award(25, opponent_level=3, level=1), 25)
+        self.assertEqual(regeln.xp_award(25, opponent_level=3, level=3), 25)
+        self.assertEqual(regeln.xp_award(25, opponent_level=3, level=4), 20)
+        self.assertEqual(regeln.xp_award(10, opponent_level=1, level=2), 8)
+        self.assertEqual(regeln.xp_award(10, opponent_level=1, level=5), 2)
+        # nie weniger als ein Zehntel, nie weniger als 1
+        self.assertEqual(regeln.xp_award(10, opponent_level=1, level=6), 1)
+        self.assertEqual(regeln.xp_award(100, opponent_level=1, level=50), 10)
+        # geteilt
+        self.assertEqual(regeln.xp_award(25, opponent_level=3, level=1, sharers=2), 12)
+        self.assertEqual(regeln.xp_award(10, opponent_level=1, level=1, sharers=4), 2)
+        # wer nichts wert ist, bringt nichts
+        self.assertEqual(regeln.xp_award(0, opponent_level=9, level=1), 0)
+
+    def test_xp_loss(self):
+        self.assertEqual(regeln.xp_loss(0), 0)
+        self.assertEqual(regeln.xp_loss(3), 0)
+        self.assertEqual(regeln.xp_loss(90), 22)
+
+    def test_skill_step(self):
+        expected = {
+            0: (5, 1),
+            25: (30, 1),
+            26: (31, 2),
+            50: (55, 2),
+            62: (67, 3),
+            75: (80, 3),
+            76: (81, 5),
+            94: (99, 5),
+            95: (100, 10),
+            99: (100, 10),
+            100: None,
+        }
+        for value, step in expected.items():
+            with self.subTest(value=value):
+                self.assertEqual(regeln.skill_step(value), step)
+
+    def test_from_sixty_to_master_costs_thirty_seven(self):
+        value, total = 60, 0
+        while step := regeln.skill_step(value):
+            value, cost = step
+            total += cost
+        self.assertEqual((value, total), (100, 37))
+
+    def test_characteristic_cap(self):
+        self.assertEqual(regeln.characteristic_cap("mensch", "str"), 21)
+        self.assertEqual(regeln.characteristic_cap("elf", "dex"), 27)
+        self.assertEqual(regeln.characteristic_cap("elf", "str"), 18)
+        self.assertEqual(regeln.characteristic_cap("mensch", "siz"), 0)

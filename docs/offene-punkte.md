@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 174).
+Tests; mit dem Figurensystem 195).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -72,9 +72,6 @@ Tests; mit dem Figurensystem 174).
 - **Im Kampf selbst entschieden, vom Besitzer noch nicht bestätigt:**
   - Spielerfiguren lassen sich nicht angreifen (Sperre `attack:false()`
     an der Figur; ein Builder kann sie je Figur ändern). Gegner schon.
-  - Eine besiegte Spielerfigur stirbt nicht: Sie erwacht mit einem
-    Trefferpunkt an ihrem Heimatort (`home`). Ein besiegter Gegner
-    hinterlässt eine Leiche und seine Ausrüstung.
   - Die Abwehr wählt das Spiel: Parade oder Ausweichen, was höher ist;
     jede weitere Abwehr in der Runde 20 schwerer (SRD).
   - Ein Patzer kostet die nächste eigene Aktion (das SRD lässt die Folge
@@ -93,6 +90,52 @@ Tests; mit dem Figurensystem 174).
   betreten wird, und ab, wenn sie voll ist (`start_recovery`,
   `recover`, `stop_recovery` in `typeclasses/characters.py`). Die Rate
   des Contribs `traits` wird dafür nicht benutzt.
+- **Stufe 4 ist gebaut** (Besserwerden im MUD-Stil, Leichen und Beute)
+  und am laufenden Server ausprobiert (geprüft, 07.12.2026,
+  Wegwerf-Server). Das SRD bleibt der Unterbau; davon abgewichen wird
+  hier bewusst:
+  - **Erfahrung und Stufen:** Ein besiegter Gegner bringt Erfahrung
+    (`xp_value` seiner Klasse), geteilt unter allen, die ihn angegriffen
+    haben; je Stufe, die er unter dem Sieger liegt, 20 % weniger,
+    mindestens 10 %. Die erste Stufe kostet 100, jede weitere das
+    Anderthalbfache, ohne Obergrenze. Stufe, Erfahrung und
+    Wachstumspunkte stehen als Attribute an der Figur (`level`, `xp`,
+    `growth_points`); `spielstand` zeigt sie.
+  - **Trefferpunkte und Magiepunkte wachsen:** je Stufe über der ersten
+    ein Fünftel des Grundwerts dazu. Auch Gegner haben eine Stufe
+    (`mob_level`): Ratte 1, Ork 3.
+  - **Steigern:** je Stufe 5 Wachstumspunkte, ausgegeben mit `steigere`
+    nach der Kostentabelle des SRD (Fertigkeit +5 für 1 bis 5 Punkte, der
+    Schritt auf 100 für 10, Charakteristik +1 für 5; Statur nie; Grenze
+    der Charakteristiken ist die der Erschaffung plus 3). Jederzeit außer
+    im Kampf.
+  - **Meister:** Wer 100 % hat, scheitert nie, hat aber nur mit Pasch
+    einen kritischen Erfolg (SRD: immer).
+  - **Tod einer Spielerfigur:** Sie kehrt am Heimatort ins Leben zurück,
+    verliert ein Viertel der Erfahrung der laufenden Stufe (nie eine
+    Stufe), und alles, was sie trug, liegt in ihrer Leiche am Ort des
+    Kampfs.
+  - **Leichen** (`typeclasses/corpse.py`): Ein Gegner hinterlässt eine
+    Leiche mit Beute. Die Beute (`loot` seiner Klasse: Prototyp und
+    Wahrscheinlichkeit) ist etwas anderes als seine Ausrüstung, die mit
+    ihm verschwindet; der Ork lässt immer eine zerfetzte Lederrüstung da,
+    die sich nicht anlegen lässt. `plündere <leiche>` (`plü`) nimmt alles
+    heraus. Nach `regeln.CORPSE_DECAY` (300 Sekunden) zerfällt die
+    Leiche, der Rest liegt am Boden.
+- **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
+  - Lehrmeister, bei denen man steigert, statt jederzeit.
+  - Fertigkeiten über 100; der Überschuss könnte die Abwehr des Gegners
+    senken.
+  - `nimm <ding> aus <leiche>` für einzelne Stücke; gehört ins Contrib
+    `german`.
+- **Bekannte Lücken der Stufe 4** (aus dem Code):
+  - Jeder kann jede Leiche plündern, auch die eines anderen Spielers.
+  - Der Aufstieg füllt Trefferpunkte und Magiepunkte nicht auf; sie
+    erholen sich im üblichen Takt.
+  - Erfahrung gibt es nur für besiegte Gegner, nicht für Aufgaben.
+  - Die Zahlen (Erfahrung der Gegner, Schwellen, Zuschläge) sind
+    geschätzt und nicht eingespielt; alle stehen in `world/regeln.py`
+    und `typeclasses/mobs.py`.
 - **Idee des Besitzers, noch nicht gebaut:** Verbrauchsgüter wie Bier
   oder ein Trank verkürzen den Abstand der Erholung für eine Weile.
 - **Bekannte Lücken der Stufe 3** (aus dem Code):
@@ -101,15 +144,12 @@ Tests; mit dem Figurensystem 174).
   - Keine besonderen Aktionen des SRD (Rundumschlag, Sturmangriff,
     Entwaffnen, Halten und Werfen im waffenlosen Kampf), keine Munition,
     keine Reichweite, Schilde wehren keine Geschosse ab.
-  - Kein Zuwachs: Das SRD vergibt Wachstumspunkte, auch für kritische
-    Erfolge und Patzer.
   - Die Meldungen nennen den Schaden als Zahl; eine ständige Anzeige
     der Trefferpunkte im Kampf (Prompt) gibt es nicht, nur `spielstand`
     und `attr`.
   - Wer mitten im Kampf den Raum wechselt, behält `db.combat_target`,
     bis er wieder kämpft; es stört nicht, weil nur der Raum mit dem
     Skript Runden spielt.
-  - Leichen bleiben liegen, bis ein Builder sie löscht.
 - **Als Nächstes denkbar:** Zauber (Persönliche Magie hat schon einen
   Wert), Wachstum, Gegner mit eigenem Antrieb, Last, Geld.
 - **Bekannte Lücken der Stufe 2** (aus dem Code):
@@ -762,3 +802,12 @@ README des Contribs nennt sie als Voraussetzung.
   bis vier Minuten, keine Erholung im Kampf (07.12.2026).
 - Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
   (`regeln.COMBAT_ROUND`, 07.12.2026).
+- Besserwerden im klassischen MUD-Stil statt nach dem SRD (07.12.2026):
+  Erfahrung für besiegte Gegner, Stufen ohne Obergrenze mit steigendem
+  Bedarf, je Stufe Wachstumspunkte zum freien Verteilen (`steigere`),
+  Trefferpunkte und Magiepunkte wachsen mit der Stufe. Fertigkeiten
+  enden vorerst bei 100.
+- Tod: Verlust eines Viertels der Erfahrung der laufenden Stufe; alles
+  Getragene bleibt in der Leiche. Beute liegt in Leichen und darf von
+  der Ausrüstung des Gegners abweichen; Leichen zerfallen. Der Befehl
+  heißt `plündere` (07.12.2026).

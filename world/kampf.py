@@ -118,15 +118,24 @@ def _engaged(attacker, room):
 
 
 def _defeat(victim, attacker, room):
-    """Beendet alle Kämpfe um einen Besiegten und meldet die Niederlage."""
+    """
+    Beendet alle Kämpfe um einen Besiegten, meldet die Niederlage und
+    verteilt die Erfahrung zu gleichen Teilen an alle, die ihn angegriffen
+    haben.
+    """
+    winners = [attacker]
     for other in fighters(room):
         if other.db.combat_target == victim:
             stop_attack(other)
+            if other not in winners:
+                winners.append(other)
     stop_attack(victim)
     victim.ndb.combat_stunned = False
     attacker.msg(f"|gDu hast {named(victim, attacker, case='akk')} besiegt.|n")
     victim.msg(f"|r{cap(named(attacker, victim))} hat dich besiegt.|n")
     room.msg_contents(f"{cap(named(victim, None))} bricht zusammen.", exclude=[attacker, victim])
+    for winner in winners:
+        winner.gain_xp(regeln.xp_award(victim.xp_value, victim.level, winner.level, len(winners)))
     victim.at_defeat(attacker)
 
 
