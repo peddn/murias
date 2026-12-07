@@ -229,3 +229,87 @@ class TestFolks(SimpleTestCase):
             regeln.skill_points_problem(points, "persistence", 21),
             "Dafür fehlt dir 1 Punkt.",
         )
+
+
+class TestGear(SimpleTestCase):
+    """Würfelangaben und die Wahl der Plätze für Ausrüstung."""
+
+    def test_parse_dice(self):
+        self.assertEqual(regeln.parse_dice("1W8"), (1, 8, 0))
+        self.assertEqual(regeln.parse_dice(" 2w8 "), (2, 8, 0))
+        self.assertEqual(regeln.parse_dice("1W4+1"), (1, 4, 1))
+        self.assertEqual(regeln.parse_dice("1W6-1"), (1, 6, -1))
+        for bad in ("", "W6", "1D6", "1W", "1W6+", "schwert"):
+            with self.assertRaises(ValueError, msg=bad):
+                regeln.parse_dice(bad)
+
+    def slots(self, **used):
+        """Die Plätze eines Menschen; belegt ist, was mit True genannt wird."""
+        return {
+            name: (slot_type, used.get(name, False))
+            for name, slot_type in regeln.DEFAULT_SLOTS.items()
+        }
+
+    def test_default_slots(self):
+        self.assertEqual(
+            regeln.DEFAULT_SLOTS, {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
+        )
+
+    def test_first_free_slots_are_chosen(self):
+        self.assertEqual(regeln.choose_slots(self.slots(), "hand", 1), (["haupthand"], ""))
+        self.assertEqual(
+            regeln.choose_slots(self.slots(haupthand=True), "hand", 1), (["nebenhand"], "")
+        )
+        self.assertEqual(
+            regeln.choose_slots(self.slots(), "hand", 2), (["haupthand", "nebenhand"], "")
+        )
+        self.assertEqual(
+            regeln.choose_slots(self.slots(haupthand=True), "body", 1), (["körper"], "")
+        )
+
+    def test_no_room(self):
+        full = self.slots(haupthand=True, nebenhand=True, körper=True)
+        self.assertEqual(regeln.choose_slots(full, "hand", 1), ([], "Du hast keine Hand frei."))
+        self.assertEqual(
+            regeln.choose_slots(self.slots(nebenhand=True), "hand", 2),
+            ([], "Dafür brauchst du beide Hände frei."),
+        )
+        self.assertEqual(regeln.choose_slots(full, "body", 1), ([], "Dort trägst du schon etwas."))
+        self.assertEqual(
+            regeln.choose_slots(self.slots(), "hand", 3),
+            ([], "Dafür fehlt dir der passende Platz am Körper."),
+        )
+
+    def test_named_slots(self):
+        self.assertEqual(
+            regeln.choose_slots(self.slots(), "hand", 1, ["nebenhand"]), (["nebenhand"], "")
+        )
+        self.assertEqual(
+            regeln.choose_slots(self.slots(), "hand", 2, ["nebenhand", "haupthand"]),
+            (["nebenhand", "haupthand"], ""),
+        )
+        problems = {
+            ("hand", 1, ("fuß",)): "Einen Platz „fuß“ hast du nicht.",
+            ("hand", 1, ("körper",)): "Das gehört nicht an den Platz Körper.",
+            (
+                "hand",
+                1,
+                ("haupthand", "nebenhand"),
+            ): "Dafür brauchst du genau 1 Plätze der Art Hand.",
+            ("hand", 2, ("haupthand",)): "Dafür brauchst du genau 2 Plätze der Art Hand.",
+            (
+                "hand",
+                2,
+                ("haupthand", "haupthand"),
+            ): "Dafür brauchst du genau 2 Plätze der Art Hand.",
+        }
+        for (slot_type, needed, wanted), problem in problems.items():
+            with self.subTest(wanted=wanted, needed=needed):
+                self.assertEqual(
+                    regeln.choose_slots(self.slots(), slot_type, needed, list(wanted)),
+                    ([], problem),
+                )
+        self.assertEqual(
+            regeln.choose_slots(self.slots(nebenhand=True), "hand", 1, ["nebenhand"]),
+            ([], "Der Platz Nebenhand ist schon belegt."),
+        )

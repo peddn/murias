@@ -19,6 +19,7 @@ Begriffe:
 """
 
 import math
+import re
 from collections import namedtuple
 
 CHARACTERISTICS = {
@@ -87,6 +88,14 @@ SKILLS = {
 }
 
 SKILL_MAX = 100
+
+# Wo eine Figur Ausrüstung führt oder trägt: Name des Platzes zu seiner Art.
+# Eine Waffe oder ein Schild braucht einen oder zwei Plätze der Art "hand",
+# eine Rüstung den Platz der Art "body".
+SLOT_TYPES = {"hand": "Hand", "body": "Körper"}
+DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
+
+_DICE = re.compile(r"([0-9]+)W([0-9]+)([+-][0-9]+)?")
 
 # Ab welchem Wert eine Stufe gilt, von oben nach unten.
 _SKILL_LEVELS = (
@@ -347,3 +356,68 @@ def skill_points_problem(points, key, new_points):
     if missing > 0:
         return _missing_points(missing)
     return ""
+
+
+def parse_dice(text):
+    """
+    Liest eine Würfelangabe, wie sie an Waffen steht.
+
+    Args:
+        text (str): Etwa "1W8", "2W8" oder "1W4+1".
+
+    Returns:
+        tuple: Anzahl, Seitenzahl und fester Zuschlag, etwa `(1, 4, 1)`.
+
+    Raises:
+        ValueError: Wenn der Text keine Würfelangabe ist.
+
+    """
+    match = _DICE.fullmatch(text.strip().upper())
+    if not match:
+        raise ValueError(f"„{text}“ ist keine Würfelangabe wie 1W8 oder 1W4+1.")
+    count, sides, bonus = match.groups()
+    return int(count), int(sides), int(bonus or 0)
+
+
+def choose_slots(slots, slot_type, needed, wanted=None):
+    """
+    Bestimmt, an welche Plätze ein Ausrüstungsstück kommt.
+
+    Args:
+        slots (dict): Die Plätze der Figur in ihrer Reihenfolge: Name zu
+            einem Paar aus Art und Belegung, etwa
+            `{"haupthand": ("hand", False), …}`; die Belegung ist wahr,
+            wenn dort schon etwas ist.
+        slot_type (str): Die Art von Platz, die das Stück braucht.
+        needed (int): Wie viele Plätze es braucht.
+        wanted (list, optional): Vom Spieler genannte Plätze. Ohne Angabe
+            werden die ersten freien der passenden Art genommen.
+
+    Returns:
+        tuple: Die Liste der Plätze und ein Text. Geht es nicht, ist die
+        Liste leer und der Text sagt, warum; sonst ist der Text leer.
+
+    """
+    kind = SLOT_TYPES[slot_type]
+    fitting = [name for name, (type_, _used) in slots.items() if type_ == slot_type]
+    if len(fitting) < needed:
+        return [], "Dafür fehlt dir der passende Platz am Körper."
+    if wanted:
+        for name in wanted:
+            if name not in slots:
+                return [], f"Einen Platz „{name}“ hast du nicht."
+            if name not in fitting:
+                return [], f"Das gehört nicht an den Platz {name.capitalize()}."
+            if slots[name][1]:
+                return [], f"Der Platz {name.capitalize()} ist schon belegt."
+        if len(set(wanted)) != needed:
+            return [], f"Dafür brauchst du genau {needed} Plätze der Art {kind}."
+        return list(wanted), ""
+    free = [name for name in fitting if not slots[name][1]]
+    if len(free) >= needed:
+        return free[:needed], ""
+    if slot_type != "hand":
+        return [], "Dort trägst du schon etwas."
+    if needed > 1:
+        return [], "Dafür brauchst du beide Hände frei."
+    return [], "Du hast keine Hand frei."

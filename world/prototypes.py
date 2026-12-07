@@ -88,3 +88,83 @@ See the `spawn` command and `evennia.prototypes.spawner.spawn` for more info.
 # "key": "goblin archwizard",
 # "prototype_parent" : ("GOBLIN_WIZARD", "ARCHWIZARD_MIXIN")
 # }
+
+# ----------------------------------------------------------------------
+# Ausrüstung von murias
+#
+# Ein Builder erzeugt ein Stück mit `spawn KURZSCHWERT`. Die Werte
+# (Schaden, Hände, Rüstungspunkte, Last) folgen dem SRD. `gender` und
+# `plural` sind die Grammatik des Namens für das Contrib `german`.
+# ----------------------------------------------------------------------
+
+
+def _weapon(key, gender, plural, damage, hands=1, enc=1, skill="close", **more):
+    """Baut den Prototyp einer Waffe."""
+    return {
+        "typeclass": "typeclasses.gear.Weapon",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "damage": damage,
+        "slots_needed": hands,
+        "encumbrance": enc,
+        "skill": skill,
+        **more,
+    }
+
+
+def _shield(adjective, damage, enc):
+    """Baut den Prototyp eines Schilds."""
+    return _weapon(
+        "Schild",
+        "m",
+        "Schilde",
+        damage,
+        enc=enc,
+        typeclass="typeclasses.gear.Shield",
+        adjective=adjective,
+    )
+
+
+def _armour(key, gender, plural, points, enc):
+    """Baut den Prototyp einer Rüstung."""
+    return {
+        "typeclass": "typeclasses.gear.Armour",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "armour_points": points,
+        "encumbrance": enc,
+    }
+
+
+# Nahkampf, einhändig
+DOLCH = _weapon("Dolch", "m", "Dolche", "1W4+1", enc=0)
+KEULE = _weapon("Keule", "f", "Keulen", "1W6")
+KURZSCHWERT = _weapon("Kurzschwert", "n", "Kurzschwerter", "1W6")
+KURZSPEER = _weapon("Kurzspeer", "m", "Kurzspeere", "1W6", enc=2)
+LANGSCHWERT = _weapon("Langschwert", "n", "Langschwerter", "1W8", enc=2)
+STREITAXT = _weapon("Streitaxt", "f", "Streitäxte", "1W8", enc=2)
+
+# Nahkampf, zweihändig
+KAMPFSTAB = _weapon("Kampfstab", "m", "Kampfstäbe", "1W8", hands=2, enc=2)
+LANGSPEER = _weapon("Langspeer", "m", "Langspeere", "1W8", hands=2, enc=2)
+HELLEBARDE = _weapon("Hellebarde", "f", "Hellebarden", "1W8", hands=2, enc=3)
+ZWEIHAENDER = _weapon("Zweihänder", "m", "Zweihänder", "2W8", hands=2, enc=4)
+
+# Fernkampf
+SCHLEUDER = _weapon("Schleuder", "f", "Schleudern", "1W6", enc=0, skill="ranged")
+KURZBOGEN = _weapon("Kurzbogen", "m", "Kurzbögen", "1W8", hands=2, skill="ranged")
+LANGBOGEN = _weapon("Langbogen", "m", "Langbögen", "1W10", hands=2, skill="ranged")
+
+# Schilde
+KLEINER_SCHILD = _shield("klein", "1W4", 1)
+MITTLERER_SCHILD = _shield("mittler", "1W6", 2)
+GROSSER_SCHILD = _shield("groß", "1W8", 3)
+
+# Rüstungen
+LEDERRUESTUNG = _armour("Lederrüstung", "f", "Lederrüstungen", 2, 3)
+RINGPANZER = _armour("Ringpanzer", "m", "Ringpanzer", 3, 5)
+SCHUPPENPANZER = _armour("Schuppenpanzer", "m", "Schuppenpanzer", 4, 7)
+KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
+PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12)

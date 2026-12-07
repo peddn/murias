@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 113).
+Tests; mit dem Figurensystem 136).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -38,17 +38,42 @@ Tests; mit dem Figurensystem 113).
     Abwehr → Kampf → Name → Bestätigung → Ende.
   - `commands/werte.py` – `charakteristiken` (`char`), `attribute`
     (`attr`), `fertigkeiten` (`fert`).
-- **Stufe 2** Ausrüstung und Waffen, **Stufe 3** Kampf: eigener Bau im
-  5-Sekunden-Takt wie im alten `CombatManager`. Evennias `turnbattle`
-  passt nicht (zugweise mit Bedenkzeit); Vorlage zum Nachlesen ist
-  `contrib/tutorials/evadventure` (`combat_twitch.py`, `equipment.py`).
-  Vorher mit dem Besitzer klären: die Namen der Befehle zum An- und
-  Ablegen (das alte `rüste … in … aus` hat ein nachgestelltes Wort).
-- **Im Contrib umbenannt:** Das Inventar heißt `besitz` (kurz `bes`)
-  statt `ausrüstung`; `ausrüstung` ist frei für Angelegtes. Liegt im Fork
-  auf `claude/optimistic-cori-eb65v6` und muss **zuerst** nach
-  `feature/german`; der Branch von *murias* erwartet es schon (ein Test
-  in `world/wildlands/tests.py`). 92 Tests im Contrib (geprüft).
+- **Stufe 2 ist gebaut** (Ausrüstung und Waffen) und am laufenden Server
+  ausprobiert (geprüft, 07.12.2026, Wegwerf-Server):
+  - `typeclasses/gear.py` – `Gear`, `Weapon`, `Shield`, `Armour`; die
+    Werte stehen in Attributen mit Vorgaben.
+  - `world/prototypes.py` – 21 Stücke nach dem SRD (13 Waffen, 3 Schilde,
+    5 Rüstungen), mit Grammatik. Ein Builder erzeugt sie mit
+    `spawn KURZSCHWERT`.
+  - `typeclasses/characters.py` – Plätze `haupthand`, `nebenhand`,
+    `körper` in `db.slots`; `equip`, `unequip`, `equipped`. Was die Figur
+    weggibt oder fallen lässt, ist nicht mehr angelegt.
+  - `commands/ausruestung.py` – `rüste <ding> aus` (auch mit
+    `in <platz> [und <platz>]`), `entferne <ding>`, `ausrüstung` (`ausr`).
+  - `world/chargen.py` – Schritt Startausrüstung vor dem Namen:
+    Kampfstil (zweihändig oder mit Schild), Nahkampfwaffe, Schild,
+    Fernwaffe; dazu immer Lederrüstung und Dolch. Die Dinge entstehen
+    erst am Schluss; Rüstung, Waffe und Schild sind dann angelegt.
+- **Stufe 3** Kampf: eigener Bau im 5-Sekunden-Takt wie im alten
+  `CombatManager`. Evennias `turnbattle` passt nicht (zugweise mit
+  Bedenkzeit); Vorlage zum Nachlesen ist
+  `contrib/tutorials/evadventure` (`combat_twitch.py`). Schon da für den
+  Kampf: `Character.skill_test`, `Character.damage_modifier`,
+  `Weapon.roll_damage`, `Weapon.skill`, `Armour.armour_points`,
+  `Character.equipped("hand")`. Vorher mit dem Besitzer klären: die
+  Namen der Kampfbefehle (alt: `attackiere`, `aufgeben`).
+- **Bekannte Lücken der Stufe 2** (aus dem Code):
+  - Die Last (`encumbrance`) steht an jedem Stück, wird aber nicht
+    ausgewertet. Bis dahin spricht bei der Startausrüstung nichts gegen
+    Zweihänder und Langbogen.
+  - Kein Geld, keine Pfeile, kein Rucksack mit Proviant aus dem SRD.
+  - `besitz` unterscheidet nicht, was angelegt ist; `schau <figur>` zeigt
+    die Ausrüstung anderer nicht.
+  - Das alte `leere <platz>` gibt es nicht; `entferne <ding>` genügt
+    bisher.
+  - Waffen ohne Gegenstand (Faust, Biss) kommen mit dem Kampf.
+  - Figuren von vor Stufe 2 haben keine Plätze (`db.slots`); die
+    Befehle scheitern bei ihnen. Löschen und neu erschaffen.
 - **Bekannte Lücken der Stufe 1** (aus dem Code):
   - Figuren, die vor dem Einbau entstanden sind, haben keine Werte; die
     drei Befehle scheitern bei ihnen. Entschieden ist: löschen und neu
@@ -673,3 +698,8 @@ README des Contribs nennt sie als Voraussetzung.
   frühere Wahl von `ausrüstung` für das Inventar).
 - Der alte Code bleibt auf `archiv/alte-fassung` und kommt nicht nach
   `main` (07.12.2026).
+- `rüste <ding> aus` behält sein nachgestelltes „aus“, als einzige
+  Ausnahme vom Schema der Befehle; daneben `entferne <ding>` und
+  `ausrüstung` (07.12.2026).
+- Die Erschaffung vergibt Startausrüstung mit Auswahl im Menü
+  (07.12.2026).

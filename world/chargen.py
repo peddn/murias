@@ -9,7 +9,7 @@ fortsetzen. Erst wenn das Attribut entfernt ist, gilt die Figur als fertig.
 
 Ein Knoten ist eine Funktion `menunode_…`, die Text und Auswahl eines
 Schritts liefert. Die Schritte: Begrüßung, Volk, Charakteristiken,
-Abwehr, Kampf, Name, Bestätigung, Schluss. Was erlaubt ist (Grenzen,
+Abwehr, Kampf, Startausrüstung, Name, Bestätigung, Schluss. Was erlaubt ist (Grenzen,
 Punkte), entscheidet `world/regeln.py`; hier wird nur gefragt, angezeigt
 und an die Figur geschrieben.
 
@@ -20,9 +20,12 @@ ergeben sich aus den Werten der Figur.
 
 import re
 
+from evennia.contrib.base_systems.german.grammar import noun_phrase
+from evennia.prototypes.spawner import spawn
+
 from typeclasses.characters import Character
 
-from . import regeln
+from . import prototypes, regeln
 
 NAME_MIN = 3
 NAME_MAX = 20
@@ -30,6 +33,30 @@ _LETTERS = re.compile(r"[A-Za-zÄÖÜäöüß]+")
 
 _STOP = {"key": ("abbrechen", "a"), "desc": "später weitermachen", "goto": "menunode_pause"}
 _NUMBER = re.compile(r"[+-]?[0-9]+")
+
+# Startausrüstung, als Namen von Prototypen in `world/prototypes.py`. Jede
+# Figur bekommt die Stücke aus START_ALWAYS, dazu eine Nahkampfwaffe (bei
+# "schild" mit Schild) und eine Fernwaffe nach Wahl.
+START_ALWAYS = ("LEDERRUESTUNG", "DOLCH")
+START_STYLES = {
+    "zweihand": {
+        "desc": "eine Waffe für beide Hände",
+        "close": ("KAMPFSTAB", "LANGSPEER", "HELLEBARDE", "ZWEIHAENDER"),
+        "shield": (),
+    },
+    "schild": {
+        "desc": "eine Waffe für eine Hand und ein Schild",
+        "close": ("KEULE", "KURZSCHWERT", "KURZSPEER", "LANGSCHWERT", "STREITAXT"),
+        "shield": ("KLEINER_SCHILD", "MITTLERER_SCHILD"),
+    },
+}
+START_RANGED = ("SCHLEUDER", "KURZBOGEN", "LANGBOGEN")
+# die Schritte der Auswahl in ihrer Reihenfolge, mit Überschrift und Frage
+_GEAR_PARTS = {
+    "close": ("Deine Waffe", "Welche Waffe führst du im Nahkampf?"),
+    "shield": ("Dein Schild", "Welchen Schild trägst du dazu?"),
+    "ranged": ("Deine Fernwaffe", "Womit kämpfst du auf Entfernung?"),
+}
 
 
 def _back(node):
@@ -134,6 +161,41 @@ def name_taken(name, character=None):
     if character:
         others = others.exclude(id=character.id)
     return others.exists()
+
+
+def gear_label(prototype_key):
+    """
+    Beschreibt ein Stück der Startausrüstung für die Auswahl im Menü.
+
+    Args:
+        prototype_key (str): Der Name des Prototyps, etwa "KLEINER_SCHILD".
+
+    Returns:
+        str: Etwa "ein kleiner Schild (Schaden 1W4)".
+
+    """
+    prototype = getattr(prototypes, prototype_key)
+    name = noun_phrase(
+        prototype["key"], gender=prototype["gender"], adjective=prototype.get("adjective")
+    )
+    return f"{name} (Schaden {prototype['damage']})"
+
+
+def gear_choices(gear, part):
+    """
+    Nennt, was in einem Schritt der Startausrüstung zur Wahl steht.
+
+    Args:
+        gear (dict): Die bisherige Wahl; `gear["style"]` ist der Kampfstil.
+        part (str): Der Schritt: "close", "shield" oder "ranged".
+
+    Returns:
+        tuple: Die Namen der Prototypen; leer, wenn der Schritt entfällt.
+
+    """
+    if part == "ranged":
+        return START_RANGED
+    return START_STYLES[gear["style"]][part]
 
 
 def menunode_welcome(caller, raw_string="", **kwargs):
@@ -398,10 +460,121 @@ def menunode_combat(caller, raw_string="", **kwargs):
         caller,
         "combat",
         "Kampf",
-        "menunode_name",
+        "menunode_gear",
         "menunode_resistance",
         kwargs.get("error", ""),
     )
+
+
+def menunode_gear(caller, raw_string="", **kwargs):
+    """
+    Startausrüstung, erster Teil: der Kampfstil.
+
+    Args:
+        caller (Session): Die Verbindung des Spielers.
+        raw_string (str): Die letzte Eingabe.
+
+    Returns:
+        tuple: Text und Auswahl des Knotens.
+
+    """
+    caller.new_char.db.chargen_step = "menunode_gear"
+    text = (
+        "|wDeine Ausrüstung|n\n\n"
+        "Jede Figur beginnt mit einer Lederrüstung, einem Dolch, einer Waffe für den "
+        "Nahkampf und einer für den Fernkampf. Wie kämpfst du im Nahkampf?"
+    )
+    options = [
+        {"key": key, "desc": style["desc"], "goto": (_set_gear, {"part": "style", "choice": key})}
+        for key, style in START_STYLES.items()
+    ]
+    return text, options + [_back("menunode_combat"), _STOP]
+
+
+def _set_gear(caller, raw_string, part="", choice="", **kwargs):
+    """
+    Merkt sich eine Wahl der Startausrüstung an der Figur und nennt den
+    nächsten Schritt. Die Gegenstände entstehen erst am Schluss; bis dahin
+    lässt sich alles ändern.
+
+    Args:
+        caller (Session): Die Verbindung des Spielers.
+        raw_string (str): Die letzte Eingabe.
+        part (str): Was gewählt wurde: "style", "close", "shield" oder
+            "ranged".
+        choice (str): Die Wahl: ein Kampfstil oder der Name eines Prototyps.
+
+    Returns:
+        str or tuple: Der nächste Knoten.
+
+    """
+    character = caller.new_char
+    if part == "style":
+        # ein neuer Stil verwirft, was zum alten gewählt war
+        character.db.chargen_gear = {"style": choice}
+    else:
+        character.db.chargen_gear[part] = choice
+    parts = list(_GEAR_PARTS)
+    start = parts.index(part) + 1 if part in parts else 0
+    for following in parts[start:]:
+        if gear_choices(character.db.chargen_gear, following):
+            return "menunode_gear_choice", {"part": following}
+    return "menunode_name"
+
+
+def menunode_gear_choice(caller, raw_string="", part="close", **kwargs):
+    """
+    Startausrüstung, weitere Teile: ein Stück aus einer kurzen Liste wählen.
+    Die Auswahl ist nummeriert; der Spieler tippt die Zahl.
+
+    Args:
+        caller (Session): Die Verbindung des Spielers.
+        raw_string (str): Die letzte Eingabe.
+        part (str): Welches Stück gewählt wird: "close", "shield" oder
+            "ranged".
+
+    Returns:
+        tuple: Text und Auswahl des Knotens.
+
+    """
+    gear = caller.new_char.db.chargen_gear
+    title, question = _GEAR_PARTS[part]
+    options = [
+        {"desc": gear_label(key), "goto": (_set_gear, {"part": part, "choice": key})}
+        for key in gear_choices(gear, part)
+    ]
+    return f"|w{title}|n\n\n{question}", options + [_back("menunode_gear"), _STOP]
+
+
+def create_start_gear(character):
+    """
+    Erzeugt die gewählte Startausrüstung im Besitz der Figur und legt
+    Rüstung, Nahkampfwaffe und Schild gleich an. Ohne Wahl (eine Figur, die
+    vor diesem Schritt begonnen wurde) geschieht nichts.
+
+    Args:
+        character (Character): Die fertige Figur.
+
+    Returns:
+        list: Die erzeugten Gegenstände.
+
+    """
+    gear = character.attributes.get("chargen_gear")
+    if not gear:
+        return []
+    chosen = [gear.get(part) for part in _GEAR_PARTS]
+    items = []
+    for prototype_key in (*START_ALWAYS, *filter(None, chosen)):
+        item = spawn(prototype_key)[0]
+        item.location = character
+        item.home = character
+        items.append(item)
+    ready = {gear.get("close"), gear.get("shield"), START_ALWAYS[0]}
+    for item, prototype_key in zip(items, (*START_ALWAYS, *filter(None, chosen))):
+        if prototype_key in ready:
+            character.equip(item)
+    character.attributes.remove("chargen_gear")
+    return items
 
 
 def menunode_name(caller, raw_string="", **kwargs):
@@ -426,7 +599,7 @@ def menunode_name(caller, raw_string="", **kwargs):
     )
     if error := kwargs.get("error"):
         text += f"\n\n|r{error}|n Gib einen anderen Namen ein."
-    return text, [_back("menunode_combat"), _STOP, {"key": "_default", "goto": _check_name}]
+    return text, [_back("menunode_gear"), _STOP, {"key": "_default", "goto": _check_name}]
 
 
 def _check_name(caller, raw_string, **kwargs):
@@ -469,7 +642,8 @@ def menunode_confirm_name(caller, raw_string="", **kwargs):
     character.db.chargen_step = "menunode_confirm_name"
     text = (
         f"Deine Figur heißt dann |w{character.key}|n. Bleibt es dabei? "
-        "Mit |wja|n ist sie fertig; Volk und Werte lassen sich danach nicht mehr ändern."
+        "Mit |wja|n ist sie fertig; Volk, Werte und Startausrüstung lassen sich danach "
+        "nicht mehr ändern."
     )
     options = [
         {"key": ("ja", "j"), "desc": "so soll sie heißen", "goto": "menunode_end"},
@@ -481,8 +655,9 @@ def menunode_confirm_name(caller, raw_string="", **kwargs):
 
 def menunode_end(caller, raw_string="", **kwargs):
     """
-    Schluss: Die Figur ist fertig und beginnt mit vollen Trefferpunkten und
-    Magiepunkten. Danach betritt der Contrib mit ihr das Spiel.
+    Schluss: Die Figur ist fertig. Sie bekommt ihre Startausrüstung und
+    beginnt mit vollen Trefferpunkten und Magiepunkten. Danach betritt der
+    Contrib mit ihr das Spiel.
 
     Args:
         caller (Session): Die Verbindung des Spielers.
@@ -495,6 +670,7 @@ def menunode_end(caller, raw_string="", **kwargs):
     character = caller.new_char
     character.traits.hp.reset()
     character.traits.mp.reset()
+    create_start_gear(character)
     character.attributes.remove("chargen_step")
     return f"|w{character.key}|n ist erschaffen. Viel Vergnügen im Spiel!", None
 

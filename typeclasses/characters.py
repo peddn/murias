@@ -49,6 +49,10 @@ class Character(ObjectParent, DefaultCharacter):
         self.traits.add("mp", "Magiepunkte", trait_type="mp")
         for key, skill in regeln.SKILLS.items():
             self.traits.add(key, skill.name, trait_type="skill", skill=key)
+        self.db.slots = {
+            name: {"type": slot_type, "item": None}
+            for name, slot_type in regeln.DEFAULT_SLOTS.items()
+        }
 
     @property
     def characteristics(self):
@@ -88,3 +92,93 @@ class Character(ObjectParent, DefaultCharacter):
 
         """
         return regeln.skill_test(self.traits.get(key).value, roll(1, 100), modifier)
+
+    # Ausrüstung. `self.db.slots` hält die Plätze der Figur: Name zu einem
+    # Wörterbuch mit der Art des Platzes ("type") und dem Stück dort
+    # ("item", sonst None). Ein Zweihänder steht in beiden Händen.
+
+    def slots_of(self, item):
+        """
+        Nennt die Plätze, an denen ein Stück angelegt ist.
+
+        Args:
+            item (Object): Das Stück.
+
+        Returns:
+            list: Die Namen der Plätze; leer, wenn es nicht angelegt ist.
+
+        """
+        return [name for name, slot in self.db.slots.items() if slot["item"] == item]
+
+    def equipped(self, slot_type=None):
+        """
+        Nennt, was die Figur angelegt hat.
+
+        Args:
+            slot_type (str, optional): Nur Stücke an Plätzen dieser Art,
+                etwa "hand".
+
+        Returns:
+            list: Die Stücke in der Reihenfolge der Plätze, jedes einmal.
+
+        """
+        items = []
+        for slot in self.db.slots.values():
+            item = slot["item"]
+            if item and item not in items and slot_type in (None, slot["type"]):
+                items.append(item)
+        return items
+
+    def equip(self, item, wanted=None):
+        """
+        Legt ein Stück an, wenn die Regeln es erlauben.
+
+        Args:
+            item (Gear): Das Stück; die Figur muss es bei sich tragen.
+            wanted (list, optional): Die Plätze, an die es soll. Ohne
+                Angabe wählt `regeln.choose_slots` die ersten freien.
+
+        Returns:
+            str: Was dagegen spricht, oder ein leerer Text, wenn es
+            angelegt ist.
+
+        """
+        if self.slots_of(item):
+            return "Das hast du schon angelegt."
+        slots = {name: (slot["type"], bool(slot["item"])) for name, slot in self.db.slots.items()}
+        names, problem = regeln.choose_slots(slots, item.slot_type, item.slots_needed, wanted)
+        for name in names:
+            self.db.slots[name]["item"] = item
+        return problem
+
+    def unequip(self, item):
+        """
+        Legt ein Stück ab; es bleibt im Besitz der Figur.
+
+        Args:
+            item (Object): Das Stück.
+
+        Returns:
+            list: Die Plätze, die dadurch frei wurden.
+
+        """
+        names = self.slots_of(item)
+        for name in names:
+            self.db.slots[name]["item"] = None
+        return names
+
+    def at_object_leave(self, moved_obj, target_location, move_type="move", **kwargs):
+        """
+        Evennia ruft das, wenn etwas den Besitz der Figur verlässt. Was sie
+        weggibt oder fallen lässt, hat sie danach nicht mehr angelegt.
+
+        Args:
+            moved_obj (Object): Was die Figur verlässt.
+            target_location (Object): Wohin es geht.
+            move_type (str): Die Art der Bewegung, etwa "drop" oder "give".
+            **kwargs: Weiteres, das Evennia durchreicht.
+
+        """
+        super().at_object_leave(moved_obj, target_location, move_type=move_type, **kwargs)
+        if self.db.slots:
+            self.unequip(moved_obj)
