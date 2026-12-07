@@ -16,6 +16,9 @@ Status as of 2026-12-06:
   as it is.
 - Inside the fork it is merged into `feature/german` through
   `peddn/evennia#3`, because *murias* runs on that branch.
+- 2026-12-07: the fork's `main` had drifted (an old version of the German
+  contrib was merged into it) and was reset to `98b9df2`, so it is identical
+  to `evennia/evennia` `main` again. The fix branch was never affected.
 - **Not done yet:** the upstream pull request and the changelog entry.
 
 ## Bug 1: `WildernessRoom.at_object_receive` rejects `move_type`
