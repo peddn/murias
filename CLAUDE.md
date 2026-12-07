@@ -18,7 +18,7 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
   Spieler bekommt die übliche Fehlermeldung und lässt das „an“ weg
   (Entscheidung des Besitzers, 06.12.2026).
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
-  Vor jedem Commit: `evennia test --settings settings.py world.wildlands`.
+  Vor jedem Commit: `evennia test --settings settings.py world`.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
   dazuschreiben, dass es ungeprüft ist.
 

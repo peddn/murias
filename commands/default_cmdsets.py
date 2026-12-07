@@ -18,8 +18,11 @@ from evennia import default_cmds
 
 from evennia.contrib.base_systems.german import GermanAccountCmdSet, GermanCmdSet
 from evennia.contrib.grid.xyzgrid.commands import XYZGridCmdSet
+from evennia.contrib.rpg.character_creator.character_creator import ContribChargenCmdSet
 
 from world.wildlands.commands import WildlandsCmdSet
+
+from .figuren import CmdErschaffe, CmdSpiele
 
 
 class CharacterCmdSet(default_cmds.CharacterCmdSet):
@@ -64,7 +67,13 @@ class AccountCmdSet(default_cmds.AccountCmdSet):
         # any commands you add below will overload the default ones.
         #
         # deutsche Befehle des Kontos (wer, ende) neben den englischen
+        # Figuren entstehen in einem Menü: erst die englischen Befehle des
+        # Contribs dafür, dann die deutschen, zuletzt die beiden, die
+        # *murias* wegen des Menüs anders braucht.
+        self.add(ContribChargenCmdSet)
         self.add(GermanAccountCmdSet)
+        self.add(CmdErschaffe)
+        self.add(CmdSpiele)
 
 
 class UnloggedinCmdSet(default_cmds.UnloggedinCmdSet):

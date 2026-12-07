@@ -67,6 +67,15 @@ SEARCH_MULTIMATCH_TEMPLATE = " {number}. {name}{aliases}{info}\n"
 # wird weiter in Weltzeit, umgerechnet wird nur beim Anzeigen.
 TIME_ZONE = "Europe/Berlin"
 
+# Mehrere Figuren je Konto. Nach dem Anmelden steht man außerhalb einer
+# Figur in der Übersicht und wählt mit `spiele`, wen man spielt; ein neues
+# Konto bekommt keine Figur mehr geschenkt, sondern erstellt sie mit
+# `erschaffe` im Menü aus `world/chargen.py` (Contrib `character_creator`).
+AUTO_PUPPET_ON_LOGIN = False
+AUTO_CREATE_CHARACTER_WITH_ACCOUNT = False
+MAX_NR_CHARACTERS = 3
+CHARGEN_MENU = "world.chargen"
+
 ######################################################################
 # Settings given in secret_settings.py override those in this file.
 ######################################################################

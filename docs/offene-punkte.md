@@ -24,8 +24,11 @@ ausprobiert.
 - `help` als eigener Baustein ist gebaut (`hilfe`), ebenso die kleinen
   Konto-Befehle (`nachricht`, `passwort`, `verbindungen`); siehe
   „Erledigt“.
-- Danach, in dieser Reihenfolge besprochen: die Entscheidung über mehrere
-  Spielfiguren je Konto (siehe unten); die sichtbare Karte.
+- Mehrere Spielfiguren je Konto sind gebaut (siehe „Erledigt“ und den
+  Abschnitt in 2). **Auf der VM noch auszuprobieren:** anmelden, Übersicht,
+  `erschaffe`, `spiele`, `verlasse`, `lösche`; gelaufen ist das bisher nur
+  in den Tests.
+- Danach: die sichtbare Karte.
 
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
 
@@ -291,24 +294,46 @@ ausprobiert.
 - **Altlast auf der VM `gaming`:** Dinge, die vor der Korrektur an der
   Wildnis dort abgelegt wurden, haben keinen Ort mehr.
 
-### Vorhaben: mehrere Spielfiguren je Konto
+### Mehrere Spielfiguren je Konto
 
-Der Besitzer plant Evennias Contrib `rpg/character_creator` (07.12.2026).
-Es verlangt `AUTO_PUPPET_ON_LOGIN = False` und
-`AUTO_CREATE_CHARACTER_WITH_ACCOUNT = False`. Folgen:
+Gebaut am 07.12.2026 (siehe „Erledigt“). Was dabei offen geblieben ist:
 
-- Jeder Spieler landet nach dem Anmelden **außerhalb** einer Figur und
-  wählt sie mit `ic`. Der Bereich außerhalb der Figur ist dann der Eingang
-  ins Spiel und nicht mehr eine Ecke, die niemand sieht. Die Entscheidung,
-  `look` und `nick` am Konto zurückzustellen, muss dann neu getroffen
-  werden: Zu übersetzen wären `look` am Konto, `ic`, `ooc`, `charcreate`,
-  `chardelete` und der Übersichtsbildschirm (`ooc_appearance_template`).
-- Das Menü zur Erstellung einer Figur schreibt jedes Spiel selbst
-  (`CHARGEN_MENU`); das Beispielmenü des Contribs ist englisch.
-- Das Menü wäre der Ort, an dem eine Figur ihre Grammatik bekommen kann
-  (Geschlecht für „der“/„die“ in Meldungen); heute haben Figuren keine.
-- Außerhalb der Figur gelten nur die Befehle des Kontos: `schau`, `kürzel`
-  und die übrigen deutschen Befehle der Figur gibt es dort nicht.
+- **Im Menü sind Evennias Menüwörter englisch:** `help` zeigt „Befehle:
+  <menu option>, help, quit“, und `quit`, `q` oder `exit` beenden das Menü
+  wie `abbrechen`. Sie stehen fest in Evennias `evmenu.py`. Als Name
+  eingetippt wirken sie als Befehl; als Name wären „Help“, „Quit“ und
+  „Exit“ sonst erlaubt. (geprüft für `help`, der Rest aus dem Code)
+- **Eine unfertige Figur ohne Namen kann der Spieler nicht löschen.** Sie
+  trägt einen zufälligen Platzhalter, den die Übersicht nicht zeigt, und
+  zählt als eine der drei Figuren. Er kann sie nur fertig erstellen. Hat
+  sie schon einen Namen (unterbrochen bei der Bestätigung), geht `lösche
+  <Name>`. (aus dem Code)
+- **Ein gewählter, aber nicht bestätigter Name bleibt vergeben,** solange
+  die unfertige Figur liegt, auch über Wochen. (aus dem Code)
+- **Namen:** nur Buchstaben (a–z, ä, ö, ü, ß), 3 bis 20, erster groß,
+  Rest klein. „McDonald“, „Anna-Lena“ oder „Tom der Große“ gehen nicht.
+  Die Regel stammt nicht vom Besitzer, sondern ist eine erste Setzung;
+  sie steht in `world/chargen.py` (`name_problem`, `tidy_name`).
+- **Umlaute in Namen:** Im Menü bleiben sie erhalten („Jörg“, geprüft).
+  Der Vergleich „schon vergeben“ sieht bei Umlauten aber nur gleiche
+  Schreibung: SQLite vergleicht Groß und Klein nur für a–z. Weil das Menü
+  die Schreibung vereinheitlicht, fällt das erst auf, wenn die Verwaltung
+  eine Figur „JÖRG“ von Hand anlegt. (aus dem Code)
+- **Namen von Figuren und Konten sind getrennt.** Eine Figur darf heißen
+  wie ein fremdes Konto. (aus dem Code)
+- **Bestehende Konten** behalten ihre Figur und stehen nach dem Anmelden
+  in der Übersicht; `spiele` ohne Namen nimmt die zuletzt gespielte.
+  (aus dem Code, auf der VM nicht ausprobiert)
+- **Neue Figuren beginnen im Limbo** (`START_LOCATION`, Vorgabe „#2“),
+  wie bisher neue Konten. (aus dem Code)
+- **Außerhalb der Figur fehlen die deutschen Befehle der Figur,** etwa
+  `kürzel`; `schau` gibt es dort jetzt. Englisch sind dort weiter die
+  Kanal-Befehle und `option`.
+- **`charcreate` und `ic` bleiben daneben erhalten;** `charcreate` führt
+  in dasselbe deutsche Menü. (aus dem Code)
+- **Das Menü fragt nur den Namen.** Grammatik für Figuren (Geschlecht für
+  „er“/„sie“) und eine Beschreibung wären weitere Knoten; die
+  Beschreibung setzt man bis dahin mit `beschreibe`.
 
 ## 3. Evennias deutsche Übersetzung (`evennia/locale/de`)
 
@@ -476,6 +501,20 @@ README des Contribs nennt sie als Voraussetzung.
   Ob Sekunden, nur Stunde und Minute oder das Datum erscheinen, richtet
   sich jetzt nach der Zeitzone des Spiels statt nach der Weltzeit. Ein
   Test mit festgehaltener Uhr prüft drei Fälle.
+- **Mehrere Spielfiguren je Konto (07.12.2026):**
+  - Im Contrib `german`: `GermanAccountMixin` macht die Übersicht
+    außerhalb einer Figur deutsch; dazu am Konto `schau`, `spiele` (`ic`),
+    `verlasse` (`ooc`), `erschaffe` (`charcreate`) und `lösche`
+    (`chardelete`, löscht nur auf die Antwort „ja“).
+  - In *murias*: Einstellungen (`AUTO_PUPPET_ON_LOGIN = False`,
+    `AUTO_CREATE_CHARACTER_WITH_ACCOUNT = False`, `MAX_NR_CHARACTERS = 3`,
+    `CHARGEN_MENU`), das Menü `world/chargen.py` für Evennias Contrib
+    `character_creator`, und in `commands/figuren.py` die Fassungen von
+    `erschaffe` (führt ins Menü) und `spiele` (führt bei einer unfertigen
+    Figur zurück ins Menü statt ins Spiel).
+  - Die Tests des Spiels laufen jetzt mit `evennia test --settings
+    settings.py world`; `world.wildlands` allein ließe die Tests der
+    Figuren aus.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
@@ -490,9 +529,13 @@ README des Contribs nennt sie als Voraussetzung.
 - Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
 - Ausgänge werden mit „und“ aufgezählt.
 - Das deutsche `nick` heißt `kürzel`; ohne Angaben zeigt es die Liste.
-- Vom Konto werden jetzt nur `who` und `quit` übersetzt (`wer`, `ende`).
-  `look` und `nick` am Konto sind zurückgestellt, bis über mehrere
-  Spielfiguren je Konto entschieden ist.
+- Vom Konto wurden zuerst nur `who` und `quit` übersetzt (`wer`, `ende`);
+  `look` am Konto kam mit den Spielfiguren dazu, `nick` am Konto ist
+  weiter zurückgestellt.
+- Mehrere Spielfiguren je Konto (07.12.2026): mit Erstellungsmenü
+  (Contrib `character_creator`), höchstens drei Figuren je Konto, das
+  Menü fragt in der ersten Fassung nur den Namen. Die Befehle heißen
+  `spiele`, `verlasse`, `erschaffe` und `lösche`.
 - `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
   Kurzformen `"`, `'` und `:` nicht weg.
 - Das deutsche `page` heißt `nachricht`, das deutsche `sessions` heißt
