@@ -9,6 +9,19 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
+## 0. Als Nächstes (Übergabe vom 07.12.2026)
+
+- **Die neuen Befehle des Contribs am Quelltext durchgehen.** Das steht nach
+  der Regel in der `CLAUDE.md` an und ist noch nicht geschehen: `nimm`,
+  `leg`, `gib`, `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`,
+  `kürzel`, `rechte`, `wer`, `ende` und die beiden Hilfsfunktionen
+  `numbered_names` und `named` (`german.py` ab Zeile 34 und ab Zeile 356).
+  Im selben Stil wie die früheren Durchgänge: Stationen, Zeilennummern,
+  Beispiele zum Eintippen, Schwachstellen am Ende.
+- Danach, in dieser Reihenfolge besprochen: `help` als eigener Baustein;
+  die kleinen Konto-Befehle `page`, `password`, `sessions`; die Entscheidung
+  über mehrere Spielfiguren je Konto (siehe unten); die sichtbare Karte.
+
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
 
 ### Grammatik (`grammar.py`)
@@ -49,6 +62,23 @@ ausprobiert.
   Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
   `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
   kein Ding trägt. (geprüft)
+- **Figuren verlieren ihre Umlaute.** Evennia wandelt den Namen einer Figur
+  beim Anlegen in lateinische Buchstaben um: Aus „Händler“ wurde im Versuch
+  „Handler“, danach fand `gib … an den Händler` niemanden. Das trifft auch
+  Spielernamen wie „Jörg“. Evennia sieht dafür eine überschreibbare Methode
+  vor (`DefaultCharacter.normalize_name`); eine deutsche Fassung, die ä, ö,
+  ü und ß behält, gehört ins Contrib. (geprüft; die Methode nur gelesen)
+- **Wer etwas tut, wird uneinheitlich genannt.** `nimm` und `leg` nennen den
+  Handelnden mit seinem bloßen Namen („Händler nimmt …“), `gib` mit Artikel
+  („der alte Händler gibt dir …“), und dann beginnt der Satz mit einem
+  Kleinbuchstaben. Für Spielerfiguren ohne Grammatik fällt beides nicht
+  auf. (aus dem Code)
+- **Ein Ding ohne das Mixin wird in deutschen Sätzen englisch benannt**
+  („Du nimmst a sword.“), weil dann Evennias eigene Benennung greift.
+  (aus dem Code)
+- **Geschweifte Klammern in einem Namen** würden die Meldung an die
+  Umstehenden bei `nimm` und `leg` stören, weil der Name in eine Vorlage
+  eingesetzt wird. (aus dem Code)
 - **Noch englisch:** die Befehle des Kontos außer `wer` und `ende` (`page`,
   `@channel`, `option`, `password`, `ic`, `ooc`, `charcreate`, …), die
   Befehle vor dem Anmelden (`connect`, `create`, …, 8) und `help`. Die rund 50 Befehle für Builder und
