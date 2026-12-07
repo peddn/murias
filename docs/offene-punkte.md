@@ -49,9 +49,18 @@ ausprobiert.
   Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
   `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
   kein Ding trägt. (geprüft)
-- **Nehmen, Ablegen, Inventar fehlen auf Deutsch.** `get`, `drop`,
-  `inventory` sind englisch und bekommen den Nominativ: „You pick up ein
-  alter rostiger Dolch.“ (geprüft)
+- **Noch englisch:** `nick` (Spitznamen und Kurzbefehle; seine Texte stehen
+  fest im Befehl, eine deutsche Fassung wäre eine Kopie von rund 150
+  Zeilen), dazu alle Befehle für Konto und Spielbetrieb (`who`, `quit`,
+  `ic`, `ooc`, `page`, …, etwa 20) und vor dem Anmelden (`connect`,
+  `create`, …, 8). Die rund 50 Befehle für Builder und Verwaltung bleiben
+  bewusst englisch.
+- **Zahlwörter werden nicht verstanden:** `nimm 2 Äpfel` geht, `nimm zwei
+  Äpfel` nicht. (aus dem Code)
+- **Dinge ohne Grammatik haben keine Mehrzahl:** Zwei „Apfel“ ohne Angaben
+  erscheinen als „zwei Apfel“. (geprüft)
+- **`gib` meldet nur den Beteiligten,** nicht den Umstehenden. So macht es
+  auch Evennias `give`.
 - **Kein deutscher Hilfe-Befehl.** `hilfe schau` geht nicht, nur
   `help schau`. (geprüft)
 
@@ -185,7 +194,7 @@ ausprobiert.
 
 ## 3. Evennias deutsche Übersetzung (`evennia/locale/de`)
 
-Stand 06.12.2026, gezählt mit `msgfmt --statistics`: 152 übersetzt, 87 leer,
+Stand 07.12.2026, gezählt mit `msgfmt --statistics`: 157 übersetzt, 82 leer,
 7 als unsicher markiert; dazu etwa 3 Texte, die im Code stehen, aber in der
 Datei fehlen.
 
@@ -194,9 +203,6 @@ Für Spieler sichtbar und noch englisch:
 | Englisch | Wo |
 |---|---|
 | `somewhere`, `nowhere` | Ortsangaben in Meldungen |
-| `{self} say, "…"` · `{object} says, "…"` | sagen |
-| `{self} whisper to …` · `{object} whispers: …` | flüstern |
-| `You` | das „Du“ in solchen Sätzen |
 | ` (carried)` | Zusatz in der Trefferliste |
 | `A character named '…' already exists.` | Charakter anlegen |
 | `Your current location has ceased to exist, …` | Raum gelöscht |
@@ -276,6 +282,12 @@ README des Contribs nennt sie als Voraussetzung.
   zurückgesetzt. Das war zugleich das erste Hochladen von der VM über den
   Deploy-Key; es funktioniert.
 
+- **Deutsche Befehle der Gruppe 1 (07.12.2026):** `nimm`, `leg`, `gib`,
+  `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`, `rechte` im Contrib.
+  Dinge stehen im Akkusativ, der Empfänger bei `gib` im Dativ. Die Sätze von
+  `sag` und `flüster` baut Evennia selbst; das Deutsch kommt aus fünf neuen
+  Einträgen der Übersetzung.
+
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
@@ -288,6 +300,10 @@ README des Contribs nennt sie als Voraussetzung.
 - `func` in `schau` bleibt, der Satz für „nirgendwo“ steht deutsch im Code.
 - Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
 - Ausgänge werden mit „und“ aufgezählt.
+- Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
+  (mit `ausr`) für das Inventar. Übersetzt wird nur Gruppe 1 (Handeln in der
+  Welt); Konto, Anmeldung und Verwaltung bleiben vorerst englisch, die
+  Hilfe wird gesondert behandelt.
 - Zugänge bekommen ein Geschlecht wie Dinge im Contrib, statt den Artikel
   fest im Namen zu tragen.
 - Vor einem gesperrten Feld lautet die Antwort „In diese Richtung geht es

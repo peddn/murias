@@ -260,8 +260,13 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
     def test_german_commands_are_available(self):
         cmdset = CharacterCmdSet()
         cmdset.at_cmdset_creation()
-        for key in ("schau", "grammatik", "look", "wetter"):
+        for key in ("schau", "nimm", "leg", "gib", "ausrüstung", "sag", "grammatik", "wetter"):
             self.assertTrue(cmdset.get(key), key)
+        # die englischen bleiben daneben, außer wo ein deutscher die Kurzform übernimmt
+        for key in ("look", "get", "drop", "inventory"):
+            self.assertTrue(cmdset.get(key), key)
+        self.assertFalse(cmdset.get("say"))
+        self.assertFalse(cmdset.get("pose"))
 
     def test_walking_into_rock_is_refused(self):
         self.enter(GRASS_BY_ROCK)
