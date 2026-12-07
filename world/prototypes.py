@@ -171,16 +171,15 @@ KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
 PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12)
 
 # ----------------------------------------------------------------------
-# Beute, die sich nicht anlegen lässt.
+# Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen.
 # ----------------------------------------------------------------------
 
-ZERFETZTE_LEDERRUESTUNG = {
+EDELSTEIN = {
     "typeclass": "typeclasses.objects.Object",
-    "key": "Lederrüstung",
-    "gender": "f",
-    "plural": "Lederrüstungen",
-    "adjective": "zerfetzt",
-    "desc": "Was von einer Lederrüstung übrig ist: zerschnitten, blutig, zu nichts mehr gut.",
+    "key": "Edelstein",
+    "gender": "m",
+    "plural": "Edelsteine",
+    "desc": "Ein kleiner, geschliffener Stein, der das Licht in Farben bricht.",
 }
 
 # ----------------------------------------------------------------------

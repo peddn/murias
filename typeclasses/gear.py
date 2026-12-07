@@ -8,7 +8,7 @@ hinkommt, regeln `typeclasses/characters.py` und `world/regeln.py`.
 
 """
 
-from evennia import AttributeProperty
+from evennia import AttributeProperty, create_object
 from evennia.contrib.rpg.dice import roll
 
 from world import regeln
@@ -29,9 +29,38 @@ class Gear(Object):
 
     """
 
+    # das Eigenschaftswort, das ein unbrauchbar gewordenes Stück bekommt
+    ruined_adjective = "zerbrochen"
+
     slot_type = AttributeProperty("hand")
     slots_needed = AttributeProperty(1)
     encumbrance = AttributeProperty(0)
+
+    def ruin(self):
+        """
+        Macht das Stück unbrauchbar: An seiner Stelle bleibt ein Rest
+        zurück, der so heißt wie das Stück, aber keine Ausrüstung mehr ist
+        (ein "zerbrochenes Krummschwert"). Der Rest trägt die Marke
+        "unbrauchbar" in der Gruppe "rohstoff", damit ihn später etwa ein
+        Handwerk verwerten kann. Das Stück selbst wird gelöscht.
+
+        Returns:
+            Object: Der Rest, am selben Ort wie zuvor das Stück.
+
+        """
+        rest = create_object(Object, key=self.key, location=self.location)
+        adjectives = f"{self.ruined_adjective} {self.adjective or ''}".strip()
+        rest.set_grammar(
+            gender=self.gender,
+            plural=self.plural,
+            adjective=adjectives,
+            oblique=self.oblique,
+            genitive=self.genitive,
+        )
+        rest.db.desc = "Zu nichts mehr zu gebrauchen, höchstens noch als Rohstoff."
+        rest.tags.add("unbrauchbar", category="rohstoff")
+        self.delete()
+        return rest
 
 
 class Weapon(Gear):
@@ -69,6 +98,8 @@ class Shield(Weapon):
 
     """
 
+    ruined_adjective = "gespalten"
+
     damage = AttributeProperty("1W4")
 
 
@@ -81,6 +112,8 @@ class Armour(Gear):
             abzieht.
 
     """
+
+    ruined_adjective = "zerfetzt"
 
     slot_type = AttributeProperty("body")
     armour_points = AttributeProperty(0)

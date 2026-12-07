@@ -209,8 +209,7 @@ class TestGear(EvenniaCommandTest):
     def test_only_gear_can_be_equipped(self):
         self.obj1.location = self.char1
         self.call(CmdRueste(), "Obj aus", "Obj lässt sich nicht anlegen.")
-        rags = spawn("ZERFETZTE_LEDERRUESTUNG")[0]
-        rags.location = self.char1
+        self.give("LEDERRUESTUNG").ruin()
         self.call(
             CmdRueste(),
             "die zerfetzte Lederrüstung aus",
@@ -240,3 +239,28 @@ class TestGear(EvenniaCommandTest):
         self.assertIn("Haupthand: ein Zweihänder", text)
         self.assertIn("Nebenhand: ein Zweihänder", text)
         self.assertIn("Körper:    eine Lederrüstung", text)
+
+    def test_ruined_gear_is_no_gear(self):
+        armour, shield, sword = self.give("LEDERRUESTUNG", "MITTLERER_SCHILD", "KRUMMSCHWERT")
+        self.char1.equip(sword)
+        rest = sword.ruin()
+        self.assertIsNone(sword.pk)
+        self.assertEqual(self.char1.equipped(), [])
+        self.assertEqual(rest.location, self.char1)
+        self.assertNotIsInstance(rest, Gear)
+        self.assertEqual(
+            (rest.key, rest.gender, rest.adjective), ("Krummschwert", "n", "zerbrochen")
+        )
+        self.assertTrue(rest.tags.has("unbrauchbar", category="rohstoff"))
+        names = sorted(
+            thing.get_numbered_name(1, self.char1, return_string=True)
+            for thing in (rest, armour.ruin(), shield.ruin())
+        )
+        self.assertEqual(
+            names,
+            [
+                "ein gespaltener mittlerer Schild",
+                "ein zerbrochenes Krummschwert",
+                "eine zerfetzte Lederrüstung",
+            ],
+        )

@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 195).
+Tests; mit dem Figurensystem 196).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -116,18 +116,27 @@ Tests; mit dem Figurensystem 195).
     Stufe), und alles, was sie trug, liegt in ihrer Leiche am Ort des
     Kampfs.
   - **Leichen** (`typeclasses/corpse.py`): Ein Gegner hinterlässt eine
-    Leiche mit Beute. Die Beute (`loot` seiner Klasse: Prototyp und
-    Wahrscheinlichkeit) ist etwas anderes als seine Ausrüstung, die mit
-    ihm verschwindet; der Ork lässt immer eine zerfetzte Lederrüstung da,
-    die sich nicht anlegen lässt. `plündere <leiche>` (`plü`) nimmt alles
-    heraus. Nach `regeln.CORPSE_DECAY` (300 Sekunden) zerfällt die
-    Leiche, der Rest liegt am Boden.
+    Leiche. In ihr liegt alles, was er trug (`gear` seiner Klasse:
+    Prototyp und Wahrscheinlichkeit, dass das Stück unbrauchbar wird):
+    jedes Stück heil oder als Rest. Ein Rest (`Gear.ruin`) heißt wie das
+    Stück mit einem Eigenschaftswort davor („zerbrochenes Krummschwert“,
+    „gespaltener Schild“, „zerfetzte Lederrüstung“), lässt sich nicht
+    anlegen und trägt die Marke `unbrauchbar` in der Gruppe `rohstoff`,
+    gedacht als Rohstoff für ein späteres Handwerk. Dazu kommt Beute, die
+    erst in der Leiche entsteht (`loot`: Prototyp und Wahrscheinlichkeit);
+    bisher ein Edelstein beim Ork zu 10 %. `plündere <leiche>` (`plü`)
+    nimmt alles heraus. Nach `regeln.CORPSE_DECAY` (300 Sekunden)
+    zerfällt die Leiche, der Rest liegt am Boden.
 - **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
   - Lehrmeister, bei denen man steigert, statt jederzeit.
   - Fertigkeiten über 100; der Überschuss könnte die Abwehr des Gegners
     senken.
   - `nimm <ding> aus <leiche>` für einzelne Stücke; gehört ins Contrib
     `german`.
+  - Geld und ein Wirtschaftssystem; der Besitzer will das erst
+    besprechen.
+  - `verwerte <leiche>` für Tierleichen (Haut abziehen) mit Werkzeug und
+    einer Fertigkeit; in Diskussion.
 - **Bekannte Lücken der Stufe 4** (aus dem Code):
   - Jeder kann jede Leiche plündern, auch die eines anderen Spielers.
   - Der Aufstieg füllt Trefferpunkte und Magiepunkte nicht auf; sie
@@ -811,3 +820,7 @@ README des Contribs nennt sie als Voraussetzung.
   Getragene bleibt in der Leiche. Beute liegt in Leichen und darf von
   der Ausrüstung des Gegners abweichen; Leichen zerfallen. Der Befehl
   heißt `plündere` (07.12.2026).
+- Beute (07.12.2026): Was ein Gegner trägt, liegt nach seinem Tod in der
+  Leiche, heil oder als unbrauchbarer Rest; es bleibt immer etwas zurück.
+  Die Lederrüstung des Orks geht immer kaputt. Zusätzliche Beute (ein
+  Edelstein) entsteht mit einer Wahrscheinlichkeit. Kein Geld vorerst.
