@@ -172,7 +172,7 @@ evennia migrate
 evennia test evennia.contrib.base_systems.german
 ```
 
-**Woran du es erkennst:** `Found 50 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
+**Woran du es erkennst:** `Found 53 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
 
 ### Schritt 7 – Das Contrib in der Spielwiese einschalten
 

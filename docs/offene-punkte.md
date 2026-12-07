@@ -49,12 +49,15 @@ ausprobiert.
   Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
   `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
   kein Ding trägt. (geprüft)
-- **Noch englisch:** `nick` (Spitznamen und Kurzbefehle; seine Texte stehen
-  fest im Befehl, eine deutsche Fassung wäre eine Kopie von rund 150
-  Zeilen), dazu alle Befehle für Konto und Spielbetrieb (`who`, `quit`,
+- **Noch englisch:** alle Befehle für Konto und Spielbetrieb (`who`, `quit`,
   `ic`, `ooc`, `page`, …, etwa 20) und vor dem Anmelden (`connect`,
-  `create`, …, 8). Die rund 50 Befehle für Builder und Verwaltung bleiben
-  bewusst englisch.
+  `create`, …, 8), dazu `help`. Die rund 50 Befehle für Builder und
+  Verwaltung bleiben bewusst englisch.
+- **`spitzname` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
+  Dessen Texte stehen fest im Ablauf. Ändert Evennia `nick`, muss
+  `spitzname` von Hand nachgezogen werden.
+- **Rückfragen von `say` und `pose` sind englisch** („Say what?“), weil die
+  Kurzformen `"`, `'` und `:` bei den englischen Befehlen geblieben sind.
 - **Zahlwörter werden nicht verstanden:** `nimm 2 Äpfel` geht, `nimm zwei
   Äpfel` nicht. (aus dem Code)
 - **Dinge ohne Grammatik haben keine Mehrzahl:** Zwei „Apfel“ ohne Angaben
@@ -221,6 +224,17 @@ Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
 
 ## 4. Beiträge an Evennia
 
+Zwei weitere Fehler in Evennia, beim Bauen von `spitzname` gesehen, nicht
+behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
+
+- `evennia/typeclasses/attributes.py`, Prüfung der `$`-Platzhalter eines
+  Nicks: Verglichen wird nur, ob beide Seiten überhaupt Platzhalter haben,
+  nicht welche. `nick bau $1 = create $1;$2` wird angenommen. (geprüft)
+- `evennia/commands/default/general.py`, `CmdNick.func`: Der Block zum
+  Anzeigen eines Nicks steht dreimal hintereinander; die zweite und dritte
+  Fassung sind unerreichbar und benutzen eine Variable, die es nicht gibt.
+  (gelesen)
+
 Der Fork ist dafür so geordnet (07.12.2026): `main` ist eine Kopie des
 Originals, `feature/german` der Arbeits-Branch mit allem zusammen. Der
 Besitzer möchte das Contrib später einreichen.
@@ -283,7 +297,9 @@ README des Contribs nennt sie als Voraussetzung.
   Deploy-Key; es funktioniert.
 
 - **Deutsche Befehle der Gruppe 1 (07.12.2026):** `nimm`, `leg`, `gib`,
-  `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`, `rechte` im Contrib.
+  `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`, `spitzname`,
+  `rechte` im Contrib. Mit `schau` sind damit alle Befehle der Figur
+  übersetzt außer `help`.
   Dinge stehen im Akkusativ, der Empfänger bei `gib` im Dativ. Die Sätze von
   `sag` und `flüster` baut Evennia selbst; das Deutsch kommt aus fünf neuen
   Einträgen der Übersetzung.
@@ -300,6 +316,8 @@ README des Contribs nennt sie als Voraussetzung.
 - `func` in `schau` bleibt, der Satz für „nirgendwo“ steht deutsch im Code.
 - Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
 - Ausgänge werden mit „und“ aufgezählt.
+- `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
+  Kurzformen `"`, `'` und `:` nicht weg.
 - Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
   (mit `ausr`) für das Inventar. Übersetzt wird nur Gruppe 1 (Handeln in der
   Welt); Konto, Anmeldung und Verwaltung bleiben vorerst englisch, die
