@@ -266,7 +266,7 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
     def test_german_commands_are_available(self):
         cmdset = CharacterCmdSet()
         cmdset.at_cmdset_creation()
-        for key in ("schau", "nimm", "leg", "gib", "ausrüstung", "sag", "kürzel", "hilfe", "wetter"):
+        for key in ("schau", "nimm", "leg", "gib", "besitz", "sag", "kürzel", "hilfe", "wetter"):
             self.assertTrue(cmdset.get(key), key)
         # die englischen bleiben daneben
         for key in ("look", "get", "drop", "inventory", "say", "pose", "nick", "help"):

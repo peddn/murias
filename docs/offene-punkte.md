@@ -44,9 +44,11 @@ Tests; mit dem Figurensystem 113).
   `contrib/tutorials/evadventure` (`combat_twitch.py`, `equipment.py`).
   Vorher mit dem Besitzer klären: die Namen der Befehle zum An- und
   Ablegen (das alte `rüste … in … aus` hat ein nachgestelltes Wort).
-- **Folgearbeit im Contrib:** Das Inventar soll `besitz` heißen (kurz
-  `bes`) statt `ausrüstung`; `ausrüstung` wird frei für Angelegtes.
-  Braucht zwei Pull Requests (Fork, dann *murias*). Noch nicht begonnen.
+- **Im Contrib umbenannt:** Das Inventar heißt `besitz` (kurz `bes`)
+  statt `ausrüstung`; `ausrüstung` ist frei für Angelegtes. Liegt im Fork
+  auf `claude/optimistic-cori-eb65v6` und muss **zuerst** nach
+  `feature/german`; der Branch von *murias* erwartet es schon (ein Test
+  in `world/wildlands/tests.py`). 92 Tests im Contrib (geprüft).
 - **Bekannte Lücken der Stufe 1** (aus dem Code):
   - Figuren, die vor dem Einbau entstanden sind, haben keine Werte; die
     drei Befehle scheitern bei ihnen. Entschieden ist: löschen und neu
@@ -158,7 +160,7 @@ Tests; mit dem Figurensystem 113).
 - **Gemischte Stapel werden falsch benannt.** Evennia hält Dinge für
   gleich, wenn der Name gleich ist; die Grammatik sieht es nicht. Liegen
   ein roter und ein grüner Apfel da, meldet `nimm 2 Äpfel` „Du nimmst zwei
-  rote Äpfel.“ Benannt wird nach dem ersten. `ausrüstung` zählt richtig
+  rote Äpfel.“ Benannt wird nach dem ersten. `besitz` zählt richtig
   getrennt. (geprüft)
 - **`flüster` beugt den Empfänger nicht:** „Du flüsterst Wirt zu“, nicht
   „dem dicken Wirt“. Den Satz baut Evennia (`at_say`) mit dem bloßen
@@ -644,8 +646,8 @@ README des Contribs nennt sie als Voraussetzung.
   Begrüßungsbildschirm bearbeitet der Besitzer selbst (07.12.2026).
 - `?` bleibt bei `help`; `hilfe` steht daneben und ersetzt `help` nicht
   (07.12.2026).
-- Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
-  (mit `ausr`) für das Inventar. Übersetzt wird nur Gruppe 1 (Handeln in der
+- Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `besitz`
+  (mit `bes`) für das Inventar, bis 07.12.2026 `ausrüstung`. Übersetzt wird nur Gruppe 1 (Handeln in der
   Welt); Konto, Anmeldung und Verwaltung bleiben vorerst englisch, die
   Hilfe wird gesondert behandelt.
 - Zugänge bekommen ein Geschlecht wie Dinge im Contrib, statt den Artikel
@@ -666,7 +668,7 @@ README des Contribs nennt sie als Voraussetzung.
   `attribute` (kurz `attr`), `fertigkeiten`. Vorhandene Figuren werden
   bei Änderungen gelöscht und neu erschaffen, nicht nachgerüstet.
   `ingame_reports` bleibt vorerst draußen.
-- Das Inventar heißt künftig `besitz`; `ausrüstung` bleibt dem
+- Das Inventar heißt `besitz` (kurz `bes`); `ausrüstung` bleibt dem
   vorbehalten, was eine Figur angelegt hat (07.12.2026, ersetzt die
   frühere Wahl von `ausrüstung` für das Inventar).
 - Der alte Code bleibt auf `archiv/alte-fassung` und kommt nicht nach
