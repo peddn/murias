@@ -323,7 +323,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world
 ```
 
-**Woran du es erkennst:** `Ran 78 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`) und die der Figuren (`world/test_chargen.py`) zusammen.
+**Woran du es erkennst:** `Ran 113 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`) und der Werte samt ihren Befehlen (`world/test_werte.py`) zusammen.
 
 ## Teil E – Täglicher Gebrauch
 

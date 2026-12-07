@@ -27,6 +27,7 @@ from evennia.contrib.rpg.character_creator.character_creator import ContribCharg
 from world.wildlands.commands import WildlandsCmdSet
 
 from .figuren import CmdErschaffe, CmdSpiele
+from .werte import WerteCmdSet
 
 
 class CharacterCmdSet(default_cmds.CharacterCmdSet):
@@ -50,6 +51,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(WildlandsCmdSet)
         # deutsche Befehle (schau, grammatik) neben den englischen
         self.add(GermanCmdSet)
+        self.add(WerteCmdSet)
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):

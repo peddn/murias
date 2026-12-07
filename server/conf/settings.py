@@ -76,6 +76,14 @@ AUTO_CREATE_CHARACTER_WITH_ACCOUNT = False
 MAX_NR_CHARACTERS = 3
 CHARGEN_MENU = "world.chargen"
 
+# Die Werte der Figuren: eigene Arten von Traits für Evennias Contrib
+# `rpg/traits` (Trefferpunkte, Magiepunkte, Fertigkeiten).
+TRAIT_CLASS_PATHS = [
+    "world.traits.HitPoints",
+    "world.traits.MagicPoints",
+    "world.traits.SkillTrait",
+]
+
 ######################################################################
 # Settings given in secret_settings.py override those in this file.
 ######################################################################

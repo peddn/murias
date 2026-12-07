@@ -1,0 +1,349 @@
+"""
+Die Spielregeln von *murias* als reine Funktionen: Sie rechnen nur mit
+Zahlen und wissen nichts von Evennia oder der Datenbank. Figuren, Menüs und
+Befehle rufen sie auf, statt selbst zu rechnen.
+
+Die Regeln folgen einem frei lizenzierten Regelwerk (CC BY 4.0); der
+vorgeschriebene Quellenvermerk steht im `README.md`.
+
+Begriffe:
+
+- **Charakteristiken** sind die sieben Grundwerte einer Figur, im Code mit
+  den Kürzeln `str`, `con`, `dex`, `siz`, `int`, `pow`, `cha`.
+- **Attribute** leiten sich daraus ab: Trefferpunkte, Magiepunkte,
+  Schadensbonus.
+- **Fertigkeiten** sind Prozentwerte von 0 bis 100. Ihr Grundwert ergibt
+  sich aus den Charakteristiken; eine Probe ist ein Wurf mit dem W100
+  (1 bis 100), der höchstens so hoch sein darf wie der Wert.
+
+"""
+
+import math
+from collections import namedtuple
+
+CHARACTERISTICS = {
+    "str": "Stärke",
+    "con": "Konstitution",
+    "dex": "Gewandtheit",
+    "siz": "Statur",
+    "int": "Intelligenz",
+    "pow": "Seelenkraft",
+    "cha": "Charisma",
+}
+
+Folk = namedtuple("Folk", "name plural desc start points minimum maximum")
+
+
+def _values(*numbers):
+    """Ordnet sieben Zahlen den Charakteristiken in ihrer Reihenfolge zu."""
+    return dict(zip(CHARACTERISTICS, numbers))
+
+
+# Die spielbaren Völker. `start` sind die Werte, mit denen die Erschaffung
+# beginnt, `points` die Punkte, die der Spieler darauf verteilt, `minimum`
+# und `maximum` die Grenzen bei der Erschaffung. Menschen beginnen überall
+# niedrig und formen sich frei; Elfen beginnen bei ihren Durchschnittswerten
+# und haben wenig Spielraum.
+FOLKS = {
+    "mensch": Folk(
+        name="Mensch",
+        plural="Menschen",
+        desc="Menschen sind vielseitig: Aus ihnen wird, was immer sie aus sich machen.",
+        start=_values(8, 8, 8, 8, 8, 8, 8),
+        points=40,
+        minimum=_values(3, 3, 3, 8, 8, 3, 3),
+        maximum=_values(18, 18, 18, 18, 18, 18, 18),
+    ),
+    "elf": Folk(
+        name="Elf",
+        plural="Elfen",
+        desc="Elfen sind flink und klug, aber zierlich und weniger kräftig als Menschen.",
+        start=_values(10, 11, 17, 10, 17, 13, 11),
+        points=10,
+        minimum=_values(5, 3, 9, 5, 9, 8, 3),
+        maximum=_values(15, 18, 24, 15, 24, 18, 18),
+    ),
+}
+
+DEFAULT_FOLK = "mensch"
+
+# Punkte, die bei der Erschaffung auf die Fertigkeiten einer Gruppe verteilt
+# werden, und wie viele davon höchstens in eine einzelne Fertigkeit gehen.
+SKILL_POINTS = {"resistance": 50, "combat": 50}
+SKILL_POINTS_EACH = 30
+
+Skill = namedtuple("Skill", "name group base")
+
+# Der Grundwert jeder Fertigkeit ist eine Funktion der Charakteristiken;
+# `c` ist ein Wörterbuch von Kürzel zu Wert.
+SKILLS = {
+    "dodge": Skill("Ausweichen", "resistance", lambda c: c["dex"] + 10),
+    "persistence": Skill("Seelenstärke", "resistance", lambda c: c["pow"] + 10),
+    "resilience": Skill("Zähigkeit", "resistance", lambda c: c["con"] + c["pow"]),
+    "close": Skill("Nahkampf", "combat", lambda c: c["dex"] + c["str"]),
+    "ranged": Skill("Fernkampf", "combat", lambda c: c["dex"] + c["int"]),
+    "unarmed": Skill("Waffenloser Kampf", "combat", lambda c: c["dex"] + c["str"]),
+    "personal_magic": Skill("Persönliche Magie", "magic", lambda c: c["pow"] * 3),
+}
+
+SKILL_MAX = 100
+
+# Ab welchem Wert eine Stufe gilt, von oben nach unten.
+_SKILL_LEVELS = (
+    (100, "Meister"),
+    (76, "Experte"),
+    (51, "Veteran"),
+    (26, "Lehrling"),
+    (0, "Anfänger"),
+)
+
+# Die vier Ausgänge einer Probe.
+CRITICAL = "kritischer Erfolg"
+SUCCESS = "Erfolg"
+FAILURE = "Fehlschlag"
+FUMBLE = "Patzer"
+
+
+def hit_points(constitution, size):
+    """
+    Berechnet die Trefferpunkte: die Hälfte von Konstitution plus Statur,
+    aufgerundet.
+
+    Args:
+        constitution (int): Konstitution.
+        size (int): Statur.
+
+    Returns:
+        int: Die Trefferpunkte bei voller Gesundheit.
+
+    """
+    return math.ceil((constitution + size) / 2)
+
+
+def magic_points(power):
+    """
+    Berechnet die Magiepunkte: so viele wie die Seelenkraft.
+
+    Args:
+        power (int): Seelenkraft.
+
+    Returns:
+        int: Die Magiepunkte, wenn nichts verbraucht ist.
+
+    """
+    return power
+
+
+def damage_modifier(strength, size):
+    """
+    Bestimmt den Schadensbonus aus Stärke und Statur. Er wird bei Nahkampf-
+    und Wurfwaffen zum Schaden gewürfelt; schwache, kleine Figuren ziehen
+    stattdessen etwas ab.
+
+    Args:
+        strength (int): Stärke.
+        size (int): Statur.
+
+    Returns:
+        tuple: Anzahl und Seitenzahl der Würfel, etwa `(2, 6)` für +2W6.
+        Eine negative Anzahl wird abgezogen: `(-1, 4)` ist −1W4. Ohne
+        Bonus `(0, 0)`.
+
+    """
+    total = strength + size
+    if total <= 10:
+        return (-1, 6)
+    if total <= 15:
+        return (-1, 4)
+    if total <= 25:
+        return (0, 0)
+    if total <= 30:
+        return (1, 4)
+    # ab 31 ein W6, je weitere 15 Punkte einer mehr
+    return (1 + (total - 31) // 15, 6)
+
+
+def dice_text(dice):
+    """
+    Schreibt Würfel so, wie sie der Spieler liest.
+
+    Args:
+        dice (tuple): Anzahl und Seitenzahl wie von `damage_modifier`.
+
+    Returns:
+        str: Etwa "+2W6", "-1W4" oder "+0".
+
+    """
+    count, sides = dice
+    if not count:
+        return "+0"
+    return f"{count:+d}W{sides}"
+
+
+def skill_base(key, characteristics):
+    """
+    Berechnet den Grundwert einer Fertigkeit.
+
+    Args:
+        key (str): Der Schlüssel der Fertigkeit in `SKILLS`, etwa "dodge".
+        characteristics (dict): Die Charakteristiken, Kürzel zu Wert.
+
+    Returns:
+        int: Der Grundwert in Prozent.
+
+    """
+    return SKILLS[key].base(characteristics)
+
+
+def skills_in_group(group):
+    """
+    Nennt die Fertigkeiten einer Gruppe.
+
+    Args:
+        group (str): "resistance" (Abwehr), "combat" (Kampf) oder "magic"
+            (Magie).
+
+    Returns:
+        list: Die Schlüssel der Fertigkeiten, in der Reihenfolge von
+        `SKILLS`.
+
+    """
+    return [key for key, skill in SKILLS.items() if skill.group == group]
+
+
+def skill_level(value):
+    """
+    Nennt die Stufe, die einem Fertigkeitswert entspricht.
+
+    Args:
+        value (int): Der Wert in Prozent.
+
+    Returns:
+        str: "Anfänger" (bis 25), "Lehrling" (bis 50), "Veteran" (bis 75),
+        "Experte" (bis 99) oder "Meister" (100).
+
+    """
+    for minimum, level in _SKILL_LEVELS:
+        if value >= minimum:
+            return level
+    return _SKILL_LEVELS[-1][1]
+
+
+def skill_test(skill, roll, modifier=0):
+    """
+    Wertet eine Probe aus. Sie gelingt, wenn der Wurf höchstens so hoch ist
+    wie der Wert samt Zu- oder Abschlag. Zeigen beide Würfel dieselbe
+    Ziffer (11, 22, … und 100, die als 00 zählt), wird aus dem Erfolg ein
+    kritischer Erfolg und aus dem Fehlschlag ein Patzer.
+
+    Sonderfälle: Ein Meister (Wert 100 ohne Zuschlag) hat immer einen
+    kritischen Erfolg. Wer nur durch einen Zuschlag auf 100 kommt, schafft
+    alles außer der 100, die ein Patzer bleibt. Bei 0 oder weniger gelingt
+    nichts.
+
+    Args:
+        skill (int): Der Fertigkeitswert der Figur.
+        roll (int): Der Wurf, 1 bis 100.
+        modifier (int, optional): Zu- oder Abschlag für die Umstände.
+
+    Returns:
+        str: `CRITICAL`, `SUCCESS`, `FAILURE` oder `FUMBLE`.
+
+    Raises:
+        ValueError: Wenn der Wurf nicht zwischen 1 und 100 liegt.
+
+    """
+    if not 1 <= roll <= 100:
+        raise ValueError(f"Ein W100 zeigt 1 bis 100, nicht {roll}.")
+    if skill >= SKILL_MAX:
+        return CRITICAL
+    doubles = roll % 11 == 0 or roll == 100
+    if roll <= skill + modifier and roll != 100:
+        return CRITICAL if doubles else SUCCESS
+    return FUMBLE if doubles else FAILURE
+
+
+def _missing_points(missing):
+    """Sagt dem Spieler, wie viele Punkte für seinen Wunsch fehlen."""
+    if missing == 1:
+        return "Dafür fehlt dir 1 Punkt."
+    return f"Dafür fehlen dir {missing} Punkte."
+
+
+def characteristic_points_left(folk, values):
+    """
+    Zählt, wie viele Punkte bei der Erschaffung noch zu verteilen sind.
+
+    Args:
+        folk (str): Der Schlüssel des Volks in `FOLKS`.
+        values (dict): Die jetzigen Charakteristiken, Kürzel zu Wert.
+
+    Returns:
+        int: Die übrigen Punkte. Wer einen Wert unter den Startwert senkt,
+        bekommt die Punkte dafür zurück.
+
+    """
+    start = FOLKS[folk].start
+    return FOLKS[folk].points - sum(values[key] - start[key] for key in CHARACTERISTICS)
+
+
+def characteristic_problem(folk, values, key, new_value):
+    """
+    Prüft, ob eine Charakteristik bei der Erschaffung auf einen Wert
+    gesetzt werden darf.
+
+    Args:
+        folk (str): Der Schlüssel des Volks in `FOLKS`.
+        values (dict): Die jetzigen Charakteristiken, Kürzel zu Wert.
+        key (str): Das Kürzel der Charakteristik, die sich ändern soll.
+        new_value (int): Der gewünschte Wert.
+
+    Returns:
+        str: Was dagegen spricht, oder ein leerer Text, wenn es geht.
+
+    """
+    name = CHARACTERISTICS[key]
+    minimum, maximum = FOLKS[folk].minimum[key], FOLKS[folk].maximum[key]
+    if not minimum <= new_value <= maximum:
+        return f"{name} liegt bei {FOLKS[folk].plural} zwischen {minimum} und {maximum}."
+    missing = (new_value - values[key]) - characteristic_points_left(folk, values)
+    if missing > 0:
+        return _missing_points(missing)
+    return ""
+
+
+def skill_points_left(group, points):
+    """
+    Zählt, wie viele Punkte einer Fertigkeitsgruppe noch zu verteilen sind.
+
+    Args:
+        group (str): Die Gruppe, ein Schlüssel von `SKILL_POINTS`.
+        points (dict): Die schon verteilten Punkte, Fertigkeit zu Punkten.
+
+    Returns:
+        int: Die übrigen Punkte.
+
+    """
+    return SKILL_POINTS[group] - sum(points[key] for key in skills_in_group(group))
+
+
+def skill_points_problem(points, key, new_points):
+    """
+    Prüft, ob bei der Erschaffung so viele Punkte in eine Fertigkeit gehen
+    dürfen.
+
+    Args:
+        points (dict): Die schon verteilten Punkte, Fertigkeit zu Punkten.
+        key (str): Der Schlüssel der Fertigkeit, die sich ändern soll.
+        new_points (int): Die gewünschten Punkte in dieser Fertigkeit.
+
+    Returns:
+        str: Was dagegen spricht, oder ein leerer Text, wenn es geht.
+
+    """
+    if not 0 <= new_points <= SKILL_POINTS_EACH:
+        return f"In eine Fertigkeit gehen 0 bis {SKILL_POINTS_EACH} Punkte."
+    missing = (new_points - points[key]) - skill_points_left(SKILLS[key].group, points)
+    if missing > 0:
+        return _missing_points(missing)
+    return ""
