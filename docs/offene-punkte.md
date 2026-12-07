@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 136).
+Tests; mit dem Figurensystem 169).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -54,14 +54,53 @@ Tests; mit dem Figurensystem 136).
     Kampfstil (zweihändig oder mit Schild), Nahkampfwaffe, Schild,
     Fernwaffe; dazu immer Lederrüstung und Dolch. Die Dinge entstehen
     erst am Schluss; Rüstung, Waffe und Schild sind dann angelegt.
-- **Stufe 3** Kampf: eigener Bau im 5-Sekunden-Takt wie im alten
-  `CombatManager`. Evennias `turnbattle` passt nicht (zugweise mit
-  Bedenkzeit); Vorlage zum Nachlesen ist
-  `contrib/tutorials/evadventure` (`combat_twitch.py`). Schon da für den
-  Kampf: `Character.skill_test`, `Character.damage_modifier`,
-  `Weapon.roll_damage`, `Weapon.skill`, `Armour.armour_points`,
-  `Character.equipped("hand")`. Vorher mit dem Besitzer klären: die
-  Namen der Kampfbefehle (alt: `attackiere`, `aufgeben`).
+- **Stufe 3 ist gebaut** (Kampf) und am laufenden Server ausprobiert
+  (geprüft, 07.12.2026, Wegwerf-Server, gegen Ratte und Ork):
+  - `world/kampf.py` – der Ablauf: `start_attack`, `run_round` und das
+    Skript `CombatManager`, das am Raum hängt, alle 5 Sekunden eine Runde
+    auslöst und sich löscht, wenn niemand mehr kämpft. Wen jemand
+    angreift, steht an ihm in `db.combat_target`.
+  - `world/regeln.py` – `resolve_attack` (die Tabelle Angriff gegen
+    Abwehr), Schaden, Wahl der Abwehr, Erholung.
+  - `typeclasses/characters.py` – womit eine Figur angreift und pariert,
+    Rüstungspunkte, `at_defeat`.
+  - `typeclasses/mobs.py` – `Mob` mit `Ratte` und `Ork`; ein Builder
+    erzeugt sie mit `spawn RATTE`, `spawn ORK`.
+  - `commands/kampf.py` – `attackiere <ziel>` (`atta`), `aufgeben`
+    (`aufg`).
+- **Im Kampf selbst entschieden, vom Besitzer noch nicht bestätigt:**
+  - Spielerfiguren lassen sich nicht angreifen (Sperre `attack:false()`
+    an der Figur; ein Builder kann sie je Figur ändern). Gegner schon.
+  - Eine besiegte Spielerfigur stirbt nicht: Sie erwacht mit einem
+    Trefferpunkt an ihrem Heimatort (`home`). Ein besiegter Gegner
+    hinterlässt eine Leiche und seine Ausrüstung.
+  - Die Abwehr wählt das Spiel: Parade oder Ausweichen, was höher ist;
+    jede weitere Abwehr in der Runde 20 schwerer (SRD).
+  - Ein Patzer kostet die nächste eigene Aktion (das SRD lässt die Folge
+    dem Spielleiter).
+  - Fernwaffen: Schuss nur, solange niemand einen im Nahkampf bedrängt;
+    gegen Geschosse keine Abwehr. Ein Raum kennt keine Entfernung.
+  - Wer den Raum verlässt, ist entkommen; das SRD verlangt dafür eine
+    Probe.
+  - Erholung: Trefferpunkte ein Viertel der Konstitution je Stunde
+    Echtzeit (`regeln.HEAL_PERIOD`), Magiepunkte zwölfmal so schnell. Das
+    SRD rechnet in Spieltagen.
+- **Bekannte Lücken der Stufe 3** (aus dem Code):
+  - Gegner greifen nie von sich aus an und laufen nicht umher; sie
+    wehren sich nur.
+  - Keine besonderen Aktionen des SRD (Rundumschlag, Sturmangriff,
+    Entwaffnen, Halten und Werfen im waffenlosen Kampf), keine Munition,
+    keine Reichweite, Schilde wehren keine Geschosse ab.
+  - Kein Zuwachs: Das SRD vergibt Wachstumspunkte, auch für kritische
+    Erfolge und Patzer.
+  - Die Meldungen nennen den Schaden als Zahl; eine Anzeige der
+    Trefferpunkte im Kampf (Prompt) gibt es nicht, nur `attr`.
+  - Wer mitten im Kampf den Raum wechselt, behält `db.combat_target`,
+    bis er wieder kämpft; es stört nicht, weil nur der Raum mit dem
+    Skript Runden spielt.
+  - Leichen bleiben liegen, bis ein Builder sie löscht.
+- **Als Nächstes denkbar:** Zauber (Persönliche Magie hat schon einen
+  Wert), Wachstum, Gegner mit eigenem Antrieb, Last, Geld.
 - **Bekannte Lücken der Stufe 2** (aus dem Code):
   - Die Last (`encumbrance`) steht an jedem Stück, wird aber nicht
     ausgewertet. Bis dahin spricht bei der Startausrüstung nichts gegen
@@ -703,3 +742,5 @@ README des Contribs nennt sie als Voraussetzung.
   `ausrüstung` (07.12.2026).
 - Die Erschaffung vergibt Startausrüstung mit Auswahl im Menü
   (07.12.2026).
+- Die Kampfbefehle heißen `attackiere` (kurz `atta`) und `aufgeben`
+  (kurz `aufg`), wie im alten Code (07.12.2026).

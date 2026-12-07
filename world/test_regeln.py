@@ -313,3 +313,67 @@ class TestGear(SimpleTestCase):
             regeln.choose_slots(self.slots(nebenhand=True), "hand", 1, ["nebenhand"]),
             ([], "Der Platz Nebenhand ist schon belegt."),
         )
+
+
+class TestCombat(SimpleTestCase):
+    """Die Auswertung eines Angriffs, Schaden und Erholung."""
+
+    def test_resolve_attack(self):
+        C, S, F, X = regeln.CRITICAL, regeln.SUCCESS, regeln.FAILURE, regeln.FUMBLE
+        table = {
+            # Angriff, Abwehr: Ausgang, Angreifer patzt, Verteidiger patzt
+            (X, None): (regeln.MISS, True, False),
+            (F, None): (regeln.MISS, False, False),
+            (S, None): (regeln.HIT, False, False),
+            (S, X): (regeln.HIT, False, True),
+            (S, F): (regeln.HIT, False, False),
+            (S, S): (regeln.BLOCKED, False, False),
+            (S, C): (regeln.BLOCKED, False, False),
+            (C, None): (regeln.HIT_MAX, False, False),
+            (C, X): (regeln.HIT_MAX, False, True),
+            (C, F): (regeln.HIT_MAX, False, False),
+            (C, S): (regeln.HIT_MAX, False, False),
+            (C, C): (regeln.HIT, False, False),
+        }
+        for (attack, defence), expected in table.items():
+            with self.subTest(attack=attack, defence=defence):
+                self.assertEqual(regeln.resolve_attack(attack, defence), expected)
+
+    def test_critical_parry_makes_the_attacker_fumble(self):
+        self.assertEqual(
+            regeln.resolve_attack(regeln.SUCCESS, regeln.CRITICAL, parry=True),
+            (regeln.BLOCKED, True, False),
+        )
+        self.assertEqual(
+            regeln.resolve_attack(regeln.SUCCESS, regeln.SUCCESS, parry=True),
+            (regeln.BLOCKED, False, False),
+        )
+        self.assertEqual(
+            regeln.resolve_attack(regeln.CRITICAL, regeln.CRITICAL, parry=True),
+            (regeln.HIT, False, False),
+        )
+
+    def test_best_defence(self):
+        self.assertEqual(regeln.best_defence(dodge=40, parry=35), ("dodge", 40))
+        self.assertEqual(regeln.best_defence(dodge=30, parry=35), ("parry", 35))
+        self.assertEqual(regeln.best_defence(dodge=35, parry=35), ("parry", 35))
+
+    def test_max_damage(self):
+        self.assertEqual(regeln.max_damage((1, 8, 0), (0, 0)), 8)
+        self.assertEqual(regeln.max_damage((1, 4, 1), (1, 6)), 11)
+        self.assertEqual(regeln.max_damage((2, 8, 0), (2, 6)), 28)
+        self.assertEqual(regeln.max_damage((1, 4, 0), (-1, 6)), 3)
+        self.assertEqual(regeln.max_damage((1, 1, 0), (-1, 6)), 1)
+
+    def test_damage_taken(self):
+        self.assertEqual(regeln.damage_taken(6, 3, 0), 9)
+        self.assertEqual(regeln.damage_taken(6, 3, 2), 7)
+        self.assertEqual(regeln.damage_taken(2, -5, 0), 1)  # ein Treffer richtet mindestens 1 an
+        self.assertEqual(regeln.damage_taken(2, -5, 2), 0)  # die Rüstung kann alles abfangen
+        self.assertEqual(regeln.damage_taken(3, 0, 6), 0)
+
+    def test_recovery_rates(self):
+        hour = regeln.HEAL_PERIOD
+        self.assertEqual(round(regeln.healing_rate(8) * hour, 6), 2)
+        self.assertEqual(round(regeln.healing_rate(9) * hour, 6), 3)  # aufgerundet
+        self.assertEqual(round(regeln.magic_rate(12) * hour, 6), 36)

@@ -144,6 +144,7 @@ KEULE = _weapon("Keule", "f", "Keulen", "1W6")
 KURZSCHWERT = _weapon("Kurzschwert", "n", "Kurzschwerter", "1W6")
 KURZSPEER = _weapon("Kurzspeer", "m", "Kurzspeere", "1W6", enc=2)
 LANGSCHWERT = _weapon("Langschwert", "n", "Langschwerter", "1W8", enc=2)
+KRUMMSCHWERT = _weapon("Krummschwert", "n", "Krummschwerter", "1W8", enc=2)
 STREITAXT = _weapon("Streitaxt", "f", "Streitäxte", "1W8", enc=2)
 
 # Nahkampf, zweihändig
@@ -168,3 +169,10 @@ RINGPANZER = _armour("Ringpanzer", "m", "Ringpanzer", 3, 5)
 SCHUPPENPANZER = _armour("Schuppenpanzer", "m", "Schuppenpanzer", 4, 7)
 KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
 PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12)
+
+# ----------------------------------------------------------------------
+# Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
+# ----------------------------------------------------------------------
+
+RATTE = {"typeclass": "typeclasses.mobs.Ratte", "key": "Ratte"}
+ORK = {"typeclass": "typeclasses.mobs.Ork", "key": "Ork"}

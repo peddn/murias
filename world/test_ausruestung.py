@@ -46,12 +46,12 @@ class TestPrototypes(SimpleTestCase):
         return {
             name: value
             for name, value in vars(prototypes).items()
-            if isinstance(value, dict) and name.isupper()
+            if isinstance(value, dict) and name.isupper() and ".gear." in value["typeclass"]
         }
 
     def test_every_piece_is_well_formed(self):
         gear = self.gear()
-        self.assertEqual(len(gear), 21)
+        self.assertEqual(len(gear), 22)
         for name, prototype in gear.items():
             with self.subTest(prototype=name):
                 self.assertIn(prototype["gender"], ("m", "f", "n"))
