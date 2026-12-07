@@ -10,12 +10,16 @@ import itertools
 import random
 from unittest import mock
 
+from django.conf import settings
 from django.test import SimpleTestCase
+from django.utils import timezone
 
 from evennia import create_object
+from evennia.comms.models import Msg
 from evennia.contrib.base_systems.german import CmdSchau, GermanObjectMixin
+from evennia.contrib.base_systems.german.german import CmdNachricht
 from evennia.contrib.grid import wilderness
-from evennia.utils.test_resources import BaseEvenniaCommandTest
+from evennia.utils.test_resources import BaseEvenniaCommandTest, EvenniaCommandTest
 
 from commands.default_cmdsets import AccountCmdSet, CharacterCmdSet
 from typeclasses.characters import Character
@@ -347,6 +351,24 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         expected = " ".join(world.describe_weather(GRASS, SUMMER_DAY))
         self.call(commands.CmdWeather(), "", expected)
         self.call(commands.CmdWeatherAdmin(), "", "Wetter bei (14, 13) (grass, Höhe 2), Tag 191, 15.0 Uhr")
+
+
+class TestTimeZone(EvenniaCommandTest):
+    """
+    Zeitangaben des Spiels stehen in deutscher Zeit. Läuft anders als die
+    übrigen Tests mit den Einstellungen des Spiels statt mit Evennias Vorgaben.
+
+    """
+
+    def test_times_are_german(self):
+        self.assertEqual(settings.TIME_ZONE, "Europe/Berlin")
+        self.call(CmdNachricht(), "TestAccount2 = Hallo", caller=self.account)
+        page = Msg.objects.get(db_tags__db_key="page")
+        # je nach Jahreszeit eine oder zwei Stunden vor der Weltzeit
+        self.assertIn(page.date_created.utcoffset().total_seconds(), (3600, 7200))
+        shown = timezone.localtime(page.db_date_created).strftime("%H:%M:%S")
+        text = self.call(CmdNachricht(), "", "Deine letzten Nachrichten:", caller=self.account)
+        self.assertIn(f"{shown} an TestAccount2: Hallo", text)
 
 
 class TestNoise(SimpleTestCase):

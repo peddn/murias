@@ -140,12 +140,19 @@ ausprobiert.
 - **`nachricht` ist eine Nachbildung von Evennias `page`,** wie `kürzel`
   von `nick`: Dessen Texte stehen fest im Ablauf. Ändert Evennia `page`,
   muss `nachricht` von Hand nachgezogen werden.
-- **Die Zeiten in der Liste von `nachricht` sind in Weltzeit (UTC),** weil
-  *murias* keine Zeitzone eingestellt hat (`TIME_ZONE`, Vorgabe „UTC“):
-  im Winter eine Stunde, im Sommer zwei Stunden hinter der deutschen Uhr.
-  Mit `TIME_ZONE = "Europe/Berlin"` in den Einstellungen wäre es behoben;
-  das betrifft dann alle Zeitangaben des Spiels. (die Uhrzeit gesehen, die
-  Einstellung nicht ausprobiert)
+- **Die Liste von `nachricht` wählt die Form der Zeitangabe nach
+  Weltzeit.** Die Uhrzeit selbst stimmt (deutsche Zeit, seit `TIME_ZONE`
+  gesetzt ist). Ob aber Sekunden, nur Stunde und Minute oder das Datum
+  gezeigt werden, entscheidet Evennias `datetime_format` im Vergleich mit
+  der Weltzeit; so stehen auch bei einer zwei Stunden alten Nachricht noch
+  Sekunden da, und kurz nach Mitternacht kann die Form eine Stunde lang
+  nicht passen. Abhilfe im Contrib: die Zeitzone an `datetime_format`
+  mitgeben, wie es der Contrib `mail` tut. (aus dem Code)
+- **Die meisten Tests von *murias* laufen mit Evennias Vorgaben,** nicht
+  mit den Einstellungen des Spiels: `BaseEvenniaCommandTest` setzt alle
+  Einstellungen zurück, deshalb steht dort „Could not find“ statt „Kann …
+  nicht finden“. Nur `TestTimeZone` benutzt `EvenniaCommandTest` und damit
+  `server/conf/settings.py`. (geprüft)
 - **Ältere Nachrichten tragen englische Monatsnamen** („Dec 7“). Das Datum
   formt Evennia (`datetime_format`). (aus dem Code)
 - **Ein Empfänger, dessen Name wie der Anfang des Textes lautet,** wird
@@ -459,6 +466,15 @@ README des Contribs nennt sie als Voraussetzung.
   was an einem neuen Passwort nicht genügt; mit den Einstellungen von
   *murias* kommt das deutsch („Dieses Passwort ist zu kurz. …“), jede
   Beanstandung einmal. `verbindungen` zeigt die eigenen Verbindungen.
+- **Deutsche Zeit (07.12.2026):** `TIME_ZONE = "Europe/Berlin"` in
+  `server/conf/settings.py`. Zeitangaben des Spiels erscheinen in
+  deutscher Zeit mit Sommerzeit; gespeichert wird weiter in Weltzeit.
+  Ein Test prüft es an der Liste von `nachricht`. Auf der VM wirkt es
+  nach dem nächsten `evennia reboot`.
+- **Die vier neuesten Befehle sind aus dem Paket importierbar
+  (07.12.2026, peddn/evennia#11):** `CmdHilfe`, `CmdNachricht`,
+  `CmdPasswort` und `CmdVerbindungen` fehlten in `__init__.py` des
+  Contribs. Ein Test prüft jetzt jeden Befehl der beiden Befehlssätze.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 

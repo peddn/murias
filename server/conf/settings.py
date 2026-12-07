@@ -62,6 +62,11 @@ LANGUAGE_CODE = "de"
 SEARCH_MULTIMATCH_REGEX = r"^(?P<number>[0-9]+)\.\s*(?P<name>.*)(?P<args>)$"
 SEARCH_MULTIMATCH_TEMPLATE = " {number}. {name}{aliases}{info}\n"
 
+# Zeitangaben des Spiels in deutscher Zeit statt in Weltzeit (UTC), mit
+# Sommerzeit: wann eine Nachricht kam, wann etwas angelegt wurde. Gespeichert
+# wird weiter in Weltzeit, umgerechnet wird nur beim Anzeigen.
+TIME_ZONE = "Europe/Berlin"
+
 ######################################################################
 # Settings given in secret_settings.py override those in this file.
 ######################################################################
