@@ -23,9 +23,10 @@ several more options for customizing the Guest account system.
 """
 
 from evennia.accounts.accounts import DefaultAccount, DefaultGuest
+from evennia.contrib.base_systems.german import GermanAccountMixin
 
 
-class Account(DefaultAccount):
+class Account(GermanAccountMixin, DefaultAccount):
     """
     An Account is the actual OOC player entity. It doesn't exist in the game,
     but puppets characters.
@@ -136,7 +137,24 @@ class Account(DefaultAccount):
 
     """
 
-    pass
+    # Die Übersicht außerhalb einer Figur, wie im Contrib `german`, nur dass
+    # `erschaffe` hier ohne Angaben ins Menü führt.
+    ooc_appearance_template = """
+--------------------------------------------------------------------
+{header}
+
+{sessions}
+
+  |whilfe|n - weitere Befehle
+  |werschaffe|n - neue Figur erstellen oder die Erstellung fortsetzen
+  |wlösche <Name>|n - eine Figur löschen
+  |wspiele <Name>|n - das Spiel als diese Figur betreten (|wverlasse|n führt zurück)
+  |wspiele|n - das Spiel als zuletzt gespielte Figur betreten
+
+{characters}
+{footer}
+--------------------------------------------------------------------
+""".strip()
 
 
 class Guest(DefaultGuest):

@@ -3,6 +3,8 @@ Tests für die Wildnis-Mechanik, anhand der Testwelt Nereid.
 
     evennia test --settings settings.py world.wildlands
 
+Alle Tests des Spiels zusammen: `evennia test --settings settings.py world`.
+
 """
 
 import dataclasses

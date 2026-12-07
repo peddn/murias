@@ -16,6 +16,10 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   dem Evennia-Contrib `grid/wilderness`. Enthält keinen Weltinhalt.
 - `world/nereid/` – Testwelt: Kartenebenen (`maps/*.map`), Biome, Regionen,
   Überlagerungen und Texte.
+- `world/chargen.py` – das Menü, in dem eine neue Spielfigur entsteht. Ein
+  Konto hat bis zu drei Figuren; die Befehle dazu (`erschaffe`, `spiele`)
+  stehen in `commands/figuren.py`, die übrigen kommen aus dem Contrib
+  `german`.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 
@@ -79,7 +83,7 @@ in die Wildnis abgeglichen (`WILDLANDS_WORLDS` in den Einstellungen).
     evennia xyzgrid add world.nereid.places
     evennia xyzgrid spawn
     evennia reload
-    evennia test --settings settings.py world.wildlands
+    evennia test --settings settings.py world
 
 Bei leerer Datenbank muss `evennia start` vor `evennia xyzgrid spawn` laufen:
 Das Gitter braucht den Raum Limbo (`#2`), den erst der erste Start anlegt.
