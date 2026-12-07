@@ -18,6 +18,9 @@ ausprobiert.
   `numbered_names` und `named` (`german.py` ab Zeile 34 und ab Zeile 356).
   Im selben Stil wie die früheren Durchgänge: Stationen, Zeilennummern,
   Beispiele zum Eintippen, Schwachstellen am Ende.
+  Stand 07.12.2026: Der Durchgang ist einmal geliefert, die Funde stehen
+  in Abschnitt 1. Fragen des Besitzers dazu sind offen geblieben; das
+  Durchgehen ruht, bis er es wieder sagt (siehe `CLAUDE.md`).
 - Danach, in dieser Reihenfolge besprochen: `help` als eigener Baustein;
   die kleinen Konto-Befehle `page`, `password`, `sessions`; die Entscheidung
   über mehrere Spielfiguren je Konto (siehe unten); die sichtbare Karte.

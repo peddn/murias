@@ -24,6 +24,11 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
 
 ## Code gemeinsam durchgehen
 
+> **Ruht seit dem 07.12.2026** (Entscheidung des Besitzers): Bis er es
+> ausdrücklich wieder sagt, keinen Code mit ihm durchgehen und es auch nicht
+> anbieten. Die Regeln darunter bleiben stehen und gelten wieder, sobald er
+> es sagt; dann diesen Vermerk entfernen.
+
 Der Besitzer will den Code nachvollziehen, nicht nur bekommen. An geeigneten
 Stellen den erstellten Code **am Quelltext** detailliert mit ihm durchgehen:
 erklären, besprechen, Fragen beantworten.
