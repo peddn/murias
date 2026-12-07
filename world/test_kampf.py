@@ -106,7 +106,7 @@ class TestCombat(EvenniaCommandTest):
             {name: slot["item"].key for name, slot in orc.db.slots.items()},
             {"haupthand": "Krummschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
         )
-        self.assertEqual(sorted(item.db.ruin_chance for item in orc.contents), [50, 50, 100])
+        self.assertEqual(sorted(item.db.ruin_chance for item in orc.contents), [50, 50, 98])
         self.assertEqual(orc.armour_points, 2)
         self.assertEqual(orc.attack_weapon().key, "Krummschwert")
         self.assertEqual(orc.attack_phrase(), "dem Krummschwert")
@@ -349,7 +349,8 @@ class TestCombat(EvenniaCommandTest):
 
     def test_gear_survives_or_breaks_by_the_roll(self):
         # 60 liegt über den 50 % von Waffe und Schild: Sie bleiben heil. Die
-        # Lederrüstung geht immer kaputt; für den Edelstein (10 %) reicht es nicht.
+        # Lederrüstung geht fast immer kaputt (98 %); für den Edelstein (10 %)
+        # reicht es nicht.
         self.kill_orc(loot_roll=60)
         corpse = self.corpses()[0]
         self.assertEqual(
@@ -363,6 +364,13 @@ class TestCombat(EvenniaCommandTest):
         sword.location = self.char1
         self.char1.unequip(self.char1.attack_weapon())
         self.assertEqual(self.char1.equip(sword), "")
+
+    def test_once_in_a_while_the_leather_armour_survives(self):
+        self.kill_orc(loot_roll=99)
+        self.assertEqual(
+            self.names(self.corpses()[0]),
+            ["ein Krummschwert", "ein mittlerer Schild", "eine Lederrüstung"],
+        )
 
     def test_rat_leaves_an_empty_corpse(self):
         rat = self.mob()

@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 196).
+Tests; mit dem Figurensystem 197).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -822,5 +822,5 @@ README des Contribs nennt sie als Voraussetzung.
   heißt `plündere` (07.12.2026).
 - Beute (07.12.2026): Was ein Gegner trägt, liegt nach seinem Tod in der
   Leiche, heil oder als unbrauchbarer Rest; es bleibt immer etwas zurück.
-  Die Lederrüstung des Orks geht immer kaputt. Zusätzliche Beute (ein
+  Die Lederrüstung des Orks geht zu 98 % kaputt. Zusätzliche Beute (ein
   Edelstein) entsteht mit einer Wahrscheinlichkeit. Kein Geld vorerst.

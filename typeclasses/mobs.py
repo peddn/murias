@@ -115,7 +115,7 @@ class Ork(Mob):
     desc = "Ein hässlicher, schmutziger Ork, der dich aus kleinen Augen feindselig mustert."
     stats = {"str": 14, "con": 11, "dex": 14, "siz": 10, "int": 11, "pow": 10, "cha": 7}
     skill_values = {"close": 40, "dodge": 35, "persistence": 35, "resilience": 35}
-    gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 100))
+    gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 98))
     loot = (("EDELSTEIN", 10),)
     mob_level = 3
     xp_value = 25
