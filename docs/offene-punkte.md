@@ -21,9 +21,10 @@ ausprobiert.
   Stand 07.12.2026: Der Durchgang ist einmal geliefert, die Funde stehen
   in Abschnitt 1. Fragen des Besitzers dazu sind offen geblieben; das
   Durchgehen ruht, bis er es wieder sagt (siehe `CLAUDE.md`).
-- Danach, in dieser Reihenfolge besprochen: `help` als eigener Baustein;
-  die kleinen Konto-Befehle `page`, `password`, `sessions`; die Entscheidung
-  über mehrere Spielfiguren je Konto (siehe unten); die sichtbare Karte.
+- `help` als eigener Baustein ist gebaut (`hilfe`, siehe „Erledigt“).
+- Danach, in dieser Reihenfolge besprochen: die kleinen Konto-Befehle
+  `page`, `password`, `sessions`; die Entscheidung über mehrere
+  Spielfiguren je Konto (siehe unten); die sichtbare Karte.
 
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
 
@@ -101,9 +102,10 @@ ausprobiert.
 - **`rechte` zeigt eine leere Zeile,** wenn die Figur keine eigenen
   Berechtigungen hat („Figur Tom: “). Das ist der Normalfall, die Rechte
   hängen am Konto. So macht es auch Evennias `access`. (geprüft)
-- **Noch englisch:** die Befehle des Kontos außer `wer` und `ende` (`page`,
-  `@channel`, `option`, `password`, `ic`, `ooc`, `charcreate`, …), die
-  Befehle vor dem Anmelden (`connect`, `create`, …, 8) und `help`. Die rund 50 Befehle für Builder und
+- **Noch englisch:** die Befehle des Kontos außer `wer`, `ende` und
+  `hilfe` (`page`, `@channel`, `option`, `password`, `ic`, `ooc`,
+  `charcreate`, …) und die Befehle vor dem Anmelden (`connect`, `create`,
+  …, 8), darunter das dortige `help`. Die rund 50 Befehle für Builder und
   Verwaltung bleiben bewusst englisch.
 - **`kürzel` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
   Dessen Texte stehen fest im Ablauf. Ändert Evennia `nick`, muss
@@ -116,8 +118,27 @@ ausprobiert.
   erscheinen als „zwei Apfel“. (geprüft)
 - **`gib` meldet nur den Beteiligten,** nicht den Umstehenden. So macht es
   auch Evennias `give`.
-- **Kein deutscher Hilfe-Befehl.** `hilfe schau` geht nicht, nur
-  `help schau`. (geprüft)
+- **`hilfe` übersetzt drei Sätze am Wortlaut.** „There is no help topic
+  matching …“, der Hinweis auf Treffer in den Texten und „No help entry
+  found for …“ entstehen mitten im Ablauf von Evennias `help` und werden
+  in `hilfe` am englischen Text erkannt und ersetzt (`_HELP_TEXTS`).
+  Formuliert Evennia sie um, erscheinen sie wieder englisch; die Tests
+  bemerken das. Die Alternative wäre eine Kopie von rund 200 Zeilen
+  Ablauf. (geprüft, dass es jetzt greift)
+- **Die Links im Index von `hilfe`** entstehen ebenso: Evennia baut sie
+  mit `help`, `hilfe` tauscht das Wort im fertigen Text aus. (geprüft)
+- **`hilfe` zeigt deutsche und englische Befehle nebeneinander,** die
+  deutschen unter „Allgemein“, die englischen unter „General“ und
+  „System“; `nimm` und `get` stehen also beide da. (geprüft)
+- **`?` zeigt die englische Hilfe,** weil das Alias bei `help` geblieben
+  ist. So entschieden, siehe „Entschieden“. (aus dem Code)
+- **Der Seitenumbruch langer Hilfetexte ist englisch:** Die Fußzeile
+  („more … [n]ext …“) und die Tasten `n`, `p`, `t`, `e`, `q` stehen fest
+  in Evennias `evmore.py`. Abschaltbar mit `HELP_MORE_ENABLED = False`.
+  (aus dem Code)
+- **Eine einzelne Rubrik bekommt im Index keine Überschrift.** Gibt es
+  unter „Spiel & Welt“ nur eine Rubrik, stehen die Themen ohne deren
+  Namen da. So macht es auch Evennias `help`. (geprüft)
 
 ### Tests und Übersetzung
 
@@ -382,6 +403,13 @@ README des Contribs nennt sie als Voraussetzung.
   kein Befehl mehr. `"Hallo` und `:lacht` gehen weiter über die englischen
   Befehle. Nebenwirkung: `mime's Hut fällt.` braucht jetzt ein Leerzeichen
   nach `mime`.
+- **`hilfe` (07.12.2026):** Deutscher Hilfe-Befehl für Figur und Konto,
+  im Contrib. Suche, Rubriken und Unterthemen kommen unverändert von
+  Evennias `help`; überschrieben sind die beiden dafür vorgesehenen Hooks
+  für das Aussehen (`format_help_entry`, `format_help_index`): deutsche
+  Beschriftungen („Hilfe zu …“, „auch:“, „Unterthemen:“, „Weitere
+  Vorschläge:“, „Befehle“, „Spiel & Welt“), und Links rufen `hilfe` auf.
+  `help` und `?` bleiben daneben erhalten.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
@@ -401,6 +429,8 @@ README des Contribs nennt sie als Voraussetzung.
   Spielfiguren je Konto entschieden ist.
 - `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
   Kurzformen `"`, `'` und `:` nicht weg.
+- `?` bleibt bei `help`; `hilfe` steht daneben und ersetzt `help` nicht
+  (07.12.2026).
 - Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
   (mit `ausr`) für das Inventar. Übersetzt wird nur Gruppe 1 (Handeln in der
   Welt); Konto, Anmeldung und Verwaltung bleiben vorerst englisch, die
