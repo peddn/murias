@@ -71,14 +71,44 @@ ausprobiert.
 - **Wer etwas tut, wird uneinheitlich genannt.** `nimm` und `leg` nennen den
   Handelnden mit seinem bloßen Namen („Händler nimmt …“), `gib` mit Artikel
   („der alte Händler gibt dir …“), und dann beginnt der Satz mit einem
-  Kleinbuchstaben. Für Spielerfiguren ohne Grammatik fällt beides nicht
-  auf. (aus dem Code)
+  Kleinbuchstaben („der dicke Wirt gibt dir einen rostigen Dolch.“). Für
+  Spielerfiguren ohne Grammatik fällt beides nicht auf. (geprüft)
 - **Ein Ding ohne das Mixin wird in deutschen Sätzen englisch benannt**
   („Du nimmst a sword.“), weil dann Evennias eigene Benennung greift.
   (aus dem Code)
-- **Geschweifte Klammern in einem Namen** würden die Meldung an die
-  Umstehenden bei `nimm` und `leg` stören, weil der Name in eine Vorlage
-  eingesetzt wird. (aus dem Code)
+- **Geschweifte Klammern in einem Namen** lassen `nimm` und `leg` mit
+  einem Fehler abbrechen (`KeyError`), weil der Name in die Vorlage für die
+  Umstehenden eingesetzt wird. Das Ding ist dann schon bewegt, die
+  Umstehenden erfahren nichts. (geprüft mit „Topf {klein}“)
+- **`sag` und `mime` verschlucken Wortanfänge.** Beide erben von `say` und
+  `pose`, dass nach dem Befehlswort kein Leerzeichen nötig ist
+  (`arg_regex = None`). „sagt Hallo“ sagt deshalb „t Hallo“, „sagenhaft“
+  sagt „nhaft“, „mimen wir“ zeigt „n wir“. Bei den englischen Befehlen ist
+  das für `"Hallo` und `:lacht` gedacht; die deutschen haben diese
+  Kurzformen gar nicht. (geprüft am Befehlsparser)
+  Behoben auf dem Branch `claude/wizardly-curie-35s2ev` im Fork (beide
+  verlangen jetzt ein Leerzeichen, ein Test dazu); noch nicht in
+  `feature/german`. Nach dem Mergen diesen Punkt nach „Erledigt“
+  verschieben und in `docs/entwicklungsumgebung.md` die Zahl der Tests
+  von 56 auf 57 setzen.
+- **Gemischte Stapel werden falsch benannt.** Evennia hält Dinge für
+  gleich, wenn der Name gleich ist; die Grammatik sieht es nicht. Liegen
+  ein roter und ein grüner Apfel da, meldet `nimm 2 Äpfel` „Du nimmst zwei
+  rote Äpfel.“ Benannt wird nach dem ersten. `ausrüstung` zählt richtig
+  getrennt. (geprüft)
+- **`flüster` beugt den Empfänger nicht:** „Du flüsterst Wirt zu“, nicht
+  „dem dicken Wirt“. Den Satz baut Evennia (`at_say`) mit dem bloßen
+  Namen. Mehrere Empfänger stehen mit Komma und in zufälliger Reihenfolge
+  da („Char, Wirt“). (geprüft)
+- **Wer mehr verlangt, als da ist, bekommt, was da ist:** `nimm 5 Äpfel`
+  bei dreien nimmt drei, ohne Hinweis. So macht es auch Evennias `get`.
+  (geprüft)
+- **`ende/alle` verabschiedet nur die Verbindung, die den Befehl gab.** Die
+  anderen werden ohne Text getrennt. So macht es auch Evennias `quit/all`.
+  (aus dem Code)
+- **`rechte` zeigt eine leere Zeile,** wenn die Figur keine eigenen
+  Berechtigungen hat („Figur Tom: “). Das ist der Normalfall, die Rechte
+  hängen am Konto. So macht es auch Evennias `access`. (geprüft)
 - **Noch englisch:** die Befehle des Kontos außer `wer` und `ende` (`page`,
   `@channel`, `option`, `password`, `ic`, `ooc`, `charcreate`, …), die
   Befehle vor dem Anmelden (`connect`, `create`, …, 8) und `help`. Die rund 50 Befehle für Builder und
