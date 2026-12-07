@@ -86,6 +86,11 @@ ausprobiert.
   sagt „nhaft“, „mimen wir“ zeigt „n wir“. Bei den englischen Befehlen ist
   das für `"Hallo` und `:lacht` gedacht; die deutschen haben diese
   Kurzformen gar nicht. (geprüft am Befehlsparser)
+  Behoben auf dem Branch `claude/wizardly-curie-35s2ev` im Fork (beide
+  verlangen jetzt ein Leerzeichen, ein Test dazu); noch nicht in
+  `feature/german`. Nach dem Mergen diesen Punkt nach „Erledigt“
+  verschieben und in `docs/entwicklungsumgebung.md` die Zahl der Tests
+  von 56 auf 57 setzen.
 - **Gemischte Stapel werden falsch benannt.** Evennia hält Dinge für
   gleich, wenn der Name gleich ist; die Grammatik sieht es nicht. Liegen
   ein roter und ein grüner Apfel da, meldet `nimm 2 Äpfel` „Du nimmst zwei
