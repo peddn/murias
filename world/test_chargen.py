@@ -11,7 +11,7 @@ from django.test import SimpleTestCase
 
 from evennia.utils.test_resources import EvenniaCommandTest
 
-from commands.default_cmdsets import AccountCmdSet
+from commands.default_cmdsets import AccountCmdSet, UnloggedinCmdSet
 from commands.figuren import CmdErschaffe, CmdSpiele
 from typeclasses.characters import Character
 
@@ -68,6 +68,12 @@ class TestCharacters(EvenniaCommandTest):
         # die Fassungen von murias, die ins Menü führen
         self.assertIsInstance(cmdset.get("erschaffe"), CmdErschaffe)
         self.assertIsInstance(cmdset.get("spiele"), CmdSpiele)
+
+    def test_commands_before_logging_in(self):
+        cmdset = UnloggedinCmdSet()
+        cmdset.at_cmdset_creation()
+        for key in ("registriere", "create", "connect"):
+            self.assertTrue(cmdset.get(key), key)
 
     def test_overview(self):
         self.account.characters.add(self.char1)
