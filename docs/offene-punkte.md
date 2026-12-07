@@ -25,9 +25,13 @@ ausprobiert.
   Konto-Befehle (`nachricht`, `passwort`, `verbindungen`); siehe
   „Erledigt“.
 - Mehrere Spielfiguren je Konto sind gebaut (siehe „Erledigt“ und den
-  Abschnitt in 2). **Auf der VM noch auszuprobieren:** anmelden, Übersicht,
-  `erschaffe`, `spiele`, `verlasse`, `lösche`; gelaufen ist das bisher nur
-  in den Tests.
+  Abschnitt in 2). Durchgespielt am 07.12.2026 auf einem Wegwerf-Server
+  mit leerer Datenbank, über Telnet: als Verwalter und als neu angelegtes
+  Konto anmelden, Übersicht, `erschaffe` mit ungültigem, vergebenem und
+  gutem Namen, unterbrechen und fortsetzen, `spiele`, `verlasse`, die
+  Grenze von drei Figuren, `lösche`. Alles lief wie beschrieben.
+  **Auf der VM noch auszuprobieren:** dasselbe mit den dort vorhandenen
+  Konten und Figuren, nach `evennia reboot`.
 - Danach: die sichtbare Karte.
 
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
@@ -325,7 +329,19 @@ Gebaut am 07.12.2026 (siehe „Erledigt“). Was dabei offen geblieben ist:
   in der Übersicht; `spiele` ohne Namen nimmt die zuletzt gespielte.
   (aus dem Code, auf der VM nicht ausprobiert)
 - **Neue Figuren beginnen im Limbo** (`START_LOCATION`, Vorgabe „#2“),
-  wie bisher neue Konten. (aus dem Code)
+  wie bisher neue Konten. (geprüft)
+- **`erschaffe` gibt es nur außerhalb einer Figur.** Wer gerade spielt,
+  liest „Der Befehl 'erschaffe' ist nicht verfügbar. Meintest du
+  vielleicht "flüstere"?“ und muss erst `verlasse` eingeben. So sperrt es
+  Evennias Contrib (`is_ooc()`); der Verwalter ist davon ausgenommen.
+  (geprüft)
+- **Das Anlegen eines Kontos vor dem Anmelden ist englisch** („You want
+  to create an account …“), wie schon vermerkt; mit den Spielfiguren ist
+  das jetzt das Einzige, was ein neuer Spieler auf dem Weg ins Spiel
+  englisch liest. (geprüft)
+- **Die dritte Figur kann eine unfertige sein:** Dann steht „3/3“ da, und
+  eine weitere geht erst, wenn die unfertige fertig erstellt oder eine
+  andere gelöscht ist. (geprüft)
 - **Außerhalb der Figur fehlen die deutschen Befehle der Figur,** etwa
   `kürzel`; `schau` gibt es dort jetzt. Englisch sind dort weiter die
   Kanal-Befehle und `option`.
