@@ -17,7 +17,7 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - `world/nereid/` – Testwelt: Kartenebenen (`maps/*.map`), Biome, Regionen,
   Überlagerungen und Texte.
 - `world/chargen.py` – das Menü, in dem eine neue Spielfigur entsteht: Volk,
-  Charakteristiken, Fertigkeiten, zuletzt der Name. Ein Konto hat bis zu
+  Charakteristiken, Fertigkeiten, Startausrüstung, zuletzt der Name. Ein Konto hat bis zu
   drei Figuren; die Befehle dazu (`erschaffe`, `spiele`) stehen in
   `commands/figuren.py`, die übrigen kommen aus dem Contrib `german`.
 - `world/regeln.py` – die Spielregeln für Figuren als reine Funktionen:
@@ -28,6 +28,10 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   aufbauend auf Evennias Contribs `rpg/traits` und `rpg/dice`.
 - `commands/werte.py` – `charakteristiken`, `attribute`, `fertigkeiten`
   zeigen einer Figur ihre Werte.
+- `typeclasses/gear.py`, `world/prototypes.py` – Ausrüstung: Waffen, Schilde
+  und Rüstungen als Prototypen (`spawn KURZSCHWERT`).
+- `commands/ausruestung.py` – `rüste <ding> aus`, `entferne <ding>`,
+  `ausrüstung`; was man bei sich trägt, zeigt `besitz` aus dem Contrib.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 

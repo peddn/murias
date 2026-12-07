@@ -1,0 +1,235 @@
+"""
+Tests für Ausrüstung: die Gegenstände (`typeclasses/gear.py`,
+`world/prototypes.py`), die Plätze an der Figur
+(`typeclasses/characters.py`) und die Befehle (`commands/ausruestung.py`).
+
+    evennia test --settings settings.py world
+
+"""
+
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+
+from evennia.prototypes.spawner import spawn
+from evennia.utils.test_resources import EvenniaCommandTest
+
+from commands.ausruestung import CmdAusruestung, CmdEntferne, CmdRueste, parse_rueste
+from commands.default_cmdsets import CharacterCmdSet
+from typeclasses.gear import Armour, Gear, Shield, Weapon
+
+from . import prototypes, regeln
+
+
+class TestParse(SimpleTestCase):
+    """Die Eingabe von `rüste`, ohne Datenbank."""
+
+    def test_parse_rueste(self):
+        self.assertEqual(parse_rueste(" das Schwert aus"), ("das Schwert", []))
+        self.assertEqual(parse_rueste(" Schwert  AUS "), ("Schwert", []))
+        self.assertEqual(
+            parse_rueste(" den Schild in Nebenhand aus"), ("den Schild", ["nebenhand"])
+        )
+        self.assertEqual(
+            parse_rueste(" den Zweihänder in haupthand und nebenhand aus"),
+            ("den Zweihänder", ["haupthand", "nebenhand"]),
+        )
+        for bad in ("", " aus", " das Schwert", " das Schwert in aus", " Schwertaus"):
+            self.assertIsNone(parse_rueste(bad), bad)
+
+
+class TestPrototypes(SimpleTestCase):
+    """Die Liste der Ausrüstung, ohne Datenbank."""
+
+    def gear(self):
+        """Alle Prototypen des Moduls, Name zu Wörterbuch."""
+        return {
+            name: value
+            for name, value in vars(prototypes).items()
+            if isinstance(value, dict) and name.isupper()
+        }
+
+    def test_every_piece_is_well_formed(self):
+        gear = self.gear()
+        self.assertEqual(len(gear), 21)
+        for name, prototype in gear.items():
+            with self.subTest(prototype=name):
+                self.assertIn(prototype["gender"], ("m", "f", "n"))
+                self.assertTrue(prototype["plural"])
+                if prototype["typeclass"].endswith("Armour"):
+                    self.assertGreater(prototype["armour_points"], 0)
+                else:
+                    regeln.parse_dice(prototype["damage"])
+                    self.assertIn(prototype["slots_needed"], (1, 2))
+                    self.assertIn(prototype["skill"], regeln.SKILLS)
+
+
+class TestGear(EvenniaCommandTest):
+    """Läuft mit den Einstellungen des Spiels: `char1` ist eine Figur von murias."""
+
+    def give(self, *prototype_keys):
+        """Erzeugt Stücke im Besitz von `char1` und liefert sie."""
+        items = []
+        for key in prototype_keys:
+            item = spawn(key)[0]
+            item.location = self.char1
+            items.append(item)
+        return items if len(items) > 1 else items[0]
+
+    def slots(self):
+        """Die Plätze von `char1`, Name zu Namen des Stücks oder None."""
+        return {
+            name: slot["item"] and slot["item"].key for name, slot in self.char1.db.slots.items()
+        }
+
+    def test_spawned_gear(self):
+        sword, shield, armour, bow = self.give(
+            "LANGSCHWERT", "GROSSER_SCHILD", "KETTENHEMD", "LANGBOGEN"
+        )
+        self.assertIsInstance(sword, Weapon)
+        self.assertEqual((sword.damage, sword.slots_needed, sword.skill), ("1W8", 1, "close"))
+        self.assertEqual((sword.gender, sword.plural), ("n", "Langschwerter"))
+        self.assertIsInstance(shield, Shield)
+        self.assertEqual((shield.key, shield.adjective, shield.damage), ("Schild", "groß", "1W8"))
+        self.assertIsInstance(armour, Armour)
+        self.assertEqual((armour.slot_type, armour.armour_points), ("body", 5))
+        self.assertEqual((bow.skill, bow.slots_needed), ("ranged", 2))
+
+    def test_roll_damage(self):
+        dagger = self.give("DOLCH")
+        with patch("typeclasses.gear.roll", return_value=3) as roll:
+            self.assertEqual(dagger.roll_damage(), 4)
+            roll.assert_called_once_with(1, 4)
+
+    def test_new_character_has_empty_slots(self):
+        self.assertEqual(self.slots(), {"haupthand": None, "nebenhand": None, "körper": None})
+        self.assertEqual(self.char1.equipped(), [])
+
+    def test_equip_and_unequip(self):
+        sword, shield, armour, dagger = self.give(
+            "KURZSCHWERT", "KLEINER_SCHILD", "LEDERRUESTUNG", "DOLCH"
+        )
+        self.assertEqual(self.char1.equip(sword), "")
+        self.assertEqual(self.char1.equip(shield), "")
+        self.assertEqual(self.char1.equip(armour), "")
+        self.assertEqual(
+            self.slots(),
+            {"haupthand": "Kurzschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
+        )
+        self.assertEqual(self.char1.equipped(), [sword, shield, armour])
+        self.assertEqual(self.char1.equipped("hand"), [sword, shield])
+        self.assertEqual(self.char1.equip(sword), "Das hast du schon angelegt.")
+        self.assertEqual(self.char1.equip(dagger), "Du hast keine Hand frei.")
+        self.assertEqual(self.char1.unequip(sword), ["haupthand"])
+        self.assertEqual(self.char1.unequip(sword), [])
+        self.assertEqual(self.char1.equip(dagger), "")
+        self.assertEqual(self.slots()["haupthand"], "Dolch")
+        self.assertIn(sword, self.char1.contents)
+
+    def test_two_handed(self):
+        great, dagger = self.give("ZWEIHAENDER", "DOLCH")
+        self.char1.equip(dagger, ["nebenhand"])
+        self.assertEqual(self.char1.equip(great), "Dafür brauchst du beide Hände frei.")
+        self.char1.unequip(dagger)
+        self.assertEqual(self.char1.equip(great), "")
+        self.assertEqual(self.char1.slots_of(great), ["haupthand", "nebenhand"])
+        self.assertEqual(self.char1.equipped(), [great])
+        self.assertEqual(self.char1.unequip(great), ["haupthand", "nebenhand"])
+
+    def test_slots_survive_a_reload(self):
+        sword = self.give("KURZSCHWERT")
+        self.char1.equip(sword)
+        self.char1.attributes.reset_cache()
+        self.assertEqual(self.char1.db.slots["haupthand"]["item"], sword)
+
+    def test_what_leaves_is_no_longer_equipped(self):
+        sword, armour = self.give("KURZSCHWERT", "LEDERRUESTUNG")
+        self.char1.equip(sword)
+        self.char1.equip(armour)
+        sword.move_to(self.room1, quiet=True, move_type="drop")
+        self.assertEqual(self.slots()["haupthand"], None)
+        armour.move_to(self.char2, quiet=True, move_type="give")
+        self.assertEqual(self.char1.equipped(), [])
+
+    def test_deleted_gear_leaves_no_trace(self):
+        sword = self.give("KURZSCHWERT")
+        self.char1.equip(sword)
+        sword.delete()
+        self.assertEqual(self.char1.equipped(), [])
+        self.assertEqual(self.char1.equip(self.give("DOLCH")), "")
+        self.assertEqual(self.slots()["haupthand"], "Dolch")
+
+    def test_commands_are_available(self):
+        cmdset = CharacterCmdSet()
+        cmdset.at_cmdset_creation()
+        for key, cls in (
+            ("rüste", CmdRueste),
+            ("entferne", CmdEntferne),
+            ("ausrüstung", CmdAusruestung),
+            ("besitz", None),
+        ):
+            self.assertTrue(cmdset.get(key), key)
+            if cls:
+                self.assertIsInstance(cmdset.get(key), cls)
+
+    def test_rueste(self):
+        sword, shield, armour, great = self.give(
+            "KURZSCHWERT", "MITTLERER_SCHILD", "LEDERRUESTUNG", "ZWEIHAENDER"
+        )
+        self.call(CmdRueste(), "", "Verwendung: rüste <Gegenstand> aus")
+        self.call(CmdRueste(), "das Kurzschwert", "Verwendung: rüste <Gegenstand> aus")
+        self.call(CmdRueste(), "Besen aus", "Du trägst nichts bei dir, das 'Besen' heißt.")
+        self.call(CmdRueste(), "das Kurzschwert aus", "Du nimmst das Kurzschwert in die Hand.")
+        self.call(CmdRueste(), "Kurzschwert aus", "Das hast du schon angelegt.")
+        self.call(CmdRueste(), "den Zweihänder aus", "Dafür brauchst du beide Hände frei.")
+        self.call(
+            CmdRueste(),
+            "den mittleren Schild in körper aus",
+            "Das gehört nicht an den Platz Körper.",
+        )
+        self.call(
+            CmdRueste(),
+            "den mittleren Schild in Nebenhand aus",
+            "Du nimmst den mittleren Schild in die Hand.",
+        )
+        self.call(CmdRueste(), "die Lederrüstung aus", "Du legst die Lederrüstung an.")
+        self.assertEqual(
+            self.slots(),
+            {"haupthand": "Kurzschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
+        )
+        self.assertEqual(self.char1.equipped(), [sword, shield, armour])
+
+    def test_rueste_two_handed_and_what_others_see(self):
+        self.give("ZWEIHAENDER")
+        seen = []
+        self.char2.msg = lambda text=None, **kwargs: seen.append(str(text))
+        self.call(CmdRueste(), "Zweihänder aus", "Du nimmst den Zweihänder in beide Hände.")
+        self.assertIn("Char nimmt einen Zweihänder in beide Hände.", "".join(seen))
+
+    def test_only_gear_can_be_equipped(self):
+        self.obj1.location = self.char1
+        self.call(CmdRueste(), "Obj aus", "Obj lässt sich nicht anlegen.")
+        self.assertNotIsInstance(self.obj1, Gear)
+
+    def test_entferne(self):
+        sword, armour = self.give("KURZSCHWERT", "LEDERRUESTUNG")
+        self.char1.equip(sword)
+        self.char1.equip(armour)
+        self.call(CmdEntferne(), "", "Was willst du ablegen?")
+        self.call(CmdEntferne(), "Dolch", "Du hast nichts angelegt, das 'Dolch' heißt.")
+        self.call(CmdEntferne(), "das Kurzschwert", "Du steckst das Kurzschwert weg.")
+        self.call(CmdEntferne(), "die Lederrüstung", "Du legst die Lederrüstung ab.")
+        self.call(CmdEntferne(), "Kurzschwert", "Du hast nichts angelegt, das 'Kurzschwert' heißt.")
+        self.assertEqual(self.char1.equipped(), [])
+        self.assertEqual(len(self.char1.contents), 2)
+
+    def test_ausruestung(self):
+        great, armour = self.give("ZWEIHAENDER", "LEDERRUESTUNG")
+        text = self.call(CmdAusruestung(), "")
+        self.assertIn("Haupthand: nichts", text)
+        self.char1.equip(great)
+        self.char1.equip(armour)
+        text = self.call(CmdAusruestung(), "")
+        self.assertIn("Haupthand: ein Zweihänder", text)
+        self.assertIn("Nebenhand: ein Zweihänder", text)
+        self.assertIn("Körper:    eine Lederrüstung", text)

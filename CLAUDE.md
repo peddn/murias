@@ -16,7 +16,8 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
 - **Befehle folgen Evennias Schema:** Befehlswort, dann Argumente. Keine
   Sonderbehandlung für nachgestellte Wörter wie in „schau den Dolch an“; der
   Spieler bekommt die übliche Fehlermeldung und lässt das „an“ weg
-  (Entscheidung des Besitzers, 06.12.2026).
+  (Entscheidung des Besitzers, 06.12.2026). Einzige Ausnahme:
+  `rüste <ding> aus` (Entscheidung des Besitzers, 07.12.2026).
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
   Vor jedem Commit: `evennia test --settings settings.py world`.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
