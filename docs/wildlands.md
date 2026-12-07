@@ -111,6 +111,9 @@ python -m world.wildlands.check world.nereid
 
 Zeigt die Karte mit Zeilennummern und einer Statistik und meldet:
 
+- Zeichen, die in einer Tabelle doppelt vergeben sind (zwei Biome mit `.`),
+- Tippfehler in den Sätzen der Welt: unbekannte Platzhalter, Bedingungen
+  und Werte (Teil 3),
 - unbekannte Zeichen in einer Ebene; Höhen, die keine Ziffer sind,
 - Einträge in Höhe, Region oder Überlagerung auf Feldern ohne Biom,
 - Tor-Felder ohne Zugang und Zugänge, die nicht auf einem Tor liegen, nirgends
@@ -313,6 +316,12 @@ S("niederschlag", "Es tropft unablässig aus dem Blätterdach.",
   gar kein Satz, bleibt das Thema stumm.
 - Platzhalter wie `{woher}` werden aus dem Zustand gefüllt. Ein unbekannter
   Platzhalter bleibt stehen, statt einen Fehler auszulösen.
+- **Schutz vor Tippfehlern:** Welche Schlüssel und Werte es im Zustand gibt,
+  steht als `STATE_VALUES` in `world.py`. Das Prüfskript meldet jeden Satz,
+  der einen anderen Platzhalter, eine andere Bedingung (`wnd="sturm"`) oder
+  einen anderen Wert (`wind="boeigg"`) benutzt. Ein solcher Satz würde sonst
+  nie gewählt, ohne dass es jemand merkt. Wer einen neuen Schlüssel in den
+  Zustand aufnimmt, trägt ihn dort ein.
 
 ### Eine Welt erweitern
 
@@ -522,6 +531,15 @@ Einzelne Räume weichen über Attribute im Prototyp ab: `outdoor`,
 
 Alle Orte einer Welt stehen in der Liste `XYMAP_DATA_LIST`.
 
+`weather_at` muss kein betretbares Feld sein, nur auf der Karte liegen.
+Furtheim nimmt eine Stelle innerhalb seiner Mauern.
+
+**Prüfung:** Beim Serverstart werden die Einstellungen aller Orte geprüft
+(`check_areas` in `places.py`): unbekannte Schlüssel wie `wether_at`, eine
+Welt, die sich nicht laden lässt, ein unbekanntes Biom, eine Höhe außerhalb
+0 bis 9, eine Stelle außerhalb der Karte. Meldungen stehen im
+Serverprotokoll mit dem Vorsatz `wildlands:`.
+
 **Anlegen und aktualisieren:**
 
 ```bash
@@ -611,16 +629,16 @@ Warnung im Protokoll. Deshalb das `evennia reload` nach `xyzgrid spawn`.
 evennia test --settings settings.py world.wildlands
 ```
 
-60 Tests in sechs Klassen (Stand 06.12.2026, Laufzeit gut 45 Sekunden):
+65 Tests in sechs Klassen (Stand 07.12.2026, Laufzeit gut 50 Sekunden):
 
 | Klasse | Tests | prüft | Laufzeit |
 |---|---|---|---|
-| `TestWorld` | 10 | Karte, Biome, Bewegung, Höhe, Namen, Beschreibung, Details (Teil 1 und 3) | 4 s |
-| `TestWildlandsInGame` | 15 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
+| `TestWorld` | 11 | Karte, Biome, Bewegung, Höhe, Namen, Beschreibung, Details (Teil 1 und 3) | 4 s |
+| `TestWildlandsInGame` | 16 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
 | `TestNoise` | 2 | Referenzwerte und Wertebereich des Rauschens | 1 s |
 | `TestWeather` | 9 | Kalender, Wetter als reine Funktion, Zustand, nasser Boden (Teil 4) | 5 s |
-| `TestSentences` | 7 | Satzauswahl und Vollständigkeit der Wettersätze | 3 s |
-| `TestPlaces` | 17 | Orte, Wetter und Zustände in Orten, Tore hinein und hinaus (Teil 5) | 20 s |
+| `TestSentences` | 9 | Satzauswahl und Vollständigkeit der Wettersätze | 3 s |
+| `TestPlaces` | 18 | Orte, Wetter und Zustände in Orten, Tore hinein und hinaus (Teil 5) | 20 s |
 
 Eine einzelne Klasse oder einen einzelnen Test lässt man laufen, indem man
 den Pfad verlängert:

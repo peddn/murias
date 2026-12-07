@@ -11,7 +11,7 @@ import sys
 from collections import Counter, deque
 
 from .maps import EMPTY
-from .world import BLOCKED, CLIMB, STEPS, SWIM, WALK, get_world
+from .world import BLOCKED, CLIMB, STATE_VALUES, STEPS, SWIM, WALK, get_world
 
 
 def check_world(world):
@@ -24,6 +24,14 @@ def check_world(world):
     """
     maps = world.maps
     problems = []
+
+    # Tabellen: jedes Zeichen darf nur einmal vergeben sein
+    for layer, symbol, first, second in world.duplicate_symbols:
+        problems.append(f"Zeichen '{symbol}' steht in '{layer}' für '{first}' und für '{second}'.")
+
+    # Sätze: Platzhalter und Bedingungen müssen im Zustand vorkommen
+    if world.sentences:
+        problems.extend(world.sentences.problems(STATE_VALUES))
 
     tables = {"biome": world.biomes, "region": world.regions, "overlay": world.overlays}
     for coordinates in maps.iter_coordinates():
