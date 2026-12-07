@@ -210,6 +210,10 @@ Führt ein Ausgang auf ein Feld, das es nicht gibt oder das gesperrt ist
 benutzen. Superuser sehen ihn trotzdem, weil für sie keine Sperren gelten;
 zum Prüfen als Builder `quell` benutzen.
 
+Wer es trotzdem versucht, bekommt „In diese Richtung geht es nicht weiter.“
+Das gilt für die bloße Richtung, für `klettere` und `schwimme` und auch für
+Superuser (`WildlandsExit.at_failed_traverse`).
+
 ### Die Wildnis anlegen und betreten
 
 - **Beim Serverstart** (`server/conf/at_server_startstop.py`) wird für jede
@@ -570,6 +574,10 @@ Portal((18, 7), "Nordtor", {"south": (2, 4, "furtheim")},
   landet in Raum `(2, 4)` von Furtheim. Aus jeder anderen Richtung ist der
   Zugang verschlossen, und der Spieler bekommt den Text `refuse`.
 - `afar`: wie der Zugang vom Nachbarfeld aus aussieht (Teil 3).
+- **`gender`**: Geschlecht des Namens, `"m"`, `"f"` oder `"n"` (Vorgabe).
+  Daraus bilden die Meldungen den Artikel: „geht durch das Nordtor“, „durch
+  die Pforte“, „durch den Durchgang“ (`portal_phrase` in `rooms.py`, mit der
+  Grammatik des Contribs `german`).
 
 **Hinein** (`rooms.py`, `WildlandsExit.enter_portal`): Ein Tor-Feld wird nie
 betreten. Führt ein Schritt darauf, landet der Charakter stattdessen im
@@ -603,16 +611,16 @@ Warnung im Protokoll. Deshalb das `evennia reload` nach `xyzgrid spawn`.
 evennia test --settings settings.py world.wildlands
 ```
 
-56 Tests in sechs Klassen (Stand 06.12.2026, Laufzeit gut 40 Sekunden):
+60 Tests in sechs Klassen (Stand 06.12.2026, Laufzeit gut 45 Sekunden):
 
 | Klasse | Tests | prüft | Laufzeit |
 |---|---|---|---|
 | `TestWorld` | 10 | Karte, Biome, Bewegung, Höhe, Namen, Beschreibung, Details (Teil 1 und 3) | 4 s |
-| `TestWildlandsInGame` | 13 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
+| `TestWildlandsInGame` | 15 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
 | `TestNoise` | 2 | Referenzwerte und Wertebereich des Rauschens | 1 s |
 | `TestWeather` | 9 | Kalender, Wetter als reine Funktion, Zustand, nasser Boden (Teil 4) | 5 s |
 | `TestSentences` | 7 | Satzauswahl und Vollständigkeit der Wettersätze | 3 s |
-| `TestPlaces` | 15 | Orte, Wetter und Zustände in Orten, Tore hinein und hinaus (Teil 5) | 20 s |
+| `TestPlaces` | 17 | Orte, Wetter und Zustände in Orten, Tore hinein und hinaus (Teil 5) | 20 s |
 
 Eine einzelne Klasse oder einen einzelnen Test lässt man laufen, indem man
 den Pfad verlängert:
