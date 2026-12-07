@@ -12,7 +12,13 @@ from evennia.contrib.rpg.traits import TraitException, TraitHandler
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.default_cmdsets import CharacterCmdSet
-from commands.werte import CmdAttribute, CmdCharakteristiken, CmdFertigkeiten, CmdSpielstand
+from commands.werte import (
+    CmdAttribute,
+    CmdCharakteristiken,
+    CmdFertigkeiten,
+    CmdSpielstand,
+    CmdSteigere,
+)
 
 from . import regeln
 
@@ -110,7 +116,7 @@ class TestValues(EvenniaCommandTest):
     def test_commands_are_available(self):
         cmdset = CharacterCmdSet()
         cmdset.at_cmdset_creation()
-        for key in ("spielstand", "charakteristiken", "attribute", "fertigkeiten"):
+        for key in ("spielstand", "steigere", "charakteristiken", "attribute", "fertigkeiten"):
             self.assertTrue(cmdset.get(key), key)
         self.assertEqual(CmdSpielstand.aliases, ["sp"])
         self.assertEqual(CmdCharakteristiken.aliases, ["char"])
@@ -146,7 +152,8 @@ class TestValues(EvenniaCommandTest):
         from evennia.prototypes.spawner import spawn
 
         text = self.call(CmdSpielstand(), "")
-        self.assertIn("Char (Mensch)", text)
+        self.assertIn("Char (Mensch, Stufe 1)", text)
+        self.assertIn("Erfahrung: 0 von 100   Wachstumspunkte: 0", text)
         self.assertIn("Trefferpunkte: 8 von 8   Magiepunkte: 8 von 8", text)
         self.assertIn("In den Händen: nichts", text)
         self.assertIn("Am Körper:     nichts", text)
@@ -176,3 +183,99 @@ class TestValues(EvenniaCommandTest):
         text = self.call(CmdSpielstand(), "")
         self.assertIn("In den Händen: ein Zweihänder\n", text + "\n")
         self.assertNotIn("Du greifst", text)
+
+    # Erfahrung, Stufen, Steigern
+
+    def test_new_character_starts_at_level_one(self):
+        self.assertEqual((self.char1.level, self.char1.xp, self.char1.growth_points), (1, 0, 0))
+        self.assertEqual(self.char1.xp_value, 0)
+
+    def test_gain_xp_and_level_up(self):
+        self.assertEqual(self.char1.gain_xp(0), 0)
+        text = self.call(CmdSpielstand(), "")
+        self.assertIn("Erfahrung: 0 von 100", text)
+        self.assertEqual(self.char1.gain_xp(60), 0)
+        self.assertEqual((self.char1.level, self.char1.xp), (1, 60))
+        self.assertEqual(self.char1.gain_xp(60), 1)
+        self.assertEqual((self.char1.level, self.char1.xp, self.char1.growth_points), (2, 20, 5))
+        # mehrere Stufen auf einmal: 130 fehlen bis Stufe 3, 225 bis Stufe 4
+        self.assertEqual(self.char1.gain_xp(130 + 225 + 7), 2)
+        self.assertEqual((self.char1.level, self.char1.xp, self.char1.growth_points), (4, 7, 15))
+        text = self.call(CmdSpielstand(), "")
+        self.assertIn("Char (Mensch, Stufe 4)", text)
+        self.assertIn("Erfahrung: 7 von 338   Wachstumspunkte: 15", text)
+
+    def test_level_raises_hit_points_and_magic_points(self):
+        self.set_values(con=14, siz=14, pow=16)
+        self.assertEqual((self.char1.traits.hp.max, self.char1.traits.mp.max), (14, 16))
+        self.char1.level = 5
+        self.assertEqual((self.char1.traits.hp.max, self.char1.traits.mp.max), (26, 29))
+        self.char1.level = 10
+        self.assertEqual((self.char1.traits.hp.max, self.char1.traits.mp.max), (40, 45))
+
+    def test_level_up_tells_the_player_and_starts_recovery(self):
+        seen = []
+        self.char1.msg = lambda text=None, **kwargs: seen.append(str(text))
+        self.char1.traits.hp.current = 5
+        self.char1.gain_xp(100)
+        self.assertEqual(seen[0], "Du gewinnst 100 Erfahrung.")
+        self.assertIn("|yDu erreichst Stufe 2!|n Du bekommst 5 Wachstumspunkte", seen[1])
+        # 5 von jetzt 10 Trefferpunkten: Die Erholung läuft an
+        self.assertEqual((self.char1.traits.hp.value, self.char1.traits.hp.max), (5, 10))
+        self.assertIn("hp", self.char1.db.recovery)
+        # wer unverletzt aufsteigt, ist gleich wieder voll
+        self.assertEqual((self.char1.traits.mp.value, self.char1.traits.mp.max), (10, 10))
+        self.char1.stop_recovery("hp")
+
+    def test_growth_options(self):
+        options = self.char1.growth_options()
+        self.assertEqual(options["dodge"], ("Ausweichen", 18, 23, 1))
+        self.assertEqual(options["personal_magic"], ("Persönliche Magie", 24, 29, 1))
+        self.assertEqual(options["str"], ("Stärke", 8, 9, 5))
+        self.assertNotIn("siz", options)  # die Statur wächst nie
+        self.char1.traits.dodge.points = 82
+        self.char1.traits.get("str").base = 21
+        options = self.char1.growth_options()
+        self.assertNotIn("dodge", options)
+        self.assertNotIn("str", options)
+        self.char1.traits.dodge.points = 78  # 96
+        self.assertEqual(self.char1.growth_options()["dodge"], ("Ausweichen", 96, 100, 10))
+
+    def test_grow(self):
+        self.assertEqual(self.char1.grow("dodge"), "Das kostet 1 Wachstumspunkte, du hast 0.")
+        self.char1.growth_points = 7
+        self.assertEqual(self.char1.grow("dodge"), "")
+        self.assertEqual((self.char1.traits.dodge.value, self.char1.growth_points), (23, 6))
+        self.assertEqual(self.char1.grow("dex"), "")
+        # Gewandtheit 9: Ausweichen und die Kampffertigkeiten ziehen mit
+        self.assertEqual(self.char1.characteristics["dex"], 9)
+        self.assertEqual((self.char1.traits.dodge.value, self.char1.growth_points), (24, 1))
+        self.assertEqual(self.char1.grow("con"), "Das kostet 5 Wachstumspunkte, du hast 1.")
+        self.assertEqual(self.char1.grow("siz"), "Das lässt sich nicht weiter steigern.")
+        self.assertEqual(self.char1.grow("unsinn"), "Das lässt sich nicht weiter steigern.")
+
+    def test_steigere(self):
+        text = self.call(CmdSteigere(), "")
+        self.assertIn("Du hast 0 Wachstumspunkte. Steigern kannst du:", text)
+        self.assertIn("Ausweichen            18      23       1", text)
+        self.assertIn("Stärke                 8       9       5", text)
+        self.assertNotIn("Statur", text)
+        self.call(CmdSteigere(), "nahkampf", "Das kostet 1 Wachstumspunkte, du hast 0.")
+        self.char1.growth_points = 10
+        self.call(CmdSteigere(), "nah", "Nahkampf steigt auf 21. Dir bleiben 9 Wachstumspunkte.")
+        self.call(CmdSteigere(), "kon", "Konstitution steigt auf 9. Dir bleiben 4 Wachstumspunkte.")
+        # das Kürzel geht auch groß geschrieben; die Punkte reichen nicht mehr
+        self.call(CmdSteigere(), "CON", "Das kostet 5 Wachstumspunkte, du hast 4.")
+        self.call(CmdSteigere(), "mut", "„mut“ kenne ich nicht.")
+        self.call(CmdSteigere(), "st", "„st“ kenne ich nicht.")  # Stärke oder Statur
+        self.call(CmdSteigere(), "statur", "Das lässt sich nicht weiter steigern.")
+
+    def test_steigere_not_in_combat(self):
+        from evennia.prototypes.spawner import spawn
+
+        rat = spawn("RATTE")[0]
+        rat.location = self.room1
+        self.char1.growth_points = 5
+        self.char1.db.combat_target = rat
+        self.call(CmdSteigere(), "nahkampf", "Mitten im Kampf kannst du nichts steigern.")
+        self.assertEqual(self.char1.growth_points, 5)

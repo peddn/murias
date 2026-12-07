@@ -8,7 +8,7 @@ creation commands.
 
 """
 
-from evennia import TICKER_HANDLER
+from evennia import TICKER_HANDLER, AttributeProperty
 from evennia.contrib.rpg.dice import roll
 from evennia.contrib.rpg.traits import TraitHandler
 from evennia.objects.objects import DefaultCharacter
@@ -16,6 +16,7 @@ from evennia.utils import lazy_property
 
 from world import regeln
 
+from .corpse import create_corpse
 from .gear import Armour, Shield, Weapon
 from .objects import ObjectParent
 
@@ -44,10 +45,26 @@ class Character(ObjectParent, DefaultCharacter):
     # Ob das Wesen von selbst zurückschlägt, wenn es im Kampf getroffen wird.
     retaliates = False
 
+    # Wie viel Erfahrung ein Sieg über dieses Wesen wert ist. Spielerfiguren
+    # sind nichts wert; Gegner setzen das in ihrer Klasse.
+    xp_value = 0
+
+    # Stufe, in der laufenden Stufe gesammelte Erfahrung und noch nicht
+    # ausgegebene Wachstumspunkte. Mit Vorgaben, damit auch Figuren, die es
+    # vorher schon gab, bei Stufe 1 anfangen.
+    level = AttributeProperty(1)
+    xp = AttributeProperty(0)
+    growth_points = AttributeProperty(0)
+
     @lazy_property
     def traits(self):
         """Der Zugang zu den Werten, etwa `self.traits.str.value`."""
-        return TraitHandler(self)
+        handler = TraitHandler(self)
+        # Trefferpunkte und Magiepunkte hängen an der Stufe der Figur. Der
+        # Handler hält jede gewöhnliche Zuweisung für einen Trait, deshalb
+        # am Handler vorbei.
+        object.__setattr__(handler, "obj", self)
+        return handler
 
     def at_object_creation(self):
         """Legt beim Erschaffen der Figur alle Werte an."""
@@ -308,19 +325,114 @@ class Character(ObjectParent, DefaultCharacter):
     def at_defeat(self, attacker):
         """
         Wird gerufen, wenn die Trefferpunkte der Figur im Kampf auf null
-        fallen. Eine Spielerfigur stirbt nicht: Sie verliert das
-        Bewusstsein und erwacht mit einem Trefferpunkt an ihrem Heimatort.
+        fallen. Eine Spielerfigur stirbt und kehrt an ihrem Heimatort ins
+        Leben zurück, mit einem Trefferpunkt und weniger Erfahrung. Alles,
+        was sie bei sich trug, bleibt in ihrer Leiche am Ort des Kampfs.
 
         Args:
             attacker (Object): Wer sie besiegt hat.
 
         """
+        corpse = create_corpse(self, f"von {self.key}")
+        for item in self.contents:
+            item.move_to(corpse, quiet=True, move_type="drop")
+        lost = regeln.xp_loss(self.xp)
+        self.xp -= lost
         self.traits.hp.current = 1
         self.start_recovery("hp")
-        self.msg("|rDir wird schwarz vor Augen.|n")
+        self.msg("|rDu stirbst.|n")
         if self.home and self.home != self.location:
             self.move_to(self.home, quiet=True, move_type="teleport")
-        self.msg("Als du wieder zu dir kommst, bist du in Sicherheit, aber schwer angeschlagen.")
+        text = "Du kehrst ins Leben zurück, schwer angeschlagen und ohne deine Habe"
+        text += "; sie liegt bei deiner Leiche."
+        if lost:
+            text += f" Du verlierst {lost} Erfahrung."
+        self.msg(text)
+
+    # Erfahrung, Stufen und Steigern.
+
+    def gain_xp(self, amount):
+        """
+        Schreibt der Figur Erfahrung gut. Reicht sie für die nächste Stufe,
+        steigt die Figur auf (auch mehrere Stufen auf einmal) und bekommt
+        Wachstumspunkte.
+
+        Args:
+            amount (int): Die gewonnene Erfahrung.
+
+        Returns:
+            int: Wie viele Stufen sie dadurch aufgestiegen ist.
+
+        """
+        if amount <= 0:
+            return 0
+        self.xp += amount
+        self.msg(f"Du gewinnst {amount} Erfahrung.")
+        gained = 0
+        while self.xp >= regeln.xp_for_next(self.level):
+            self.xp -= regeln.xp_for_next(self.level)
+            self.level += 1
+            self.growth_points += regeln.GROWTH_PER_LEVEL
+            gained += 1
+            self.msg(
+                f"|yDu erreichst Stufe {self.level}!|n Du bekommst "
+                f"{regeln.GROWTH_PER_LEVEL} Wachstumspunkte; mit |wsteigere|n gibst du sie aus."
+            )
+        if gained:
+            # die Vorräte sind gewachsen und füllen sich jetzt auf
+            for key in self._RECOVERY:
+                self.start_recovery(key)
+        return gained
+
+    def growth_options(self):
+        """
+        Nennt, was die Figur steigern kann.
+
+        Returns:
+            dict: Schlüssel einer Fertigkeit oder Charakteristik zu einem
+            Tupel aus Name, jetzigem Wert, neuem Wert und Kosten in
+            Wachstumspunkten. Was nicht mehr steigen kann, fehlt.
+
+        """
+        options = {}
+        for key, skill in regeln.SKILLS.items():
+            trait = self.traits.get(key)
+            # gesteigert wird der Wert ohne vorübergehende Zu- und Abschläge
+            value = min(regeln.SKILL_MAX, trait.base + trait.points)
+            if step := regeln.skill_step(value):
+                options[key] = (skill.name, value, *step)
+        values = self.characteristics
+        for key, name in regeln.CHARACTERISTICS.items():
+            if values[key] < regeln.characteristic_cap(self.db.folk, key):
+                options[key] = (name, values[key], values[key] + 1, regeln.CHARACTERISTIC_COST)
+        return options
+
+    def grow(self, key):
+        """
+        Steigert eine Fertigkeit oder Charakteristik um einen Schritt und
+        zieht die Wachstumspunkte dafür ab.
+
+        Args:
+            key (str): Der Schlüssel der Fertigkeit oder Charakteristik.
+
+        Returns:
+            str: Was dagegen spricht, oder ein leerer Text, wenn gesteigert
+            wurde.
+
+        """
+        options = self.growth_options()
+        if key not in options:
+            return "Das lässt sich nicht weiter steigern."
+        _name, value, new_value, cost = options[key]
+        if cost > self.growth_points:
+            return f"Das kostet {cost} Wachstumspunkte, du hast {self.growth_points}."
+        self.growth_points -= cost
+        trait = self.traits.get(key)
+        if key in regeln.SKILLS:
+            trait.points += new_value - value
+        else:
+            trait.base = new_value
+        return ""
 
     # Erholung. Wer verletzt ist oder Magiepunkte verbraucht hat, meldet
     # sich bei Evennias TickerHandler an (ein Zeitgeber, der angemeldete

@@ -8,12 +8,12 @@ Eine Art von Gegner ist eine Unterklasse von `Mob`, die nur Zahlen angibt;
 
 """
 
-from evennia import create_object
+from evennia.contrib.rpg.dice import roll
 from evennia.prototypes.spawner import spawn
 
 
 from .characters import Character
-from .objects import Object
+from .corpse import create_corpse
 
 
 class Mob(Character):
@@ -28,22 +28,33 @@ class Mob(Character):
         stats (dict): Charakteristiken, Kürzel zu Wert. Was fehlt, bleibt
             beim Startwert.
         skill_values (dict): Fertigkeit zu ihrem Wert in Prozent.
-        gear (tuple): Namen von Prototypen, die der Gegner bei sich hat und
-            anlegt; nach seinem Tod bleiben sie liegen.
+        mob_level (int): Die Stufe des Gegners. Sie hebt seine
+            Trefferpunkte wie bei einer Spielerfigur und senkt die
+            Erfahrung, die er Stärkeren bringt.
+        xp_value (int): Wie viel Erfahrung ein Sieg über ihn wert ist. Als
+            Faustregel 10 für Stufe 1 und gut das Doppelte für Stufe 3.
+        gear (tuple): Namen von Prototypen, die der Gegner im Leben bei
+            sich hat und anlegt. Mit ihm verschwinden sie.
+        loot (tuple): Was in seiner Leiche liegt: Paare aus dem Namen eines
+            Prototyps und der Wahrscheinlichkeit in Prozent. Die Beute darf
+            etwas anderes sein als die Ausrüstung.
         desc (str): Die Beschreibung.
 
     """
 
     retaliates = True
+    mob_level = 1
     grammar = {}
     stats = {}
     skill_values = {}
     gear = ()
+    loot = ()
     desc = ""
 
     def at_object_creation(self):
         """Setzt die Vorgaben der Klasse in Werte und Ausrüstung um."""
         super().at_object_creation()
+        self.level = self.mob_level
         self.locks.add("attack:all()")
         self.set_grammar(**self.grammar)
         if self.desc:
@@ -60,20 +71,21 @@ class Mob(Character):
 
     def at_defeat(self, attacker):
         """
-        Ein besiegter Gegner stirbt: Was er bei sich hatte, bleibt liegen,
-        an seiner Stelle liegt eine Leiche.
+        Ein besiegter Gegner stirbt. Er selbst und was er im Leben bei sich
+        hatte verschwinden; zurück bleibt seine Leiche mit der Beute, die
+        für jedes Stück ausgewürfelt wird.
 
         Args:
             attacker (Object): Wer ihn besiegt hat.
 
         """
-        room = self.location
+        whose = self.get_numbered_name(1, None, case="gen", return_string=True)
+        corpse = create_corpse(self, whose)
+        for prototype_key, chance in self.loot:
+            if roll(1, 100) <= chance:
+                spawn(prototype_key)[0].location = corpse
         for item in self.contents:
-            item.move_to(room, quiet=True, move_type="drop")
-        corpse = create_object(Object, key="Leiche", location=room)
-        corpse.set_grammar(gender="f", plural="Leichen")
-        name = self.get_numbered_name(1, None, case="gen", return_string=True)
-        corpse.db.desc = f"Die übel zugerichtete Leiche {name}."
+            item.delete()
         self.delete()
 
 
@@ -85,6 +97,7 @@ class Ratte(Mob):
     stats = {"str": 4, "con": 8, "dex": 16, "siz": 3, "int": 3, "pow": 6, "cha": 3}
     skill_values = {"close": 35, "dodge": 40}
     natural_weapon = ("einem Biss", "1W4")
+    xp_value = 10
 
 
 class Ork(Mob):
@@ -95,3 +108,10 @@ class Ork(Mob):
     stats = {"str": 14, "con": 11, "dex": 14, "siz": 10, "int": 11, "pow": 10, "cha": 7}
     skill_values = {"close": 40, "dodge": 35, "persistence": 35, "resilience": 35}
     gear = ("KRUMMSCHWERT", "MITTLERER_SCHILD", "LEDERRUESTUNG")
+    loot = (
+        ("ZERFETZTE_LEDERRUESTUNG", 100),
+        ("KRUMMSCHWERT", 50),
+        ("MITTLERER_SCHILD", 30),
+    )
+    mob_level = 3
+    xp_value = 25

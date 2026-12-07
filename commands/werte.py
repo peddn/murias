@@ -22,9 +22,9 @@ class CmdSpielstand(Command):
     Verwendung:
       spielstand
 
-    Zeigt in wenigen Zeilen, wie es um deine Figur steht: Trefferpunkte
-    und Magiepunkte, was du in den Händen führst und am Körper trägst und
-    wen du gerade angreifst. Ausführlicher sind "attribute",
+    Zeigt in wenigen Zeilen, wie es um deine Figur steht: Stufe und
+    Erfahrung, Trefferpunkte und Magiepunkte, was du in den Händen führst
+    und am Körper trägst und wen du gerade angreifst. Ausführlicher sind "attribute",
     "fertigkeiten" und "ausrüstung".
     """
 
@@ -43,7 +43,9 @@ class CmdSpielstand(Command):
             return iter_to_str(names, endsep=" und") or "nichts"
 
         lines = [
-            f"|w{caller.key}|n ({regeln.FOLKS[caller.db.folk].name})",
+            f"|w{caller.key}|n ({regeln.FOLKS[caller.db.folk].name}, Stufe {caller.level})",
+            f"  Erfahrung: {caller.xp} von {regeln.xp_for_next(caller.level)}"
+            f"   Wachstumspunkte: {caller.growth_points}",
             f"  Trefferpunkte: {hp.value} von {hp.max}   Magiepunkte: {mp.value} von {mp.max}",
             f"  In den Händen: {listed('hand')}",
             f"  Am Körper:     {listed('body')}",
@@ -52,6 +54,65 @@ class CmdSpielstand(Command):
         if target and target.location == caller.location:
             lines.append(f"  Du greifst {named(target, caller, case='akk')} an.")
         self.msg("\n".join(lines))
+
+
+class CmdSteigere(Command):
+    """
+    Eine Fertigkeit oder Charakteristik steigern
+
+    Verwendung:
+      steigere
+      steigere <Fertigkeit oder Charakteristik>
+
+    Gibt Wachstumspunkte aus, die du mit jeder neuen Stufe bekommst. Eine
+    Fertigkeit steigt um 5 und kostet umso mehr, je höher sie schon ist;
+    eine Charakteristik steigt um 1. Ohne Angabe siehst du, was du steigern
+    kannst und was es kostet. Im Kampf geht das nicht.
+
+    Beispiele:
+      steigere nahkampf
+      steigere kon
+    """
+
+    key = "steigere"
+    locks = "cmd:all()"
+    help_category = "Allgemein"
+
+    def func(self):
+        """Zeigt die Möglichkeiten oder steigert einen Wert."""
+        caller = self.caller
+        options = caller.growth_options()
+        wanted = self.args.strip().lower()
+        if not wanted:
+            table = EvTable("", "|wjetzt|n", "|wdanach|n", "|wKosten|n", border=None)
+            for name, value, new_value, cost in options.values():
+                table.add_row(name, value, new_value, cost)
+            for column in (1, 2, 3):
+                table.reformat_column(column, align="r")
+            self.msg(
+                f"Du hast |w{caller.growth_points}|n Wachstumspunkte. Steigern kannst du:\n{table}"
+            )
+            return
+        if caller.in_combat():
+            self.msg("Mitten im Kampf kannst du nichts steigern.")
+            return
+        names = regeln.CHARACTERISTICS | {key: skill.name for key, skill in regeln.SKILLS.items()}
+        if wanted in names:
+            matches = [wanted]
+        else:
+            matches = [key for key, name in names.items() if name.lower().startswith(wanted)]
+        if len(matches) != 1:
+            self.msg(f"„{wanted}“ kenne ich nicht. Ohne Angabe zeigt |wsteigere|n, was geht.")
+            return
+        key = matches[0]
+        if problem := caller.grow(key):
+            self.msg(problem)
+            return
+        value = caller.traits.get(key).value
+        self.msg(
+            f"{names[key]} steigt auf {int(value)}. "
+            f"Dir bleiben {caller.growth_points} Wachstumspunkte."
+        )
 
 
 class CmdCharakteristiken(Command):
@@ -142,8 +203,9 @@ class WerteCmdSet(CmdSet):
     key = "Werte"
 
     def at_cmdset_creation(self):
-        """Füllt das Set mit den vier Befehlen."""
+        """Füllt das Set mit den fünf Befehlen."""
         self.add(CmdSpielstand)
+        self.add(CmdSteigere)
         self.add(CmdCharakteristiken)
         self.add(CmdAttribute)
         self.add(CmdFertigkeiten)

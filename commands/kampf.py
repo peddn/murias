@@ -1,12 +1,14 @@
 """
-Befehle für den Kampf: angreifen und vom Gegner ablassen. Was im Kampf
+Befehle für den Kampf: angreifen, vom Gegner ablassen, Leichen plündern. Was im Kampf
 geschieht, steht in `world/kampf.py`.
 
 """
 
 from evennia import CmdSet
-from evennia.contrib.base_systems.german.german import named
+from evennia.contrib.base_systems.german.german import named, numbered_names
+from evennia.utils.utils import iter_to_str
 
+from typeclasses.corpse import Corpse
 from world import kampf
 
 from .command import Command
@@ -81,12 +83,56 @@ class CmdAufgeben(Command):
             )
 
 
+class CmdPluendere(Command):
+    """
+    Eine Leiche plündern
+
+    Verwendung:
+      plündere <Leiche>
+
+    Nimmt alles, was in einer Leiche liegt, in deinen Besitz. Was darin
+    ist, zeigt dir vorher "schau <Leiche>". Eine Leiche zerfällt nach
+    einigen Minuten; was dann noch in ihr lag, liegt offen am Boden.
+    """
+
+    key = "plündere"
+    aliases = ["plü", "pluendere"]
+    locks = "cmd:all()"
+    help_category = "Kampf"
+
+    def func(self):
+        """Sucht die Leiche im Raum und räumt sie aus."""
+        caller = self.caller
+        name = self.args.strip()
+        if not name:
+            self.msg("Was willst du plündern?")
+            return
+        corpse = caller.search(name, location=caller.location)
+        if not corpse:
+            return
+        if not isinstance(corpse, Corpse):
+            self.msg(f"{kampf.cap(named(corpse, caller))} lässt sich nicht plündern.")
+            return
+        taken = [
+            item for item in corpse.contents if item.move_to(caller, quiet=True, move_type="get")
+        ]
+        if not taken:
+            self.msg("Die Leiche hat nichts bei sich.")
+            return
+        names = iter_to_str(numbered_names(taken, caller, case="akk"), endsep=" und")
+        self.msg(f"Du plünderst die Leiche und nimmst {names}.")
+        caller.location.msg_contents(
+            f"{kampf.cap(named(caller, None))} plündert eine Leiche.", exclude=caller
+        )
+
+
 class KampfCmdSet(CmdSet):
     """Die Befehle für den Kampf."""
 
     key = "Kampf"
 
     def at_cmdset_creation(self):
-        """Füllt das Set mit den beiden Befehlen."""
+        """Füllt das Set mit den drei Befehlen."""
         self.add(CmdAttackiere)
         self.add(CmdAufgeben)
+        self.add(CmdPluendere)

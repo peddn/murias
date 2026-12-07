@@ -116,6 +116,36 @@ HIT_MAX = "Volltreffer"
 # Minuten wieder voll.
 RECOVERY_BASE = 60
 
+# Leichen. Nach so vielen Sekunden zerfällt eine Leiche; was in ihr lag,
+# liegt dann offen am Boden.
+CORPSE_DECAY = 300
+
+# Erfahrung und Stufen. Die erste Stufe kostet XP_FIRST Erfahrung, jede
+# weitere das XP_FACTOR-fache der vorigen (als Bruch, damit mit ganzen
+# Zahlen gerechnet wird); eine Obergrenze gibt es nicht. Jede Stufe bringt
+# GROWTH_PER_LEVEL Wachstumspunkte und LEVEL_BONUS Fünftel des Grundwerts
+# an Trefferpunkten und Magiepunkten dazu.
+XP_FIRST = 100
+XP_FACTOR = (3, 2)
+GROWTH_PER_LEVEL = 5
+LEVEL_BONUS = 1
+# Ein Gegner ist je Stufe, die er unter dem Sieger liegt, so viele Zehntel
+# weniger Erfahrung wert, mindestens aber ein Zehntel.
+XP_DROP_PER_LEVEL = 2
+# Eine Niederlage kostet diesen Teil der Erfahrung der laufenden Stufe.
+XP_LOSS_DIVISOR = 4
+
+# Steigern. Was +5 % in einer Fertigkeit kosten, je nach ihrem Wert (bis
+# einschließlich), und was der letzte Schritt auf 100 kostet.
+SKILL_STEP = 5
+SKILL_COSTS = ((25, 1), (50, 2), (75, 3), (99, 5))
+SKILL_MASTER_COST = 10
+CHARACTERISTIC_COST = 5
+# So weit darf eine Charakteristik über die Grenze der Erschaffung steigen.
+CHARACTERISTIC_GROWTH = 3
+# Die Statur wächst nie.
+FIXED_CHARACTERISTICS = ("siz",)
+
 _DICE = re.compile(r"([0-9]+)W([0-9]+)([+-][0-9]+)?")
 
 # Ab welchem Wert eine Stufe gilt, von oben nach unten.
@@ -134,34 +164,42 @@ FAILURE = "Fehlschlag"
 FUMBLE = "Patzer"
 
 
-def hit_points(constitution, size):
+def _with_level(base, level):
+    """Hebt einen Grundwert um den Zuschlag der Stufen an, aufgerundet."""
+    return -(-base * (5 + LEVEL_BONUS * (level - 1)) // 5)
+
+
+def hit_points(constitution, size, level=1):
     """
     Berechnet die Trefferpunkte: die Hälfte von Konstitution plus Statur,
-    aufgerundet.
+    aufgerundet, und je Stufe über der ersten ein Fünftel davon dazu.
 
     Args:
         constitution (int): Konstitution.
         size (int): Statur.
+        level (int, optional): Die Stufe der Figur.
 
     Returns:
         int: Die Trefferpunkte bei voller Gesundheit.
 
     """
-    return math.ceil((constitution + size) / 2)
+    return _with_level(math.ceil((constitution + size) / 2), level)
 
 
-def magic_points(power):
+def magic_points(power, level=1):
     """
-    Berechnet die Magiepunkte: so viele wie die Seelenkraft.
+    Berechnet die Magiepunkte: so viele wie die Seelenkraft, und je Stufe
+    über der ersten ein Fünftel davon dazu.
 
     Args:
         power (int): Seelenkraft.
+        level (int, optional): Die Stufe der Figur.
 
     Returns:
         int: Die Magiepunkte, wenn nichts verbraucht ist.
 
     """
-    return power
+    return _with_level(power, level)
 
 
 def damage_modifier(strength, size):
@@ -266,10 +304,12 @@ def skill_test(skill, roll, modifier=0):
     Ziffer (11, 22, … und 100, die als 00 zählt), wird aus dem Erfolg ein
     kritischer Erfolg und aus dem Fehlschlag ein Patzer.
 
-    Sonderfälle: Ein Meister (Wert 100 ohne Zuschlag) hat immer einen
-    kritischen Erfolg. Wer nur durch einen Zuschlag auf 100 kommt, schafft
-    alles außer der 100, die ein Patzer bleibt. Bei 0 oder weniger gelingt
-    nichts.
+    Sonderfälle: Ein Meister (Wert 100 ohne Zuschlag) scheitert nie, auch
+    nicht mit der 100; kritisch ist sein Erfolg aber wie bei allen nur mit
+    einem Pasch. (Das Regelwerk gibt ihm immer einen kritischen Erfolg; im
+    Kampf ohne Spielleiter wäre das jeder Schlag ein Volltreffer.) Wer nur
+    durch einen Zuschlag auf 100 kommt, schafft alles außer der 100, die
+    ein Patzer bleibt. Bei 0 oder weniger gelingt nichts.
 
     Args:
         skill (int): Der Fertigkeitswert der Figur.
@@ -285,10 +325,8 @@ def skill_test(skill, roll, modifier=0):
     """
     if not 1 <= roll <= 100:
         raise ValueError(f"Ein W100 zeigt 1 bis 100, nicht {roll}.")
-    if skill >= SKILL_MAX:
-        return CRITICAL
     doubles = roll % 11 == 0 or roll == 100
-    if roll <= skill + modifier and roll != 100:
+    if skill >= SKILL_MAX or (roll <= skill + modifier and roll != 100):
         return CRITICAL if doubles else SUCCESS
     return FUMBLE if doubles else FAILURE
 
@@ -541,3 +579,90 @@ def damage_taken(weapon_roll, modifier_roll, armour):
 
     """
     return max(0, max(1, weapon_roll + modifier_roll) - armour)
+
+
+def xp_for_next(level):
+    """
+    Nennt, wie viel Erfahrung eine Figur für die nächste Stufe sammeln muss.
+
+    Args:
+        level (int): Ihre jetzige Stufe.
+
+    Returns:
+        int: Die Erfahrung von dieser Stufe bis zur nächsten.
+
+    """
+    up, down = XP_FACTOR
+    need = XP_FIRST * up ** (level - 1)
+    return (2 * need + down ** (level - 1)) // (2 * down ** (level - 1))
+
+
+def xp_award(value, opponent_level, level, sharers=1):
+    """
+    Berechnet, wie viel Erfahrung ein Sieg bringt.
+
+    Args:
+        value (int): Was der Gegner wert ist.
+        opponent_level (int): Die Stufe des Gegners.
+        level (int): Die Stufe dessen, der die Erfahrung bekommt.
+        sharers (int, optional): Wie viele sich den Sieg teilen.
+
+    Returns:
+        int: Die Erfahrung, mindestens 1, wenn der Gegner etwas wert ist.
+
+    """
+    if value <= 0:
+        return 0
+    tenths = max(1, 10 - XP_DROP_PER_LEVEL * max(0, level - opponent_level))
+    return max(1, round(value * tenths / (10 * sharers)))
+
+
+def xp_loss(xp):
+    """
+    Berechnet, wie viel Erfahrung eine Niederlage kostet.
+
+    Args:
+        xp (int): Die in der laufenden Stufe gesammelte Erfahrung.
+
+    Returns:
+        int: Der Verlust; eine Stufe geht nie verloren.
+
+    """
+    return xp // XP_LOSS_DIVISOR
+
+
+def skill_step(value):
+    """
+    Nennt den nächsten Schritt beim Steigern einer Fertigkeit.
+
+    Args:
+        value (int): Ihr jetziger Wert.
+
+    Returns:
+        tuple: Der neue Wert und was er an Wachstumspunkten kostet; `None`,
+        wenn die Fertigkeit schon auf dem Höchstwert steht.
+
+    """
+    if value >= SKILL_MAX:
+        return None
+    new_value = min(SKILL_MAX, value + SKILL_STEP)
+    if new_value == SKILL_MAX:
+        return new_value, SKILL_MASTER_COST
+    return new_value, next(cost for limit, cost in SKILL_COSTS if value <= limit)
+
+
+def characteristic_cap(folk, key):
+    """
+    Nennt, wie hoch eine Charakteristik durch Steigern werden kann.
+
+    Args:
+        folk (str): Der Schlüssel des Volks in `FOLKS`.
+        key (str): Das Kürzel der Charakteristik.
+
+    Returns:
+        int: Die Grenze; für eine Charakteristik, die nie wächst, 0.
+
+    """
+    if key in FIXED_CHARACTERISTICS:
+        return 0
+    return FOLKS[folk].maximum[key] + CHARACTERISTIC_GROWTH

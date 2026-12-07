@@ -209,6 +209,13 @@ class TestGear(EvenniaCommandTest):
     def test_only_gear_can_be_equipped(self):
         self.obj1.location = self.char1
         self.call(CmdRueste(), "Obj aus", "Obj lässt sich nicht anlegen.")
+        rags = spawn("ZERFETZTE_LEDERRUESTUNG")[0]
+        rags.location = self.char1
+        self.call(
+            CmdRueste(),
+            "die zerfetzte Lederrüstung aus",
+            "Die zerfetzte Lederrüstung lässt sich nicht anlegen.",
+        )
         self.assertNotIsInstance(self.obj1, Gear)
 
     def test_entferne(self):

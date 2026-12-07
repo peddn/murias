@@ -171,6 +171,19 @@ KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
 PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12)
 
 # ----------------------------------------------------------------------
+# Beute, die sich nicht anlegen lässt.
+# ----------------------------------------------------------------------
+
+ZERFETZTE_LEDERRUESTUNG = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Lederrüstung",
+    "gender": "f",
+    "plural": "Lederrüstungen",
+    "adjective": "zerfetzt",
+    "desc": "Was von einer Lederrüstung übrig ist: zerschnitten, blutig, zu nichts mehr gut.",
+}
+
+# ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
 # ----------------------------------------------------------------------
 

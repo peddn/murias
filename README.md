@@ -34,7 +34,13 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   `ausrüstung`; was man bei sich trägt, zeigt `besitz` aus dem Contrib.
 - `world/kampf.py`, `commands/kampf.py` – der Kampf im Takt von drei
   Sekunden: `attackiere <ziel>`, `aufgeben`.
-- `typeclasses/mobs.py` – Gegner (`spawn RATTE`, `spawn ORK`).
+- `typeclasses/mobs.py` – Gegner (`spawn RATTE`, `spawn ORK`) mit Stufe,
+  Erfahrungswert und Beute.
+- `typeclasses/corpse.py` – Leichen mit Beute, die nach einer Weile
+  zerfallen; `plündere <leiche>` räumt sie aus.
+- Besserwerden: Erfahrung für besiegte Gegner, Stufen, Wachstumspunkte;
+  `steigere` gibt sie aus, `spielstand` zeigt den Stand. Die Zahlen stehen
+  in `world/regeln.py`.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 

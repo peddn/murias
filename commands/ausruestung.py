@@ -85,7 +85,8 @@ class CmdRueste(Command):
         if not item:
             return
         if not isinstance(item, Gear):
-            self.msg(f"{named(item, caller).capitalize()} lässt sich nicht anlegen.")
+            name = named(item, caller)
+            self.msg(f"{name[:1].upper()}{name[1:]} lässt sich nicht anlegen.")
             return
         if problem := caller.equip(item, slots):
             self.msg(problem)
