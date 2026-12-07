@@ -8,7 +8,7 @@ hinkommt, regeln `typeclasses/characters.py` und `world/regeln.py`.
 
 """
 
-from evennia import AttributeProperty
+from evennia import AttributeProperty, create_object
 from evennia.contrib.rpg.dice import roll
 
 from world import regeln
@@ -26,12 +26,47 @@ class Gear(Object):
         slots_needed (int): Wie viele solche Plätze es belegt.
         encumbrance (int): Wie schwer und sperrig es ist. Wird noch nicht
             ausgewertet.
+        material (str): Woraus es besteht, ein Schlüssel von
+            `regeln.MATERIALS`; als Rest ist es dieser Rohstoff.
+        ruined_adjective (str): Das Eigenschaftswort, das es als
+            unbrauchbarer Rest bekommt, etwa "zerbrochen".
 
     """
 
     slot_type = AttributeProperty("hand")
     slots_needed = AttributeProperty(1)
     encumbrance = AttributeProperty(0)
+    material = AttributeProperty(None)
+    ruined_adjective = AttributeProperty(regeln.RUINED_DEFAULT)
+
+    def ruin(self):
+        """
+        Macht das Stück unbrauchbar: An seiner Stelle bleibt ein Rest
+        zurück, der so heißt wie das Stück, aber keine Ausrüstung mehr ist
+        (ein "zerbrochenes Krummschwert"). Der Rest ist eine Einheit des
+        Rohstoffs, aus dem das Stück bestand: Er trägt dessen Marke in der
+        Gruppe für Zutaten des Handwerks, und seine Beschreibung nennt ihn.
+        Das Stück selbst wird gelöscht.
+
+        Returns:
+            Object: Der Rest, am selben Ort wie zuvor das Stück.
+
+        """
+        rest = create_object(Object, key=self.key, location=self.location)
+        adjectives = f"{self.ruined_adjective} {self.adjective or ''}".strip()
+        rest.set_grammar(
+            gender=self.gender,
+            plural=self.plural,
+            adjective=adjectives,
+            oblique=self.oblique,
+            genitive=self.genitive,
+        )
+        rest.db.desc = "Zu nichts mehr zu gebrauchen."
+        if self.material:
+            rest.db.desc += f" Rohstoff: {regeln.MATERIALS[self.material]}."
+            rest.tags.add(self.material, category=regeln.MATERIAL_CATEGORY)
+        self.delete()
+        return rest
 
 
 class Weapon(Gear):

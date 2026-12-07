@@ -19,6 +19,7 @@ from evennia.utils.test_resources import EvenniaCommandTest
 from commands.default_cmdsets import CharacterCmdSet
 from commands.kampf import CmdAttackiere, CmdAufgeben, CmdPluendere
 from typeclasses.corpse import DECAY_KEY, Corpse
+from typeclasses.gear import Gear
 from typeclasses.mobs import Mob, Ork, Ratte
 
 from . import kampf, regeln
@@ -105,6 +106,7 @@ class TestCombat(EvenniaCommandTest):
             {name: slot["item"].key for name, slot in orc.db.slots.items()},
             {"haupthand": "Krummschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
         )
+        self.assertEqual(sorted(item.db.ruin_chance for item in orc.contents), [50, 50, 98])
         self.assertEqual(orc.armour_points, 2)
         self.assertEqual(orc.attack_weapon().key, "Krummschwert")
         self.assertEqual(orc.attack_phrase(), "dem Krummschwert")
@@ -320,25 +322,54 @@ class TestCombat(EvenniaCommandTest):
         )
         self.assertIn("Der Ork bricht zusammen.", self.text(self.char2))
         self.assertEqual((self.char1.level, self.char1.xp), (1, 25))
-        # am Boden liegt nur die Leiche; die Beute ist in ihr
+        # am Boden liegt nur die Leiche; was der Ork trug, ist in ihr
         on_floor = [obj.key for obj in self.room1.contents]
         self.assertEqual(on_floor.count("Leiche"), 1)
-        for key in ("Krummschwert", "Lederrüstung", "Schild"):
+        for key in ("Krummschwert", "Lederrüstung", "Schild", "Edelstein"):
             self.assertNotIn(key, on_floor)
         corpse = self.corpses()[0]
         self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche eines Orks.")
+        # jeder Wurf zeigte 1: Alles ist unbrauchbar, und ein Edelstein ist dabei
         self.assertEqual(
-            sorted(obj.key for obj in corpse.contents), ["Krummschwert", "Lederrüstung", "Schild"]
+            self.names(corpse),
+            [
+                "ein Edelstein",
+                "ein gespaltener mittlerer Schild",
+                "ein zerbrochenes Krummschwert",
+                "eine zerfetzte Lederrüstung",
+            ],
         )
-        # die Lederrüstung ist die zerfetzte: keine Ausrüstung mehr
-        armour = [obj for obj in corpse.contents if obj.key == "Lederrüstung"][0]
-        self.assertEqual(armour.adjective, "zerfetzt")
-        self.assertFalse(hasattr(armour, "armour_points"))
+        self.assertFalse(any(isinstance(obj, Gear) for obj in corpse.contents))
 
-    def test_loot_is_rolled(self):
-        self.kill_orc(loot_roll=40)  # reicht für das Krummschwert (50), nicht für den Schild (30)
+    def names(self, holder):
+        """Was in etwas liegt, mit Artikel, sortiert."""
+        return sorted(
+            obj.get_numbered_name(1, self.char1, return_string=True) for obj in holder.contents
+        )
+
+    def test_gear_survives_or_breaks_by_the_roll(self):
+        # 60 liegt über den 50 % von Waffe und Schild: Sie bleiben heil. Die
+        # Lederrüstung geht fast immer kaputt (98 %); für den Edelstein (10 %)
+        # reicht es nicht.
+        self.kill_orc(loot_roll=60)
+        corpse = self.corpses()[0]
         self.assertEqual(
-            sorted(obj.key for obj in self.corpses()[0].contents), ["Krummschwert", "Lederrüstung"]
+            self.names(corpse),
+            ["ein Krummschwert", "ein mittlerer Schild", "eine zerfetzte Lederrüstung"],
+        )
+        sword = [obj for obj in corpse.contents if obj.key == "Krummschwert"][0]
+        self.assertIsInstance(sword, Gear)
+        self.assertIsNone(sword.db.ruin_chance)
+        # was heil blieb, lässt sich benutzen
+        sword.location = self.char1
+        self.char1.unequip(self.char1.attack_weapon())
+        self.assertEqual(self.char1.equip(sword), "")
+
+    def test_once_in_a_while_the_leather_armour_survives(self):
+        self.kill_orc(loot_roll=99)
+        self.assertEqual(
+            self.names(self.corpses()[0]),
+            ["ein Krummschwert", "ein mittlerer Schild", "eine Lederrüstung"],
         )
 
     def test_rat_leaves_an_empty_corpse(self):
@@ -374,11 +405,11 @@ class TestCombat(EvenniaCommandTest):
         self.call(
             CmdPluendere(),
             "Leiche",
-            "Du plünderst die Leiche und nimmst ein Krummschwert, "
-            "eine zerfetzte Lederrüstung und einen mittleren Schild.",
+            "Du plünderst die Leiche und nimmst einen Edelstein, ein zerbrochenes Krummschwert, "
+            "eine zerfetzte Lederrüstung und einen gespaltenen mittleren Schild.",
         )
         self.assertEqual(self.corpses()[0].contents, [])
-        self.assertEqual(len(self.char1.contents), 4)  # dazu das eigene Langschwert
+        self.assertEqual(len(self.char1.contents), 5)  # dazu das eigene Langschwert
         self.assertIn("Char plündert eine Leiche.", self.text(self.char2))
         self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")
 

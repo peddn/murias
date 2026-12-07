@@ -116,6 +116,15 @@ HIT_MAX = "Volltreffer"
 # Minuten wieder voll.
 RECOVERY_BASE = 60
 
+# Rohstoffe für das Handwerk: Schlüssel zu Namen. Der Schlüssel ist zugleich
+# die Marke, die ein Rohstoff in der Gruppe MATERIAL_CATEGORY trägt; das ist
+# die Gruppe, in der Evennias Contrib `crafting` Zutaten sucht.
+MATERIALS = {"eisen": "Eisen", "holz": "Holz", "leder": "Leder", "fell": "Fell"}
+MATERIAL_CATEGORY = "crafting_material"
+TOOL_CATEGORY = "crafting_tool"
+# Das Wort für ein unbrauchbar gewordenes Stück, wenn sein Prototyp keines nennt.
+RUINED_DEFAULT = "zerstört"
+
 # Leichen. Nach so vielen Sekunden zerfällt eine Leiche; was in ihr lag,
 # liegt dann offen am Boden.
 CORPSE_DECAY = 300
@@ -162,6 +171,20 @@ CRITICAL = "kritischer Erfolg"
 SUCCESS = "Erfolg"
 FAILURE = "Fehlschlag"
 FUMBLE = "Patzer"
+
+# Handwerk: Fertigkeiten, die nicht aus den Charakteristiken kommen und nicht
+# mit Wachstumspunkten steigen, sondern bei null beginnen und durch Gebrauch
+# wachsen. Schlüssel zu Namen.
+CRAFTS = {"hunting": "Jagen"}
+# Erfahrung im Handwerk je Versuch, nach dem Ausgang der Probe. Ein Prozent
+# mehr kostet 1 Erfahrung, je volle CRAFT_COST_STEP Prozent des Werts 1 mehr.
+CRAFT_XP = {CRITICAL: 3, SUCCESS: 2, FAILURE: 1, FUMBLE: 0}
+CRAFT_COST_STEP = 10
+# Welches Eigenschaftswort ein gewonnenes Stück nach dem Ausgang der Probe
+# bekommt; bei einem Patzer gibt es nichts.
+HARVEST_QUALITY = {CRITICAL: "makellos", SUCCESS: "", FAILURE: "zerschnitten"}
+# Die Marke des Werkzeugs zum Verwerten, in der Gruppe TOOL_CATEGORY.
+HUNTING_TOOL = "jagdmesser"
 
 
 def _with_level(base, level):
@@ -666,3 +689,39 @@ def characteristic_cap(folk, key):
     if key in FIXED_CHARACTERISTICS:
         return 0
     return FOLKS[folk].maximum[key] + CHARACTERISTIC_GROWTH
+
+
+def craft_cost(value):
+    """
+    Nennt, wie viel Erfahrung das nächste Prozent in einem Handwerk kostet.
+
+    Args:
+        value (int): Der jetzige Wert in Prozent.
+
+    Returns:
+        int: Die Erfahrung für ein Prozent mehr.
+
+    """
+    return 1 + value // CRAFT_COST_STEP
+
+
+def craft_progress(value, xp, gained):
+    """
+    Schreibt einem Handwerk Erfahrung gut und rechnet aus, wie weit es
+    dadurch steigt.
+
+    Args:
+        value (int): Der jetzige Wert in Prozent.
+        xp (int): Die schon für das nächste Prozent gesammelte Erfahrung.
+        gained (int): Die neue Erfahrung.
+
+    Returns:
+        tuple: Der neue Wert und die für das nächste Prozent gesammelte
+        Erfahrung. Bei 100 ist Schluss, überzählige Erfahrung verfällt.
+
+    """
+    xp += gained
+    while value < SKILL_MAX and xp >= craft_cost(value):
+        xp -= craft_cost(value)
+        value += 1
+    return (value, xp) if value < SKILL_MAX else (SKILL_MAX, 0)

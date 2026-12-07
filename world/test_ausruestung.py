@@ -209,8 +209,7 @@ class TestGear(EvenniaCommandTest):
     def test_only_gear_can_be_equipped(self):
         self.obj1.location = self.char1
         self.call(CmdRueste(), "Obj aus", "Obj lässt sich nicht anlegen.")
-        rags = spawn("ZERFETZTE_LEDERRUESTUNG")[0]
-        rags.location = self.char1
+        self.give("LEDERRUESTUNG").ruin()
         self.call(
             CmdRueste(),
             "die zerfetzte Lederrüstung aus",
@@ -240,3 +239,70 @@ class TestGear(EvenniaCommandTest):
         self.assertIn("Haupthand: ein Zweihänder", text)
         self.assertIn("Nebenhand: ein Zweihänder", text)
         self.assertIn("Körper:    eine Lederrüstung", text)
+
+    def test_ruined_gear_is_no_gear(self):
+        armour, shield, sword = self.give("LEDERRUESTUNG", "MITTLERER_SCHILD", "KRUMMSCHWERT")
+        self.char1.equip(sword)
+        rest = sword.ruin()
+        self.assertIsNone(sword.pk)
+        self.assertEqual(self.char1.equipped(), [])
+        self.assertEqual(rest.location, self.char1)
+        self.assertNotIsInstance(rest, Gear)
+        self.assertEqual(
+            (rest.key, rest.gender, rest.adjective), ("Krummschwert", "n", "zerbrochen")
+        )
+        # der Rest ist eine Einheit Eisen für das Handwerk
+        self.assertTrue(rest.tags.has("eisen", category="crafting_material"))
+        self.assertEqual(rest.db.desc, "Zu nichts mehr zu gebrauchen. Rohstoff: Eisen.")
+        names = sorted(
+            thing.get_numbered_name(1, self.char1, return_string=True)
+            for thing in (rest, armour.ruin(), shield.ruin())
+        )
+        self.assertEqual(
+            names,
+            [
+                "ein gespaltener mittlerer Schild",
+                "ein zerbrochenes Krummschwert",
+                "eine zerfetzte Lederrüstung",
+            ],
+        )
+
+    def test_materials_and_words_come_from_the_prototype(self):
+        expected = {
+            "DOLCH": ("eisen", "zerbrochen"),
+            "KEULE": ("holz", "zerbrochen"),
+            "LANGBOGEN": ("holz", "zerbrochen"),
+            "SCHLEUDER": ("leder", "zerrissen"),
+            "GROSSER_SCHILD": ("holz", "gespalten"),
+            "LEDERRUESTUNG": ("leder", "zerfetzt"),
+            "KETTENHEMD": ("eisen", "zerrissen"),
+            "PLATTENPANZER": ("eisen", "zerbeult"),
+        }
+        for key, (material, word) in expected.items():
+            item = self.give(key)
+            with self.subTest(prototype=key):
+                self.assertEqual((item.material, item.ruined_adjective), (material, word))
+                rest = item.ruin()
+                self.assertTrue(rest.tags.has(material, category="crafting_material"))
+                self.assertTrue(rest.adjective.startswith(word))
+
+    def test_gear_without_a_word_is_simply_destroyed(self):
+        from evennia import create_object
+
+        thing = create_object(Gear, key="Helm", location=self.char1)
+        thing.set_grammar(gender="m", plural="Helme")
+        rest = thing.ruin()
+        self.assertEqual(
+            rest.get_numbered_name(1, self.char1, return_string=True), "ein zerstörter Helm"
+        )
+        self.assertEqual(rest.db.desc, "Zu nichts mehr zu gebrauchen.")
+        self.assertEqual(rest.tags.get(category="crafting_material", return_list=True), [])
+
+    def test_every_gear_prototype_names_a_material(self):
+        for name, prototype in TestPrototypes().gear().items():
+            self.assertIn(prototype["material"], regeln.MATERIALS, name)
+            self.assertTrue(prototype["ruined_adjective"], name)
+
+    def test_dagger_is_a_hunting_knife(self):
+        self.assertTrue(self.give("DOLCH").tags.has("jagdmesser", category="crafting_tool"))
+        self.assertFalse(self.give("KURZSCHWERT").tags.has("jagdmesser", category="crafting_tool"))

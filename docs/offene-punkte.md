@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 195).
+Tests; mit dem Figurensystem 216).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -116,18 +116,56 @@ Tests; mit dem Figurensystem 195).
     Stufe), und alles, was sie trug, liegt in ihrer Leiche am Ort des
     Kampfs.
   - **Leichen** (`typeclasses/corpse.py`): Ein Gegner hinterlässt eine
-    Leiche mit Beute. Die Beute (`loot` seiner Klasse: Prototyp und
-    Wahrscheinlichkeit) ist etwas anderes als seine Ausrüstung, die mit
-    ihm verschwindet; der Ork lässt immer eine zerfetzte Lederrüstung da,
-    die sich nicht anlegen lässt. `plündere <leiche>` (`plü`) nimmt alles
-    heraus. Nach `regeln.CORPSE_DECAY` (300 Sekunden) zerfällt die
-    Leiche, der Rest liegt am Boden.
+    Leiche. In ihr liegt alles, was er trug (`gear` seiner Klasse:
+    Prototyp und Wahrscheinlichkeit, dass das Stück unbrauchbar wird):
+    jedes Stück heil oder als Rest. Ein Rest (`Gear.ruin`) heißt wie das
+    Stück mit einem Eigenschaftswort davor („zerbrochenes Krummschwert“,
+    „gespaltener Schild“, „zerfetzte Lederrüstung“), lässt sich nicht
+    anlegen und ist eine Einheit Rohstoff (siehe Handwerk unten). Dazu kommt Beute, die
+    erst in der Leiche entsteht (`loot`: Prototyp und Wahrscheinlichkeit);
+    bisher ein Edelstein beim Ork zu 10 %. `plündere <leiche>` (`plü`)
+    nimmt alles heraus. Nach `regeln.CORPSE_DECAY` (300 Sekunden)
+    zerfällt die Leiche, der Rest liegt am Boden.
+- **Handwerk ist begonnen** (geprüft, 07.12.2026, Wegwerf-Server):
+  - **Rohstoffe:** Jeder Prototyp für Ausrüstung nennt sein `material`
+    (Eisen, Holz, Leder; `regeln.MATERIALS`) und das Wort für seinen Rest
+    (`ruined_adjective`; ohne Angabe „zerstört“). Ein Rest trägt das
+    Material als Marke in der Gruppe `crafting_material`, seine
+    Beschreibung nennt es („Rohstoff: Leder“). Das ist die Gruppe, in der
+    Evennias Contrib `game_systems/crafting` Zutaten sucht; der Contrib
+    selbst ist noch nicht eingebunden, Rezepte gibt es keine.
+  - **`zerlege <ding>`** macht aus einem heilen Stück im Besitz seinen
+    Rest.
+  - **Art eines Gegners:** `kind` der Klasse (`tier`, `humanoid`) als
+    Marke in der Gruppe `art`, auch an der Leiche. Was sich verwerten
+    lässt, stellt `harvest` der Klasse ein (Prototyp und das Wort für die
+    verwertete Leiche), unabhängig von der Art; bisher nur die Ratte
+    (`RATTENFELL`, „abgezogen“).
+  - **`verwerte <leiche>`** (`commands/handwerk.py`): braucht ein
+    Werkzeug mit der Marke `jagdmesser` in der Gruppe `crafting_tool`
+    (der Dolch trägt sie), nicht im Kampf, jede Leiche einmal. Probe auf
+    Jagen: kritisch ein makelloses Fell, Erfolg ein Fell, Fehlschlag ein
+    zerschnittenes Fell, Patzer nichts und 1 Schaden (nie tödlich). Das
+    Fell ist das Material `fell`.
+  - **Jagen** ist ein Handwerk (`regeln.CRAFTS`), keine Fertigkeit aus
+    den Charakteristiken: Es beginnt bei 0, steigt nicht mit `steigere`,
+    sondern durch Gebrauch. Je Versuch Erfahrung (Fehlschlag 1, Erfolg 2,
+    kritisch 3, Patzer 0); ein Prozent kostet 1, je volle 10 % des Werts
+    1 mehr, also 150 bis 50 % und 550 bis 100 %. Stand in
+    `db.crafts` der Figur, Anzeige unter `fertigkeiten`.
 - **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
   - Lehrmeister, bei denen man steigert, statt jederzeit.
   - Fertigkeiten über 100; der Überschuss könnte die Abwehr des Gegners
     senken.
   - `nimm <ding> aus <leiche>` für einzelne Stücke; gehört ins Contrib
     `german`.
+  - Geld und ein Wirtschaftssystem; der Besitzer will das erst
+    besprechen.
+  - Mehr als eine Einheit Rohstoff je Rest (ein Plattenpanzer gibt mehr
+    Eisen als ein Dolch).
+  - `zerlege` an ein Handwerk und ein Werkzeug binden; bisher gelingt es
+    immer.
+  - Ein eigenes Jagdmesser mit Bonus; bisher zählt der Dolch.
 - **Bekannte Lücken der Stufe 4** (aus dem Code):
   - Jeder kann jede Leiche plündern, auch die eines anderen Spielers.
   - Der Aufstieg füllt Trefferpunkte und Magiepunkte nicht auf; sie
@@ -811,3 +849,14 @@ README des Contribs nennt sie als Voraussetzung.
   Getragene bleibt in der Leiche. Beute liegt in Leichen und darf von
   der Ausrüstung des Gegners abweichen; Leichen zerfallen. Der Befehl
   heißt `plündere` (07.12.2026).
+- Beute (07.12.2026): Was ein Gegner trägt, liegt nach seinem Tod in der
+  Leiche, heil oder als unbrauchbarer Rest; es bleibt immer etwas zurück.
+  Die Lederrüstung des Orks geht zu 98 % kaputt. Zusätzliche Beute (ein
+  Edelstein) entsteht mit einer Wahrscheinlichkeit. Kein Geld vorerst.
+- Handwerk (07.12.2026): Reste sind Rohstoff nach ihrem Material; das
+  Wort für den Rest steht im Prototyp, sonst „zerstört“; ein Rest behält
+  den Namen des Stücks, der Hinweis „Rohstoff“ steht in der Beschreibung;
+  eine Einheit je Rest. `zerlege` macht heile Stücke zu Rohstoff.
+  `verwerte` gewinnt aus Tierleichen ein Fell, mit `jagdmesser` als Marke
+  des Werkzeugs. Jagen beginnt bei null und steigt nur durch Gebrauch.
+  Ob eine Leiche verwertbar ist, stellt jede Gegnerklasse selbst ein.
