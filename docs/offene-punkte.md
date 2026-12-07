@@ -80,17 +80,6 @@ ausprobiert.
   einem Fehler abbrechen (`KeyError`), weil der Name in die Vorlage für die
   Umstehenden eingesetzt wird. Das Ding ist dann schon bewegt, die
   Umstehenden erfahren nichts. (geprüft mit „Topf {klein}“)
-- **`sag` und `mime` verschlucken Wortanfänge.** Beide erben von `say` und
-  `pose`, dass nach dem Befehlswort kein Leerzeichen nötig ist
-  (`arg_regex = None`). „sagt Hallo“ sagt deshalb „t Hallo“, „sagenhaft“
-  sagt „nhaft“, „mimen wir“ zeigt „n wir“. Bei den englischen Befehlen ist
-  das für `"Hallo` und `:lacht` gedacht; die deutschen haben diese
-  Kurzformen gar nicht. (geprüft am Befehlsparser)
-  Behoben auf dem Branch `claude/wizardly-curie-35s2ev` im Fork (beide
-  verlangen jetzt ein Leerzeichen, ein Test dazu); noch nicht in
-  `feature/german`. Nach dem Mergen diesen Punkt nach „Erledigt“
-  verschieben und in `docs/entwicklungsumgebung.md` die Zahl der Tests
-  von 56 auf 57 setzen.
 - **Gemischte Stapel werden falsch benannt.** Evennia hält Dinge für
   gleich, wenn der Name gleich ist; die Grammatik sieht es nicht. Liegen
   ein roter und ein grüner Apfel da, meldet `nimm 2 Äpfel` „Du nimmst zwei
@@ -383,6 +372,13 @@ README des Contribs nennt sie als Voraussetzung.
   Dinge stehen im Akkusativ, der Empfänger bei `gib` im Dativ. Die Sätze von
   `sag` und `flüster` baut Evennia selbst; das Deutsch kommt aus fünf neuen
   Einträgen der Übersetzung.
+- **`sag` und `mime` verlangen ein Leerzeichen nach dem Befehlswort
+  (07.12.2026, peddn/evennia#8):** Vorher sagte „sagt Hallo“ „t Hallo“ und
+  „mimen wir“ zeigte „n wir“, weil beide von `say` und `pose` erbten, dass
+  der Text direkt am Befehlswort hängen darf. Jetzt sind solche Eingaben
+  kein Befehl mehr. `"Hallo` und `:lacht` gehen weiter über die englischen
+  Befehle. Nebenwirkung: `mime's Hut fällt.` braucht jetzt ein Leerzeichen
+  nach `mime`.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
