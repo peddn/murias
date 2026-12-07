@@ -172,7 +172,7 @@ evennia migrate
 evennia test evennia.contrib.base_systems.german
 ```
 
-**Woran du es erkennst:** `Found 36 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
+**Woran du es erkennst:** `Found 56 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 20 Sekunden).
 
 ### Schritt 7 – Das Contrib in der Spielwiese einschalten
 
@@ -204,6 +204,19 @@ und in `CharacterCmdSet.at_cmdset_creation` nach den Kommentarzeilen eine Zeile 
         # any commands you add below will overload the default ones.
         #
         self.add(GermanCmdSet)
+```
+
+In derselben Datei bekommt auch `AccountCmdSet` eine Zeile, für die Befehle
+des Kontos (`wer`, `ende`). Der Import oben lautet dann
+
+```python
+from evennia.contrib.base_systems.german import GermanAccountCmdSet, GermanCmdSet
+```
+
+und in `AccountCmdSet.at_cmdset_creation`, wieder nach den Kommentarzeilen:
+
+```python
+        self.add(GermanAccountCmdSet)
 ```
 
 Datei `/home/gaming/mud/spielwiese/server/conf/settings.py` – die empfohlenen Einstellungen aus dem README des Contribs. Die vier Zeilen kommen **vor** den Block `try: … secret_settings …` am Ende:

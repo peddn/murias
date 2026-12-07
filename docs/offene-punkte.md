@@ -49,9 +49,21 @@ ausprobiert.
   Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
   `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
   kein Ding trägt. (geprüft)
-- **Nehmen, Ablegen, Inventar fehlen auf Deutsch.** `get`, `drop`,
-  `inventory` sind englisch und bekommen den Nominativ: „You pick up ein
-  alter rostiger Dolch.“ (geprüft)
+- **Noch englisch:** die Befehle des Kontos außer `wer` und `ende` (`page`,
+  `@channel`, `option`, `password`, `ic`, `ooc`, `charcreate`, …), die
+  Befehle vor dem Anmelden (`connect`, `create`, …, 8) und `help`. Die rund 50 Befehle für Builder und
+  Verwaltung bleiben bewusst englisch.
+- **`kürzel` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
+  Dessen Texte stehen fest im Ablauf. Ändert Evennia `nick`, muss
+  `kürzel` von Hand nachgezogen werden.
+- **Rückfragen von `say` und `pose` sind englisch** („Say what?“), weil die
+  Kurzformen `"`, `'` und `:` bei den englischen Befehlen geblieben sind.
+- **Zahlwörter werden nicht verstanden:** `nimm 2 Äpfel` geht, `nimm zwei
+  Äpfel` nicht. (aus dem Code)
+- **Dinge ohne Grammatik haben keine Mehrzahl:** Zwei „Apfel“ ohne Angaben
+  erscheinen als „zwei Apfel“. (geprüft)
+- **`gib` meldet nur den Beteiligten,** nicht den Umstehenden. So macht es
+  auch Evennias `give`.
 - **Kein deutscher Hilfe-Befehl.** `hilfe schau` geht nicht, nur
   `help schau`. (geprüft)
 
@@ -183,9 +195,28 @@ ausprobiert.
 - **Altlast auf der VM `gaming`:** Dinge, die vor der Korrektur an der
   Wildnis dort abgelegt wurden, haben keinen Ort mehr.
 
+### Vorhaben: mehrere Spielfiguren je Konto
+
+Der Besitzer plant Evennias Contrib `rpg/character_creator` (07.12.2026).
+Es verlangt `AUTO_PUPPET_ON_LOGIN = False` und
+`AUTO_CREATE_CHARACTER_WITH_ACCOUNT = False`. Folgen:
+
+- Jeder Spieler landet nach dem Anmelden **außerhalb** einer Figur und
+  wählt sie mit `ic`. Der Bereich außerhalb der Figur ist dann der Eingang
+  ins Spiel und nicht mehr eine Ecke, die niemand sieht. Die Entscheidung,
+  `look` und `nick` am Konto zurückzustellen, muss dann neu getroffen
+  werden: Zu übersetzen wären `look` am Konto, `ic`, `ooc`, `charcreate`,
+  `chardelete` und der Übersichtsbildschirm (`ooc_appearance_template`).
+- Das Menü zur Erstellung einer Figur schreibt jedes Spiel selbst
+  (`CHARGEN_MENU`); das Beispielmenü des Contribs ist englisch.
+- Das Menü wäre der Ort, an dem eine Figur ihre Grammatik bekommen kann
+  (Geschlecht für „der“/„die“ in Meldungen); heute haben Figuren keine.
+- Außerhalb der Figur gelten nur die Befehle des Kontos: `schau`, `kürzel`
+  und die übrigen deutschen Befehle der Figur gibt es dort nicht.
+
 ## 3. Evennias deutsche Übersetzung (`evennia/locale/de`)
 
-Stand 06.12.2026, gezählt mit `msgfmt --statistics`: 152 übersetzt, 87 leer,
+Stand 07.12.2026, gezählt mit `msgfmt --statistics`: 157 übersetzt, 82 leer,
 7 als unsicher markiert; dazu etwa 3 Texte, die im Code stehen, aber in der
 Datei fehlen.
 
@@ -194,9 +225,6 @@ Für Spieler sichtbar und noch englisch:
 | Englisch | Wo |
 |---|---|
 | `somewhere`, `nowhere` | Ortsangaben in Meldungen |
-| `{self} say, "…"` · `{object} says, "…"` | sagen |
-| `{self} whisper to …` · `{object} whispers: …` | flüstern |
-| `You` | das „Du“ in solchen Sätzen |
 | ` (carried)` | Zusatz in der Trefferliste |
 | `A character named '…' already exists.` | Charakter anlegen |
 | `Your current location has ceased to exist, …` | Raum gelöscht |
@@ -214,6 +242,17 @@ Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
 `inventory`, `help`) sind im Evennia-Code gar nicht zum Übersetzen markiert.
 
 ## 4. Beiträge an Evennia
+
+Zwei weitere Fehler in Evennia, beim Bauen von `kürzel` gesehen, nicht
+behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
+
+- `evennia/typeclasses/attributes.py`, Prüfung der `$`-Platzhalter eines
+  Nicks: Verglichen wird nur, ob beide Seiten überhaupt Platzhalter haben,
+  nicht welche. `nick bau $1 = create $1;$2` wird angenommen. (geprüft)
+- `evennia/commands/default/general.py`, `CmdNick.func`: Der Block zum
+  Anzeigen eines Nicks steht dreimal hintereinander; die zweite und dritte
+  Fassung sind unerreichbar und benutzen eine Variable, die es nicht gibt.
+  (gelesen)
 
 Der Fork ist dafür so geordnet (07.12.2026): `main` ist eine Kopie des
 Originals, `feature/german` der Arbeits-Branch mit allem zusammen. Der
@@ -276,6 +315,15 @@ README des Contribs nennt sie als Voraussetzung.
   zurückgesetzt. Das war zugleich das erste Hochladen von der VM über den
   Deploy-Key; es funktioniert.
 
+- **Deutsche Befehle der Gruppe 1 (07.12.2026):** `nimm`, `leg`, `gib`,
+  `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`, `kürzel`,
+  `rechte` im Contrib. Mit `schau` sind damit alle Befehle der Figur
+  übersetzt außer `help`. Dazu vom Konto `wer` und `ende`, in einem
+  eigenen Befehlssatz `GermanAccountCmdSet`.
+  Dinge stehen im Akkusativ, der Empfänger bei `gib` im Dativ. Die Sätze von
+  `sag` und `flüster` baut Evennia selbst; das Deutsch kommt aus fünf neuen
+  Einträgen der Übersetzung.
+
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
@@ -288,6 +336,16 @@ README des Contribs nennt sie als Voraussetzung.
 - `func` in `schau` bleibt, der Satz für „nirgendwo“ steht deutsch im Code.
 - Hilfe-Rubriken: `schau` unter „Allgemein“, `grammatik` unter „Building“.
 - Ausgänge werden mit „und“ aufgezählt.
+- Das deutsche `nick` heißt `kürzel`; ohne Angaben zeigt es die Liste.
+- Vom Konto werden jetzt nur `who` und `quit` übersetzt (`wer`, `ende`).
+  `look` und `nick` am Konto sind zurückgestellt, bis über mehrere
+  Spielfiguren je Konto entschieden ist.
+- `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
+  Kurzformen `"`, `'` und `:` nicht weg.
+- Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
+  (mit `ausr`) für das Inventar. Übersetzt wird nur Gruppe 1 (Handeln in der
+  Welt); Konto, Anmeldung und Verwaltung bleiben vorerst englisch, die
+  Hilfe wird gesondert behandelt.
 - Zugänge bekommen ein Geschlecht wie Dinge im Contrib, statt den Artikel
   fest im Namen zu tragen.
 - Vor einem gesperrten Feld lautet die Antwort „In diese Richtung geht es
