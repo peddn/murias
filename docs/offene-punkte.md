@@ -350,7 +350,7 @@ behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
   Fassung sind unerreichbar und benutzen eine Variable, die es nicht gibt.
   (gelesen)
 
-Drei weitere, beim Bauen von `passwort`, `verbindungen` und `nachricht`
+Vier weitere, beim Bauen von `passwort`, `verbindungen` und `nachricht`
 gesehen, ebenfalls nicht behoben und nicht gemeldet (07.12.2026, Stand
 `98b9df2`); die deutschen Befehle haben sie nicht:
 
