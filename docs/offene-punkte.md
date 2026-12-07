@@ -469,8 +469,8 @@ README des Contribs nennt sie als Voraussetzung.
 - **Deutsche Zeit (07.12.2026):** `TIME_ZONE = "Europe/Berlin"` in
   `server/conf/settings.py`. Zeitangaben des Spiels erscheinen in
   deutscher Zeit mit Sommerzeit; gespeichert wird weiter in Weltzeit.
-  Ein Test prüft es an der Liste von `nachricht`. Auf der VM wirkt es
-  nach dem nächsten `evennia reboot`.
+  Ein Test prüft es an der Liste von `nachricht`. Auf der VM braucht es
+  einen Neustart des Servers (`evennia reboot`); dort nicht ausprobiert.
 - **Die vier neuesten Befehle sind aus dem Paket importierbar
   (07.12.2026, peddn/evennia#11):** `CmdHilfe`, `CmdNachricht`,
   `CmdPasswort` und `CmdVerbindungen` fehlten in `__init__.py` des
