@@ -15,7 +15,7 @@ from commands.default_cmdsets import AccountCmdSet, UnloggedinCmdSet
 from commands.figuren import CmdErschaffe, CmdSpiele
 from typeclasses.characters import Character
 
-from . import chargen
+from . import chargen, regeln
 
 
 class TestNames(SimpleTestCase):
@@ -48,9 +48,30 @@ class TestCharacters(EvenniaCommandTest):
         self.account.unpuppet_all()
         # das Menü schreibt an die Verbindung, nicht an das Konto
         text = self.call(CmdErschaffe(), "", caller=self.account, receiver=self.session)
-        self.assertIn("Wie soll deine Figur heißen?", text)
+        self.assertIn("Eine neue Figur", text)
         self.assertIn("abbrechen: später weitermachen", text)
         return self.session.new_char
+
+    def enter(self, *inputs):
+        """Gibt im Menü nacheinander ein und liefert, was die letzte Eingabe ausgab."""
+        seen = []
+        original = self.session.msg
+        self.session.msg = lambda *args, **kwargs: seen.append(str((args, kwargs)))
+        try:
+            for text in inputs:
+                seen.clear()
+                self.menu().parse_input(text)
+        finally:
+            self.session.msg = original
+        return "".join(seen)
+
+    def start_at_name(self):
+        """Beginnt eine Figur und geht ohne Änderungen bis zur Frage nach dem Namen."""
+        character = self.start()
+        text = self.enter("weiter", "mensch", "weiter", "weiter", "weiter")
+        self.assertIn("Wie soll deine Figur heißen?", text)
+        self.assertEqual(character.db.chargen_step, "menunode_name")
+        return character
 
     def test_settings(self):
         self.assertFalse(settings.AUTO_PUPPET_ON_LOGIN)
@@ -90,60 +111,148 @@ class TestCharacters(EvenniaCommandTest):
         self.assertFalse(chargen.name_taken("Char", self.char1))
         self.assertFalse(chargen.name_taken("Niemand"))
 
+    def test_read_assignment(self):
+        names = {"str": "Stärke", "siz": "Statur", "con": "Konstitution"}
+        current = {"str": 8, "siz": 8, "con": 8}
+        self.assertEqual(chargen.read_assignment("str 14", names, current), ("str", 14))
+        self.assertEqual(chargen.read_assignment(" Stärke  14 ", names, current), ("str", 14))
+        self.assertEqual(chargen.read_assignment("kon +2", names, current), ("con", 10))
+        self.assertEqual(chargen.read_assignment("stat -1", names, current), ("siz", 7))
+        for bad in ("", "str", "14", "str viel", "str 1 4x"):
+            with self.assertRaisesMessage(ValueError, "nicht verstanden"):
+                chargen.read_assignment(bad, names, current)
+        # "st" passt auf Stärke und Statur, "mut" auf nichts
+        for bad in ("st 12", "mut 12"):
+            with self.assertRaisesMessage(ValueError, "kenne ich hier nicht"):
+                chargen.read_assignment(bad, names, current)
+
     def test_create_a_character(self):
         character = self.start()
         self.assertIsInstance(character, Character)
         self.assertEqual(character.db.chargen_step, "menunode_welcome")
         self.assertIn(character, self.account.characters)
-        # ungültig, vergeben, dann gut
-        self.menu().parse_input("T0m")
-        self.assertEqual(character.db.chargen_step, "menunode_welcome")
-        self.menu().parse_input("char")
-        self.assertEqual(character.db.chargen_step, "menunode_welcome")
-        self.menu().parse_input(" jÖRG")
+        text = self.enter("weiter")
+        self.assertEqual(character.db.chargen_step, "menunode_folk")
+        self.assertIn("Menschen sind vielseitig", text)
+        self.assertIn("Elfen sind flink", text)
+        # Volk: Die Werte beginnen bei denen des Volks
+        text = self.enter("elf")
+        self.assertEqual(character.db.chargen_step, "menunode_characteristics")
+        self.assertEqual(character.db.folk, "elf")
+        self.assertEqual(character.characteristics["dex"], 17)
+        self.assertIn("Charakteristiken|n (Elf)", text)
+        self.assertIn("Punkte übrig: |w10|n", text)
+        self.assertIn("(9 bis 24)", text)
+        # Charakteristiken
+        text = self.enter("gewandtheit 21")
+        self.assertEqual(character.characteristics["dex"], 21)
+        self.assertIn("Punkte übrig: |w6|n", text)
+        text = self.enter("str 16")
+        self.assertIn("Stärke liegt bei Elfen zwischen 5 und 15.", text)
+        text = self.enter("int +7")
+        self.assertIn("Dafür fehlt dir 1 Punkt.", text)
+        text = self.enter("unsinn")
+        self.assertIn("Das habe ich nicht verstanden.", text)
+        self.assertEqual(character.characteristics["str"], 10)
+        self.assertEqual(character.characteristics["int"], 17)
+        self.assertEqual(character.db.chargen_step, "menunode_characteristics")
+        # Abwehr: Grundwert Ausweichen ist Gewandtheit + 10
+        text = self.enter("weiter")
+        self.assertEqual(character.db.chargen_step, "menunode_resistance")
+        self.assertIn("zum nächsten Schritt (du hast noch 50 Punkte übrig)", text)
+        text = self.enter("ausweichen 30")
+        self.assertEqual(character.traits.dodge.points, 30)
+        self.assertEqual(character.traits.dodge.value, 61)
+        self.assertIn("Ausweichen                31 +     30 =   61   Veteran", text)
+        self.assertIn("Punkte übrig: |w20|n", text)
+        text = self.enter("zäh 25")
+        self.assertIn("Dafür fehlen dir 5 Punkte.", text)
+        text = self.enter("ausweichen 31")
+        self.assertIn("In eine Fertigkeit gehen 0 bis 30 Punkte.", text)
+        text = self.enter("nahkampf 10")
+        self.assertIn("„nahkampf“ kenne ich hier nicht.", text)
+        self.enter("seelen +20")
+        self.assertEqual(character.traits.persistence.points, 20)
+        # Kampf
+        text = self.enter("weiter")
+        self.assertEqual(character.db.chargen_step, "menunode_combat")
+        self.assertIn("Fernkampf", text)
+        self.enter("fern 30", "nah 20")
+        self.assertEqual(character.traits.ranged.value, 21 + 17 + 30)
+        self.assertEqual(character.traits.close.points, 20)
+        # zurück und wieder vor: nichts geht verloren, und ohne übrige Punkte
+        # mahnt "weiter" nicht
+        text = self.enter("zurück")
+        self.assertEqual(character.db.chargen_step, "menunode_resistance")
+        self.assertIn("Punkte übrig: |w0|n", text)
+        self.assertNotIn("du hast noch", text)
+        self.enter("weiter", "weiter")
+        self.assertEqual(character.db.chargen_step, "menunode_name")
+        # Name: ungültig, vergeben, dann gut
+        self.enter("T0m")
+        self.assertEqual(character.db.chargen_step, "menunode_name")
+        self.enter("char")
+        self.assertEqual(character.db.chargen_step, "menunode_name")
+        self.enter(" jÖRG")
         self.assertEqual(character.key, "Jörg")
         self.assertEqual(character.db.chargen_step, "menunode_confirm_name")
         # doch anders
-        self.menu().parse_input("nein")
-        self.assertEqual(character.db.chargen_step, "menunode_welcome")
-        self.menu().parse_input("tom")
-        self.menu().parse_input("ja")
+        self.enter("nein")
+        self.assertEqual(character.db.chargen_step, "menunode_name")
+        self.enter("tom", "ja")
         self.assertEqual(character.key, "Tom")
         self.assertIsNone(character.db.chargen_step)
+        self.assertEqual(character.traits.dodge.value, 61)
+        self.assertEqual(character.traits.hp.value, character.traits.hp.max)
         # der Contrib betritt danach mit der Figur das Spiel
         self.assertEqual(self.account.get_puppet(self.session), character)
         self.assertIsNotNone(character.location)
 
-    def test_messages_of_the_menu(self):
+    def test_changing_folk_resets_characteristics(self):
         character = self.start()
-        self.account.msg = self.session.msg = lambda *args, **kwargs: seen.append((args, kwargs))
-        seen = []
-        self.menu().parse_input("T0m")
-        self.assertIn("nur aus Buchstaben", str(seen))
-        self.assertIn("Gib einen anderen Namen ein.", str(seen))
-        seen.clear()
-        self.menu().parse_input("Char")
-        self.assertIn("Der Name Char ist schon vergeben.", str(seen))
-        seen.clear()
-        self.menu().parse_input("Tom")
-        self.assertIn("Deine Figur heißt dann |wTom|n. Bleibt es dabei?", str(seen))
+        self.enter("weiter", "mensch", "str 18", "zurück")
+        self.assertEqual(character.db.chargen_step, "menunode_folk")
+        # dasselbe Volk noch einmal: Die Werte bleiben
+        self.enter("mensch")
+        self.assertEqual(character.characteristics["str"], 18)
+        self.enter("zurück", "elf")
+        self.assertEqual(character.characteristics, regeln.FOLKS["elf"].start)
+        self.enter("zurück", "mensch")
+        self.assertEqual(character.characteristics, regeln.FOLKS["mensch"].start)
+
+    def test_messages_of_the_menu(self):
+        character = self.start_at_name()
+        text = self.enter("T0m")
+        self.assertIn("nur aus Buchstaben", text)
+        self.assertIn("Gib einen anderen Namen ein.", text)
+        text = self.enter("Char")
+        self.assertIn("Der Name Char ist schon vergeben.", text)
+        text = self.enter("Tom")
+        self.assertIn("Deine Figur heißt dann |wTom|n. Bleibt es dabei?", text)
         self.assertEqual(character.key, "Tom")
 
     def test_stop_and_resume(self):
         character = self.start()
-        self.menu().parse_input("Tom")
-        self.menu().parse_input("abbrechen")
+        self.enter("weiter", "elf", "dex 20", "abbrechen")
         self.assertIsNone(self.session.ndb._evmenu)
-        self.assertEqual(character.db.chargen_step, "menunode_confirm_name")
+        self.assertEqual(character.db.chargen_step, "menunode_characteristics")
         # in der Übersicht steht sie als unfertig, ohne Namen
         text = self.account.at_look(target=self.account.characters, session=self.session)
         self.assertIn("|Yin Arbeit|n (|werschaffe|n zum Weitermachen)", text)
+        # `erschaffe` macht an derselben Stelle mit denselben Werten weiter
+        text = self.call(CmdErschaffe(), "", caller=self.account, receiver=self.session)
+        self.assertIn("Charakteristiken", text)
+        self.assertIs(self.session.new_char, character)
+        self.assertEqual(character.characteristics["dex"], 20)
+        self.enter("weiter", "weiter", "weiter", "Tom", "abbrechen")
+        self.assertEqual(character.db.chargen_step, "menunode_confirm_name")
+        text = self.account.at_look(target=self.account.characters, session=self.session)
         self.assertNotIn("Tom", text)
         # `spiele Tom` führt ins Menü zurück statt mit der unfertigen Figur ins Spiel
         self.call(CmdSpiele(), "Tom", caller=self.account)
         self.assertIsNone(self.account.get_puppet(self.session))
         self.assertIs(self.session.new_char, character)
-        self.menu().parse_input("ja")
+        self.enter("ja")
         self.assertIsNone(character.db.chargen_step)
         self.assertEqual(self.account.get_puppet(self.session), character)
 

@@ -1,0 +1,142 @@
+"""
+Tests für die Werte einer Figur (`typeclasses/characters.py`,
+`world/traits.py`) und die Befehle, die sie anzeigen (`commands/werte.py`).
+
+    evennia test --settings settings.py world
+
+"""
+
+from unittest.mock import patch
+
+from evennia.contrib.rpg.traits import TraitException, TraitHandler
+from evennia.utils.test_resources import EvenniaCommandTest
+
+from commands.default_cmdsets import CharacterCmdSet
+from commands.werte import CmdAttribute, CmdCharakteristiken, CmdFertigkeiten
+
+from . import regeln
+
+
+class TestValues(EvenniaCommandTest):
+    """Läuft mit den Einstellungen des Spiels: `char1` ist eine Figur von murias."""
+
+    def set_values(self, **values):
+        """Setzt Charakteristiken von `char1`."""
+        for key, value in values.items():
+            self.char1.traits.get(key).base = value
+
+    def test_new_character_is_an_average_human(self):
+        self.assertEqual(self.char1.db.folk, "mensch")
+        self.assertEqual(self.char1.characteristics, regeln.FOLKS["mensch"].start)
+        self.assertEqual(self.char1.traits.hp.max, 8)
+        self.assertEqual(self.char1.traits.hp.value, 8)
+        self.assertEqual(self.char1.traits.mp.value, 8)
+        self.assertEqual(self.char1.traits.dodge.value, 18)
+        self.assertEqual(self.char1.traits.personal_magic.value, 24)
+        self.assertEqual(self.char1.damage_modifier, (0, 0))
+
+    def test_values_are_whole_numbers(self):
+        for key in ("str", "hp", "mp", "dodge"):
+            self.assertIsInstance(self.char1.traits.get(key).value, int, key)
+        self.assertIsInstance(self.char1.traits.hp.max, int)
+
+    def test_derived_values_follow_the_characteristics(self):
+        self.set_values(con=13, siz=14, pow=15, dex=12, str=17)
+        self.assertEqual(self.char1.traits.hp.max, 14)  # 13,5 aufgerundet
+        self.assertEqual(self.char1.traits.hp.value, 14)
+        self.assertEqual(self.char1.traits.mp.max, 15)
+        self.assertEqual(self.char1.traits.dodge.value, 22)
+        self.assertEqual(self.char1.traits.resilience.value, 28)
+        self.assertEqual(self.char1.traits.close.value, 29)
+        self.assertEqual(self.char1.damage_modifier, (1, 6))
+
+    def test_hit_points_can_be_lost_and_restored(self):
+        self.char1.traits.hp.current -= 5
+        self.assertEqual(self.char1.traits.hp.value, 3)
+        self.assertEqual(self.char1.traits.hp.max, 8)
+        self.char1.traits.hp.current -= 10
+        self.assertEqual(self.char1.traits.hp.value, 0)
+        self.char1.traits.hp.current += 100
+        self.assertEqual(self.char1.traits.hp.value, 8)
+        self.char1.traits.hp.current = 2
+        self.char1.traits.hp.reset()
+        self.assertEqual(self.char1.traits.hp.value, 8)
+
+    def test_values_survive_a_reload(self):
+        self.set_values(str=15)
+        self.char1.traits.dodge.points = 20
+        self.char1.traits.hp.current = 4
+        # ein frischer Handler liest alles neu aus der Datenbank
+        traits = TraitHandler(self.char1)
+        self.assertEqual(traits.str.value, 15)
+        self.assertEqual(traits.dodge.points, 20)
+        self.assertEqual(traits.dodge.value, 38)
+        self.assertEqual(traits.hp.value, 4)
+
+    def test_skill_points_and_limits(self):
+        skill = self.char1.traits.dodge
+        self.assertEqual((skill.base, skill.points, skill.level), (18, 0, "Anfänger"))
+        skill.points = 30
+        self.assertEqual((skill.value, skill.level), (48, "Lehrling"))
+        skill.mod = 20
+        self.assertEqual(skill.value, 68)
+        skill.mod = 90
+        self.assertEqual((skill.value, skill.level), (100, "Meister"))
+        skill.mod = -90
+        self.assertEqual(skill.value, 0)
+        self.assertEqual(str(self.char1.traits.close), "Nahkampf 16% (Anfänger)")
+
+    def test_derived_bases_cannot_be_set(self):
+        for key in ("hp", "mp", "dodge"):
+            with self.assertRaises(TraitException, msg=key):
+                self.char1.traits.get(key).base = 50
+
+    def test_skill_test_rolls_a_d100(self):
+        self.char1.traits.dodge.points = 30  # Wert 48
+        expected = {
+            47: regeln.SUCCESS,
+            48: regeln.SUCCESS,
+            44: regeln.CRITICAL,
+            49: regeln.FAILURE,
+            55: regeln.FUMBLE,
+        }
+        for rolled, outcome in expected.items():
+            with patch("typeclasses.characters.roll", return_value=rolled) as roll:
+                self.assertEqual(self.char1.skill_test("dodge"), outcome, rolled)
+                roll.assert_called_once_with(1, 100)
+        with patch("typeclasses.characters.roll", return_value=60):
+            self.assertEqual(self.char1.skill_test("dodge", modifier=20), regeln.SUCCESS)
+
+    def test_commands_are_available(self):
+        cmdset = CharacterCmdSet()
+        cmdset.at_cmdset_creation()
+        for key in ("charakteristiken", "attribute", "fertigkeiten"):
+            self.assertTrue(cmdset.get(key), key)
+        self.assertEqual(CmdCharakteristiken.aliases, ["char"])
+        self.assertEqual(CmdAttribute.aliases, ["attr"])
+        self.assertEqual(CmdFertigkeiten.aliases, ["fert"])
+
+    def test_charakteristiken(self):
+        self.set_values(str=17, cha=5)
+        text = self.call(CmdCharakteristiken(), "")
+        for line in (
+            "Stärke          STR    17",
+            "Charisma        CHA     5",
+            "Statur          SIZ     8",
+        ):
+            self.assertIn(line, text)
+
+    def test_attribute(self):
+        self.set_values(str=17, siz=14)
+        self.char1.traits.hp.current = 6
+        text = self.call(CmdAttribute(), "")
+        self.assertIn("Trefferpunkte  6 von 11", text)
+        self.assertIn("Magiepunkte    8 von 8", text)
+        self.assertIn("Schadensbonus  +1W6", text)
+
+    def test_fertigkeiten(self):
+        self.char1.traits.dodge.points = 30
+        text = self.call(CmdFertigkeiten(), "")
+        self.assertIn("Ausweichen         48 %  Lehrling", text)
+        self.assertIn("Persönliche Magie  24 %  Anfänger", text)
+        self.assertEqual(text.count("%"), len(regeln.SKILLS))

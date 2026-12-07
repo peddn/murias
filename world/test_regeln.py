@@ -140,3 +140,92 @@ class TestSkillTest(SimpleTestCase):
             regeln.skill_test(50, 0)
         with self.assertRaises(ValueError):
             regeln.skill_test(50, 101)
+
+
+class TestFolks(SimpleTestCase):
+    """Völker und das Verteilen der Punkte bei der Erschaffung."""
+
+    def test_folks_are_complete(self):
+        self.assertEqual(list(regeln.FOLKS), ["mensch", "elf"])
+        self.assertIn(regeln.DEFAULT_FOLK, regeln.FOLKS)
+        for key, folk in regeln.FOLKS.items():
+            for values in (folk.start, folk.minimum, folk.maximum):
+                self.assertEqual(list(values), list(regeln.CHARACTERISTICS), key)
+            for name in regeln.CHARACTERISTICS:
+                self.assertLessEqual(folk.minimum[name], folk.start[name], (key, name))
+                self.assertLessEqual(folk.start[name], folk.maximum[name], (key, name))
+
+    def test_folks_are_about_equal(self):
+        totals = {key: sum(folk.start.values()) + folk.points for key, folk in regeln.FOLKS.items()}
+        self.assertEqual(totals, {"mensch": 96, "elf": 99})
+
+    def test_characteristic_points_left(self):
+        values = dict(regeln.FOLKS["mensch"].start)
+        self.assertEqual(regeln.characteristic_points_left("mensch", values), 40)
+        values["str"] = 12
+        values["cha"] = 6
+        self.assertEqual(regeln.characteristic_points_left("mensch", values), 38)
+        self.assertEqual(
+            regeln.characteristic_points_left("elf", dict(regeln.FOLKS["elf"].start)), 10
+        )
+
+    def test_characteristic_problem(self):
+        values = dict(regeln.FOLKS["mensch"].start)
+        self.assertEqual(regeln.characteristic_problem("mensch", values, "str", 18), "")
+        self.assertEqual(regeln.characteristic_problem("mensch", values, "str", 3), "")
+        self.assertEqual(
+            regeln.characteristic_problem("mensch", values, "str", 19),
+            "Stärke liegt bei Menschen zwischen 3 und 18.",
+        )
+        self.assertEqual(
+            regeln.characteristic_problem("mensch", values, "siz", 7),
+            "Statur liegt bei Menschen zwischen 8 und 18.",
+        )
+        # 40 Punkte reichen für vier Werte auf 18, nicht für mehr
+        for key in ("str", "con", "dex", "siz"):
+            values[key] = 18
+        self.assertEqual(regeln.characteristic_points_left("mensch", values), 0)
+        self.assertEqual(
+            regeln.characteristic_problem("mensch", values, "int", 10),
+            "Dafür fehlen dir 2 Punkte.",
+        )
+        # senken geht immer, und ein Tausch innerhalb der Punkte auch
+        self.assertEqual(regeln.characteristic_problem("mensch", values, "str", 16), "")
+
+    def test_characteristic_problem_elf(self):
+        values = dict(regeln.FOLKS["elf"].start)
+        self.assertEqual(regeln.characteristic_problem("elf", values, "dex", 24), "")
+        self.assertEqual(
+            regeln.characteristic_problem("elf", values, "str", 16),
+            "Stärke liegt bei Elfen zwischen 5 und 15.",
+        )
+        self.assertEqual(
+            regeln.characteristic_problem("elf", values, "int", 28),
+            "Intelligenz liegt bei Elfen zwischen 9 und 24.",
+        )
+
+    def test_skill_points(self):
+        points = dict.fromkeys(regeln.SKILLS, 0)
+        self.assertEqual(regeln.skill_points_left("resistance", points), 50)
+        self.assertEqual(regeln.skill_points_problem(points, "dodge", 30), "")
+        self.assertEqual(
+            regeln.skill_points_problem(points, "dodge", 31),
+            "In eine Fertigkeit gehen 0 bis 30 Punkte.",
+        )
+        self.assertEqual(
+            regeln.skill_points_problem(points, "dodge", -1),
+            "In eine Fertigkeit gehen 0 bis 30 Punkte.",
+        )
+        points["dodge"] = 30
+        points["close"] = 30  # andere Gruppe, zählt hier nicht mit
+        self.assertEqual(regeln.skill_points_left("resistance", points), 20)
+        self.assertEqual(regeln.skill_points_problem(points, "persistence", 20), "")
+        self.assertEqual(
+            regeln.skill_points_problem(points, "persistence", 25),
+            "Dafür fehlen dir 5 Punkte.",
+        )
+        self.assertEqual(regeln.skill_points_problem(points, "dodge", 10), "")
+        self.assertEqual(
+            regeln.skill_points_problem(points, "persistence", 21),
+            "Dafür fehlt dir 1 Punkt.",
+        )

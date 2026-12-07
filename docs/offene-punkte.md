@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit `world/regeln.py` 93).
+Tests; mit dem Figurensystem 113).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -28,35 +28,39 @@ Tests; mit `world/regeln.py` 93).
   „OpenQuest“ darf außerhalb des Vermerks nicht im Spiel auftauchen
   (Spielname, Begrüßung, Hilfetexte); Logo und Spielwelt des Regelwerks
   sind tabu.
-- **Stufe 1** (Werte, Erschaffung, Anzeigebefehle), in dieser Reihenfolge:
-  1. `world/regeln.py` – Formeln und Probe als reine Funktionen.
-     **Erledigt**, 15 Tests in `world/test_regeln.py`.
-  2. Werte an der Figur (`typeclasses/characters.py`) mit Evennias
-     Contribs `rpg/traits` und `rpg/dice`, wie im alten Code.
-  3. Menü `world/chargen.py`: Volk → Charakteristiken → Abwehr → Kampf →
-     Name → Ende. Jeder Knoten setzt `chargen_step` und bietet
-     „abbrechen“.
-  4. Befehle `charakteristiken`, `attribute` (kurz `attr`),
-     `fertigkeiten`.
+- **Stufe 1 ist gebaut** (Werte, Erschaffung, Anzeigebefehle) und am
+  laufenden Server ausprobiert (geprüft, 07.12.2026, Wegwerf-Server):
+  - `world/regeln.py` – Formeln, Probe, Völker, Punkteregeln; reine
+    Funktionen. Hier stehen alle Zahlen an einer Stelle.
+  - `world/traits.py` und `typeclasses/characters.py` – die Werte an der
+    Figur, mit Evennias Contribs `rpg/traits` und `rpg/dice`.
+  - `world/chargen.py` – Menü: Begrüßung → Volk → Charakteristiken →
+    Abwehr → Kampf → Name → Bestätigung → Ende.
+  - `commands/werte.py` – `charakteristiken` (`char`), `attribute`
+    (`attr`), `fertigkeiten` (`fert`).
 - **Stufe 2** Ausrüstung und Waffen, **Stufe 3** Kampf: eigener Bau im
   5-Sekunden-Takt wie im alten `CombatManager`. Evennias `turnbattle`
   passt nicht (zugweise mit Bedenkzeit); Vorlage zum Nachlesen ist
   `contrib/tutorials/evadventure` (`combat_twitch.py`, `equipment.py`).
-- **Noch mit dem Besitzer zu besprechen, vor Schritt 3:**
-  - Punkte für Charakteristiken: 30 (SRD) oder 40 (alter Code)? Vorschlag:
-    Menschen 40 ab Startwert 8, Elfen 10 ab den Durchschnittswerten des
-    SRD (10/11/17/10/17/13/11); das ergibt 96 gegen 99 Punkte.
-  - Grenzen für Elfen: Vorschlag kleinster und größter erwürfelbarer Wert
-    (5–15, 3–18, 9–24, 5–15, 9–24, 8–18, 3–18).
-  - Höchstens 30 Punkte je Fertigkeit bei der Erschaffung (SRD; fehlt im
-    alten Code)?
-  - „Volk“ oder „Rasse“ als Wort im Spiel?
-  - Kurzform von `besitz` (Vorschlag `bes`) und die Namen der Befehle
-    zum An- und Ablegen (das alte `rüste … in … aus` hat ein
-    nachgestelltes Wort).
-- **Folgearbeit im Contrib:** Das Inventar soll `besitz` heißen statt
-  `ausrüstung`; `ausrüstung` wird frei für Angelegtes. Braucht zwei Pull
-  Requests (Fork, dann *murias*). Noch nicht begonnen.
+  Vorher mit dem Besitzer klären: die Namen der Befehle zum An- und
+  Ablegen (das alte `rüste … in … aus` hat ein nachgestelltes Wort).
+- **Folgearbeit im Contrib:** Das Inventar soll `besitz` heißen (kurz
+  `bes`) statt `ausrüstung`; `ausrüstung` wird frei für Angelegtes.
+  Braucht zwei Pull Requests (Fork, dann *murias*). Noch nicht begonnen.
+- **Bekannte Lücken der Stufe 1** (aus dem Code):
+  - Figuren, die vor dem Einbau entstanden sind, haben keine Werte; die
+    drei Befehle scheitern bei ihnen. Entschieden ist: löschen und neu
+    erschaffen, kein Nachtrag.
+  - Der Abgleich mit dem alten Menü: Statt vier Knoten je Wert (wählen,
+    erhöhen/senken, Betrag, bestätigen) tippt der Spieler `stärke 14`
+    oder `ausweichen 20`. Der Besitzer hat das noch nicht gesehen.
+  - Die Texte zu den Völkern in `regeln.FOLKS` sind Platzhalter von
+    einem Satz.
+  - „Persönliche Magie“ hat einen Wert, aber es gibt noch keine Zauber
+    und keine Punkte dafür. Trefferpunkte und Magiepunkte erholen sich
+    noch nicht von selbst.
+  - Elfen bekommen bei der Erschaffung als Obergrenze den größten
+    erwürfelbaren Wert, nicht „plus drei“ wie eine Lesart des SRD.
 
 **Was eine neue Sitzung wissen muss:**
 
@@ -419,9 +423,9 @@ Gebaut am 07.12.2026 (siehe „Erledigt“). Was dabei offen geblieben ist:
   Kanal-Befehle und `option`.
 - **`charcreate` und `ic` bleiben daneben erhalten;** `charcreate` führt
   in dasselbe deutsche Menü. (aus dem Code)
-- **Das Menü fragt nur den Namen.** Grammatik für Figuren (Geschlecht für
-  „er“/„sie“) und eine Beschreibung wären weitere Knoten; die
-  Beschreibung setzt man bis dahin mit `beschreibe`.
+- **Das Menü fragt Volk, Werte und Namen, sonst nichts.** Grammatik für
+  Figuren (Geschlecht für „er“/„sie“) und eine Beschreibung wären weitere
+  Knoten; die Beschreibung setzt man bis dahin mit `beschreibe`.
 
 ## 3. Evennias deutsche Übersetzung (`evennia/locale/de`)
 
@@ -654,7 +658,10 @@ README des Contribs nennt sie als Voraussetzung.
 - Figurensystem (07.12.2026): Regeln nach dem OpenQuest-SRD (CC BY 4.0).
   Erste Stufe sind Werte, Erschaffung und Anzeigebefehle; Ausrüstung und
   Kampf folgen getrennt. Im Menü kommt der Name zuletzt. Völker: Menschen
-  und Elfen mit eigenen Grenzen (Zahlen noch offen). Wissens- und
+  und Elfen mit eigenen Grenzen: Menschen verteilen 40 Punkte ab
+  Startwert 8, Elfen 10 Punkte ab den Durchschnittswerten des SRD,
+  Grenzen sind der kleinste und größte erwürfelbare Wert. Höchstens 30
+  Punkte je Fertigkeit. Im Spiel heißt es „Volk“. Wissens- und
   Alltagsfertigkeiten vorerst nicht. Befehle `charakteristiken`,
   `attribute` (kurz `attr`), `fertigkeiten`. Vorhandene Figuren werden
   bei Änderungen gelöscht und neu erschaffen, nicht nachgerüstet.

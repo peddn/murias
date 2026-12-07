@@ -16,13 +16,18 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   dem Evennia-Contrib `grid/wilderness`. Enthält keinen Weltinhalt.
 - `world/nereid/` – Testwelt: Kartenebenen (`maps/*.map`), Biome, Regionen,
   Überlagerungen und Texte.
-- `world/chargen.py` – das Menü, in dem eine neue Spielfigur entsteht. Ein
-  Konto hat bis zu drei Figuren; die Befehle dazu (`erschaffe`, `spiele`)
-  stehen in `commands/figuren.py`, die übrigen kommen aus dem Contrib
-  `german`.
+- `world/chargen.py` – das Menü, in dem eine neue Spielfigur entsteht: Volk,
+  Charakteristiken, Fertigkeiten, zuletzt der Name. Ein Konto hat bis zu
+  drei Figuren; die Befehle dazu (`erschaffe`, `spiele`) stehen in
+  `commands/figuren.py`, die übrigen kommen aus dem Contrib `german`.
 - `world/regeln.py` – die Spielregeln für Figuren als reine Funktionen:
   Trefferpunkte, Schadensbonus, Grundwerte der Fertigkeiten, die Probe mit
-  dem W100. Noch an nichts angeschlossen.
+  dem W100, Völker und die Punkte bei der Erschaffung. Alle Zahlen stehen
+  hier.
+- `world/traits.py`, `typeclasses/characters.py` – die Werte an der Figur,
+  aufbauend auf Evennias Contribs `rpg/traits` und `rpg/dice`.
+- `commands/werte.py` – `charakteristiken`, `attribute`, `fertigkeiten`
+  zeigen einer Figur ihre Werte.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 

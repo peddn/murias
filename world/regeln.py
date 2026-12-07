@@ -31,6 +31,47 @@ CHARACTERISTICS = {
     "cha": "Charisma",
 }
 
+Folk = namedtuple("Folk", "name plural desc start points minimum maximum")
+
+
+def _values(*numbers):
+    """Ordnet sieben Zahlen den Charakteristiken in ihrer Reihenfolge zu."""
+    return dict(zip(CHARACTERISTICS, numbers))
+
+
+# Die spielbaren Völker. `start` sind die Werte, mit denen die Erschaffung
+# beginnt, `points` die Punkte, die der Spieler darauf verteilt, `minimum`
+# und `maximum` die Grenzen bei der Erschaffung. Menschen beginnen überall
+# niedrig und formen sich frei; Elfen beginnen bei ihren Durchschnittswerten
+# und haben wenig Spielraum.
+FOLKS = {
+    "mensch": Folk(
+        name="Mensch",
+        plural="Menschen",
+        desc="Menschen sind vielseitig: Aus ihnen wird, was immer sie aus sich machen.",
+        start=_values(8, 8, 8, 8, 8, 8, 8),
+        points=40,
+        minimum=_values(3, 3, 3, 8, 8, 3, 3),
+        maximum=_values(18, 18, 18, 18, 18, 18, 18),
+    ),
+    "elf": Folk(
+        name="Elf",
+        plural="Elfen",
+        desc="Elfen sind flink und klug, aber zierlich und weniger kräftig als Menschen.",
+        start=_values(10, 11, 17, 10, 17, 13, 11),
+        points=10,
+        minimum=_values(5, 3, 9, 5, 9, 8, 3),
+        maximum=_values(15, 18, 24, 15, 24, 18, 18),
+    ),
+}
+
+DEFAULT_FOLK = "mensch"
+
+# Punkte, die bei der Erschaffung auf die Fertigkeiten einer Gruppe verteilt
+# werden, und wie viele davon höchstens in eine einzelne Fertigkeit gehen.
+SKILL_POINTS = {"resistance": 50, "combat": 50}
+SKILL_POINTS_EACH = 30
+
 Skill = namedtuple("Skill", "name group base")
 
 # Der Grundwert jeder Fertigkeit ist eine Funktion der Charakteristiken;
@@ -220,3 +261,89 @@ def skill_test(skill, roll, modifier=0):
     if roll <= skill + modifier and roll != 100:
         return CRITICAL if doubles else SUCCESS
     return FUMBLE if doubles else FAILURE
+
+
+def _missing_points(missing):
+    """Sagt dem Spieler, wie viele Punkte für seinen Wunsch fehlen."""
+    if missing == 1:
+        return "Dafür fehlt dir 1 Punkt."
+    return f"Dafür fehlen dir {missing} Punkte."
+
+
+def characteristic_points_left(folk, values):
+    """
+    Zählt, wie viele Punkte bei der Erschaffung noch zu verteilen sind.
+
+    Args:
+        folk (str): Der Schlüssel des Volks in `FOLKS`.
+        values (dict): Die jetzigen Charakteristiken, Kürzel zu Wert.
+
+    Returns:
+        int: Die übrigen Punkte. Wer einen Wert unter den Startwert senkt,
+        bekommt die Punkte dafür zurück.
+
+    """
+    start = FOLKS[folk].start
+    return FOLKS[folk].points - sum(values[key] - start[key] for key in CHARACTERISTICS)
+
+
+def characteristic_problem(folk, values, key, new_value):
+    """
+    Prüft, ob eine Charakteristik bei der Erschaffung auf einen Wert
+    gesetzt werden darf.
+
+    Args:
+        folk (str): Der Schlüssel des Volks in `FOLKS`.
+        values (dict): Die jetzigen Charakteristiken, Kürzel zu Wert.
+        key (str): Das Kürzel der Charakteristik, die sich ändern soll.
+        new_value (int): Der gewünschte Wert.
+
+    Returns:
+        str: Was dagegen spricht, oder ein leerer Text, wenn es geht.
+
+    """
+    name = CHARACTERISTICS[key]
+    minimum, maximum = FOLKS[folk].minimum[key], FOLKS[folk].maximum[key]
+    if not minimum <= new_value <= maximum:
+        return f"{name} liegt bei {FOLKS[folk].plural} zwischen {minimum} und {maximum}."
+    missing = (new_value - values[key]) - characteristic_points_left(folk, values)
+    if missing > 0:
+        return _missing_points(missing)
+    return ""
+
+
+def skill_points_left(group, points):
+    """
+    Zählt, wie viele Punkte einer Fertigkeitsgruppe noch zu verteilen sind.
+
+    Args:
+        group (str): Die Gruppe, ein Schlüssel von `SKILL_POINTS`.
+        points (dict): Die schon verteilten Punkte, Fertigkeit zu Punkten.
+
+    Returns:
+        int: Die übrigen Punkte.
+
+    """
+    return SKILL_POINTS[group] - sum(points[key] for key in skills_in_group(group))
+
+
+def skill_points_problem(points, key, new_points):
+    """
+    Prüft, ob bei der Erschaffung so viele Punkte in eine Fertigkeit gehen
+    dürfen.
+
+    Args:
+        points (dict): Die schon verteilten Punkte, Fertigkeit zu Punkten.
+        key (str): Der Schlüssel der Fertigkeit, die sich ändern soll.
+        new_points (int): Die gewünschten Punkte in dieser Fertigkeit.
+
+    Returns:
+        str: Was dagegen spricht, oder ein leerer Text, wenn es geht.
+
+    """
+    if not 0 <= new_points <= SKILL_POINTS_EACH:
+        return f"In eine Fertigkeit gehen 0 bis {SKILL_POINTS_EACH} Punkte."
+    missing = (new_points - points[key]) - skill_points_left(SKILLS[key].group, points)
+    if missing > 0:
+        return _missing_points(missing)
+    return ""
