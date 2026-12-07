@@ -38,9 +38,8 @@ from evennia.contrib.grid import wilderness
 from evennia.contrib.grid.extended_room.extended_room import ExtendedRoom
 from evennia.contrib.grid.xyzgrid.xyzroom import XYZExit, XYZRoom
 from evennia.utils import create, logger
-from evennia.utils.utils import iter_to_str
 
-from .rooms import DIRECTIONS, portal_phrase
+from .rooms import DIRECTIONS, exits_line, portal_phrase
 from .weather import season, time_of_day
 from .world import STEPS, Site, get_world
 
@@ -243,13 +242,7 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
         return None
 
     def get_display_exits(self, looker, **kwargs):
-        order = list(PLACE_DIRECTIONS)
-        exits = self.filter_visible(self.contents_get(content_type="exit"), looker, **kwargs)
-        exits = sorted(exits, key=lambda ex: order.index(ex.key) if ex.key in order else 99)
-        names = iter_to_str(
-            (exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits), endsep=" und"
-        )
-        return f"|wAusgänge:|n {names}" if names else ""
+        return exits_line(self, looker, PLACE_DIRECTIONS, **kwargs)
 
 
 class PlaceExit(XYZExit):

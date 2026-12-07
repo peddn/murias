@@ -2,22 +2,29 @@
 Kleiner Telnet-Client zum Testen: schickt Befehle an einen laufenden Server
 und gibt den Mitschnitt aus.
 
-    python tools/play.py <account> <passwort> "befehl 1" "befehl 2" ...
+    python tools/play.py <konto> "befehl 1" "befehl 2" ...
 
-Mit `--ansi` bleiben die Farbcodes erhalten, sonst werden sie entfernt.
+Das Passwort steht nicht auf der Befehlszeile, wo es in der
+Befehlsgeschichte und in der Prozessliste zu sehen wäre. Es kommt aus der
+Umgebungsvariablen `MURIAS_PASSWORT`; ist sie nicht gesetzt, wird danach
+gefragt.
+
+Schalter:
+    --host <name>   Rechner des Servers (Standard: localhost)
+    --port <nummer> Telnet-Port (Standard: 4000)
+    --ansi          Farbcodes in der Ausgabe behalten
 
 """
 
+import argparse
+import getpass
+import os
 import re
 import socket
-import sys
 import time
 
-HOST, PORT = "localhost", 4000
 IAC = 255
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-
-
 def strip_telnet(data):
     """Telnet-Verhandlungen (IAC ...) aus den Rohdaten entfernen."""
     out = bytearray()
@@ -54,9 +61,16 @@ def read(sock, wait=0.6):
     return strip_telnet(chunks).replace("\r", "")
 
 
-def play(account, password, commands, keep_ansi=False):
+def play(account, password, commands, keep_ansi=False, host="localhost", port=4000):
+    """
+    Meldet sich an, schickt die Befehle nacheinander und sammelt die Antworten.
+
+    Returns:
+        str: Der Mitschnitt. Das Passwort steht nicht darin.
+
+    """
     transcript = []
-    with socket.create_connection((HOST, PORT)) as sock:
+    with socket.create_connection((host, port)) as sock:
         read(sock, 1.0)
         for command in [f"connect {account} {password}", *commands]:
             sock.sendall(command.encode("utf-8") + b"\n")
@@ -68,9 +82,20 @@ def play(account, password, commands, keep_ansi=False):
     return "\n".join(transcript)
 
 
+def main():
+    parser = argparse.ArgumentParser(
+        description="Schickt Befehle an einen laufenden Server und gibt den Mitschnitt aus.",
+        epilog="Das Passwort kommt aus MURIAS_PASSWORT oder wird abgefragt.",
+    )
+    parser.add_argument("konto")
+    parser.add_argument("befehle", nargs="*")
+    parser.add_argument("--host", default="localhost")
+    parser.add_argument("--port", type=int, default=4000)
+    parser.add_argument("--ansi", action="store_true", help="Farbcodes behalten")
+    args = parser.parse_args()
+    password = os.environ.get("MURIAS_PASSWORT") or getpass.getpass(f"Passwort für {args.konto}: ")
+    print(play(args.konto, password, args.befehle, args.ansi, args.host, args.port))
+
+
 if __name__ == "__main__":
-    args = [arg for arg in sys.argv[1:] if arg != "--ansi"]
-    if len(args) < 2:
-        print(__doc__)
-        sys.exit(2)
-    print(play(args[0], args[1], args[2:], keep_ansi="--ansi" in sys.argv))
+    main()

@@ -452,7 +452,7 @@ beschreibt Teil 3.
 - **`wetter`:** alle Wettersätze des Standorts.
 - **`schau himmel`, `schau wetter`:** als Details.
 - **Meldungen bei Wechsel (`scripts.py`):** Das Skript `WeatherWatch` läuft
-  alle 30 Sekunden, sieht in jedem Raum nach, in dem ein Spieler steht, und
+  alle 30 Sekunden (festgelegt im Skript selbst), sieht in jedem Raum nach, in dem ein Spieler steht, und
   vergleicht das Wetter mit dem der letzten Prüfung. Ändern sich
   Niederschlag, Wind oder Nebel, bekommt der Raum einen Satz. Angelegt wird
   das Skript über `GLOBAL_SCRIPTS` in den Einstellungen.
@@ -629,15 +629,15 @@ Warnung im Protokoll. Deshalb das `evennia reload` nach `xyzgrid spawn`.
 evennia test --settings settings.py world.wildlands
 ```
 
-65 Tests in sechs Klassen (Stand 07.12.2026, Laufzeit gut 50 Sekunden):
+66 Tests in sechs Klassen (Stand 07.12.2026, Laufzeit etwa 35 Sekunden):
 
 | Klasse | Tests | prüft | Laufzeit |
 |---|---|---|---|
-| `TestWorld` | 11 | Karte, Biome, Bewegung, Höhe, Namen, Beschreibung, Details (Teil 1 und 3) | 4 s |
-| `TestWildlandsInGame` | 16 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
-| `TestNoise` | 2 | Referenzwerte und Wertebereich des Rauschens | 1 s |
-| `TestWeather` | 9 | Kalender, Wetter als reine Funktion, Zustand, nasser Boden (Teil 4) | 5 s |
-| `TestSentences` | 9 | Satzauswahl und Vollständigkeit der Wettersätze | 3 s |
+| `TestWorld` | 11 | Karte, Biome, Bewegung, Höhe, Namen, Beschreibung, Details (Teil 1 und 3) | unter 1 s |
+| `TestWildlandsInGame` | 17 | Räume, Ausgänge, Klettern, Schwimmen, Ablegen, `schau`, Wetterbefehle (Teil 2) | 6 s |
+| `TestNoise` | 2 | Referenzwerte und Wertebereich des Rauschens | unter 1 s |
+| `TestWeather` | 9 | Kalender, Wetter als reine Funktion, Zustand, nasser Boden (Teil 4) | 1 s |
+| `TestSentences` | 9 | Satzauswahl und Vollständigkeit der Wettersätze | unter 1 s |
 | `TestPlaces` | 18 | Orte, Wetter und Zustände in Orten, Tore hinein und hinaus (Teil 5) | 20 s |
 
 Eine einzelne Klasse oder einen einzelnen Test lässt man laufen, indem man
@@ -647,6 +647,13 @@ den Pfad verlängert:
 evennia test --settings settings.py world.wildlands.tests.TestWeather
 evennia test --settings settings.py world.wildlands.tests.TestWeather.test_calendar
 ```
+
+**Mit und ohne Datenbank.** Die vier Klassen, die nur rechnen (`TestWorld`,
+`TestNoise`, `TestWeather`, `TestSentences`), erben von Djangos
+`SimpleTestCase`. Diese Klasse verbietet jeden Datenbankzugriff; so bleibt
+sichergestellt, dass Karte, Wetter und Sätze ohne Evennias Datenbank
+auskommen. Nur `TestWildlandsInGame` und `TestPlaces` brauchen Räume und
+Charaktere.
 
 **Feste Stellen und feste Zeit.** Am Anfang der Datei stehen benannte
 Koordinaten der Testkarte (`GRASS`, `ROCK`, `LAKE`, `BRIDGE`, …) und eine
@@ -683,18 +690,21 @@ Prüfskript laufen (Teil 1).
 |---|---|---|
 | Prüfskript | `python -m world.wildlands.check world.nereid` | Karte zeichnen und auf Widersprüche prüfen (Teil 1) |
 | Wetterkarte | `python -m world.wildlands.weathermap world.nereid --start 0 --frames 4 --step 3` | Wetter über die ganze Karte und die Zeit (Teil 4) |
-| Telnet-Skript | `python tools/play.py <konto> <passwort> "befehl 1" "befehl 2"` | Befehle an den laufenden Server schicken und den Mitschnitt ausgeben |
+| Telnet-Skript | `python tools/play.py <konto> "befehl 1" "befehl 2"` | Befehle an den laufenden Server schicken und den Mitschnitt ausgeben |
 | `@wildnis`, `@wetter` | im Spiel, Builder | Feld betreten; Wetterwerte ansehen und die Wetterzeit verschieben |
 | `quell` / `unquell` | im Spiel | sehen, was ein Spieler ohne Sonderrechte sieht |
 
-`tools/play.py` verbindet sich mit `localhost:4000`, meldet sich an,
-schickt die Befehle nacheinander und wartet nach jedem kurz auf die
-Antwort. Mit `--ansi` bleiben die Farbcodes erhalten. Gedacht zum schnellen
+`tools/play.py` verbindet sich mit `localhost:4000` (änderbar mit `--host`
+und `--port`), meldet sich an, schickt die Befehle nacheinander und wartet
+nach jedem kurz auf die Antwort. Das Passwort kommt aus der
+Umgebungsvariablen `MURIAS_PASSWORT`; ist sie nicht gesetzt, fragt das
+Skript danach. Auf der Befehlszeile steht es nie. Mit `--ansi` bleiben die
+Farbcodes erhalten. Gedacht zum schnellen
 Nachstellen eines Ablaufs, nicht als Test.
 
 ### Abhängigkeiten (`requirements.txt`)
 
 - `opensimplex==0.4.5.1` – das Rauschen, auf eine Version festgelegt.
-- `scipy` – wird von `xyzgrid` für die Wegsuche gebraucht.
+- `scipy==1.18.1` – wird von `xyzgrid` für die Wegsuche gebraucht.
 - Dazu der Evennia-Fork mit dem Contrib `german`
   ([entwicklungsumgebung.md](entwicklungsumgebung.md)).
