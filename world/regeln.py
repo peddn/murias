@@ -95,6 +95,25 @@ SKILL_MAX = 100
 SLOT_TYPES = {"hand": "Hand", "body": "Körper"}
 DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
 
+# Kampf. Eine Kampfrunde dauert so viele Sekunden; jede weitere Abwehr in
+# derselben Runde ist um diesen Wert schwerer.
+COMBAT_ROUND = 5
+DEFENCE_PENALTY = 20
+# Wer waffenlos kämpft, schlägt mit der Faust.
+UNARMED_DAMAGE = "1W4"
+
+# Die Ausgänge eines Angriffs.
+MISS = "verfehlt"
+BLOCKED = "abgewehrt"
+HIT = "Treffer"
+HIT_MAX = "Volltreffer"
+
+# Erholung. In so vielen Sekunden Echtzeit heilt eine Figur, was das
+# Regelwerk für einen Tag Ruhe vorsieht (ein Viertel der Konstitution an
+# Trefferpunkten); Magiepunkte kehren zwölfmal so schnell zurück (ein
+# Viertel der Seelenkraft je zwei Stunden Ruhe).
+HEAL_PERIOD = 3600
+
 _DICE = re.compile(r"([0-9]+)W([0-9]+)([+-][0-9]+)?")
 
 # Ab welchem Wert eine Stufe gilt, von oben nach unten.
@@ -421,3 +440,114 @@ def choose_slots(slots, slot_type, needed, wanted=None):
     if needed > 1:
         return [], "Dafür brauchst du beide Hände frei."
     return [], "Du hast keine Hand frei."
+
+
+def healing_rate(constitution):
+    """
+    Berechnet, wie schnell Trefferpunkte von selbst zurückkehren.
+
+    Args:
+        constitution (int): Konstitution.
+
+    Returns:
+        float: Trefferpunkte je Sekunde.
+
+    """
+    return math.ceil(constitution / 4) / HEAL_PERIOD
+
+
+def magic_rate(power):
+    """
+    Berechnet, wie schnell Magiepunkte von selbst zurückkehren.
+
+    Args:
+        power (int): Seelenkraft.
+
+    Returns:
+        float: Magiepunkte je Sekunde.
+
+    """
+    return math.ceil(power / 4) / (HEAL_PERIOD / 12)
+
+
+def best_defence(dodge, parry):
+    """
+    Wählt die Abwehr gegen einen Angriff: die mit dem höheren Wert, bei
+    Gleichstand die Parade.
+
+    Args:
+        dodge (int): Der Wert im Ausweichen.
+        parry (int): Der Wert, mit dem die Figur pariert.
+
+    Returns:
+        tuple: Die Art ("parry" oder "dodge") und ihr Wert.
+
+    """
+    return ("parry", parry) if parry >= dodge else ("dodge", dodge)
+
+
+def resolve_attack(attack, defence=None, parry=False):
+    """
+    Wertet einen Angriff gegen eine Abwehr aus.
+
+    Args:
+        attack (str): Der Ausgang der Probe des Angreifers, eine der
+            Konstanten `CRITICAL`, `SUCCESS`, `FAILURE`, `FUMBLE`.
+        defence (str, optional): Der Ausgang der Probe des Verteidigers.
+            `None`, wenn er sich nicht wehrt oder nicht wehren kann.
+        parry (bool, optional): Ob die Abwehr eine Parade ist (sonst
+            Ausweichen). Nur eine kritische Parade bringt den Angreifer
+            aus dem Tritt.
+
+    Returns:
+        tuple: Der Ausgang (`MISS`, `BLOCKED`, `HIT` oder `HIT_MAX`), ob
+        der Angreifer patzt und ob der Verteidiger patzt. `HIT_MAX` heißt
+        höchster Schaden, und die Rüstung zählt nicht.
+
+    """
+    if attack in (FAILURE, FUMBLE):
+        return MISS, attack == FUMBLE, False
+    defender_fumbles = defence == FUMBLE
+    if attack == CRITICAL:
+        return (HIT if defence == CRITICAL else HIT_MAX), False, defender_fumbles
+    if defence in (SUCCESS, CRITICAL):
+        return BLOCKED, parry and defence == CRITICAL, False
+    return HIT, False, defender_fumbles
+
+
+def max_damage(weapon, modifier):
+    """
+    Berechnet den höchsten Schaden eines Angriffs, wie ihn ein Volltreffer
+    anrichtet.
+
+    Args:
+        weapon (tuple): Die Würfel der Waffe wie von `parse_dice`.
+        modifier (tuple): Der Schadensbonus wie von `damage_modifier`.
+
+    Returns:
+        int: Der Schaden vor Abzug der Rüstung, mindestens 1.
+
+    """
+    count, sides, bonus = weapon
+    modifier_count, modifier_sides = modifier
+    # der günstigste Wurf: alle Würfel oben, ein Abzug nur 1 je Würfel
+    best_modifier = modifier_count * modifier_sides if modifier_count > 0 else modifier_count
+    return max(1, count * sides + bonus + best_modifier)
+
+
+def damage_taken(weapon_roll, modifier_roll, armour):
+    """
+    Berechnet, wie viele Trefferpunkte ein Treffer kostet.
+
+    Args:
+        weapon_roll (int): Der gewürfelte Schaden der Waffe.
+        modifier_roll (int): Der gewürfelte Schadensbonus; negativ bei
+            schwachen Figuren.
+        armour (int): Die Rüstungspunkte des Getroffenen.
+
+    Returns:
+        int: Der Schaden. Ein Treffer richtet vor der Rüstung mindestens
+        1 an; die Rüstung kann ihn ganz abfangen.
+
+    """
+    return max(0, max(1, weapon_roll + modifier_roll) - armour)

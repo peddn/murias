@@ -56,6 +56,23 @@ class _DerivedGauge(GaugeTrait):
     def base(self, value):
         raise TraitException(f"{self.name} ergibt sich aus den Charakteristiken.")
 
+    def _derive_rate(self, characteristics):
+        """Berechnet die Erholung je Sekunde; jede Unterklasse füllt das aus."""
+        raise NotImplementedError
+
+    @property
+    def rate(self):
+        """
+        Wie viel je Sekunde von selbst zurückkehrt. Der Contrib rechnet
+        damit bei jedem Zugriff auf `current` aus, was seit dem letzten
+        Zugriff dazugekommen ist; es läuft dafür kein Zeitgeber.
+        """
+        return self._derive_rate(characteristics_of(self))
+
+    @rate.setter
+    def rate(self, value):
+        raise TraitException(f"Die Erholung von {self.name} ergibt sich aus den Charakteristiken.")
+
 
 class HitPoints(_DerivedGauge):
     """Trefferpunkte: wie viel Schaden eine Figur aushält."""
@@ -65,6 +82,9 @@ class HitPoints(_DerivedGauge):
     def _derive(self, characteristics):
         return regeln.hit_points(characteristics["con"], characteristics["siz"])
 
+    def _derive_rate(self, characteristics):
+        return regeln.healing_rate(characteristics["con"])
+
 
 class MagicPoints(_DerivedGauge):
     """Magiepunkte: der Vorrat, aus dem Zauber bezahlt werden."""
@@ -73,6 +93,9 @@ class MagicPoints(_DerivedGauge):
 
     def _derive(self, characteristics):
         return regeln.magic_points(characteristics["pow"])
+
+    def _derive_rate(self, characteristics):
+        return regeln.magic_rate(characteristics["pow"])
 
 
 class SkillTrait(Trait):

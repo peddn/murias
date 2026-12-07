@@ -15,6 +15,7 @@ from evennia.utils import lazy_property
 
 from world import regeln
 
+from .gear import Armour, Shield, Weapon
 from .objects import ObjectParent
 
 
@@ -32,6 +33,15 @@ class Character(ObjectParent, DefaultCharacter):
     properties and methods available on all Object child classes like this.
 
     """
+
+    # Womit ein Wesen ohne Waffe in der Hand angreift: ein Paar aus dem Text
+    # nach "mit" und dem Schaden, etwa ("einem Biss", "1W4"). Ohne Angabe
+    # schlägt es mit der Faust (Fertigkeit Waffenloser Kampf).
+    natural_weapon = None
+    # Rüstungspunkte, die ein Wesen von Natur aus hat (dickes Fell, Schuppen).
+    natural_armour = 0
+    # Ob das Wesen von selbst zurückschlägt, wenn es im Kampf getroffen wird.
+    retaliates = False
 
     @lazy_property
     def traits(self):
@@ -53,6 +63,9 @@ class Character(ObjectParent, DefaultCharacter):
             name: {"type": slot_type, "item": None}
             for name, slot_type in regeln.DEFAULT_SLOTS.items()
         }
+        # Figuren von Spielern lassen sich nicht angreifen; Gegner
+        # (`typeclasses/mobs.py`) öffnen diese Sperre.
+        self.locks.add("attack:false()")
 
     @property
     def characteristics(self):
@@ -182,3 +195,127 @@ class Character(ObjectParent, DefaultCharacter):
         super().at_object_leave(moved_obj, target_location, move_type=move_type, **kwargs)
         if self.db.slots:
             self.unequip(moved_obj)
+
+    # Kampf. Den Ablauf einer Runde steuert `world/kampf.py`; hier steht,
+    # womit die Figur angreift und sich wehrt und was bei einer Niederlage
+    # geschieht.
+
+    @property
+    def armour_points(self):
+        """
+        Wie viel Schaden die Rüstung von jedem Treffer abzieht.
+
+        Returns:
+            int: Die Rüstungspunkte der angelegten Rüstung und der Natur.
+
+        """
+        worn = [item for item in self.equipped("body") if isinstance(item, Armour)]
+        return self.natural_armour + sum(item.armour_points for item in worn)
+
+    def attack_weapon(self):
+        """
+        Nennt den Gegenstand, mit dem die Figur angreift.
+
+        Returns:
+            Weapon or None: Die erste Waffe in den Händen; nur wenn keine
+            da ist, ein Schild. `None`, wenn sie nichts dergleichen führt.
+
+        """
+        held = [item for item in self.equipped("hand") if isinstance(item, Weapon)]
+        weapons = [item for item in held if not isinstance(item, Shield)]
+        return (weapons or held or [None])[0]
+
+    def attack_skill(self):
+        """
+        Nennt die Fertigkeit, mit der die Figur angreift.
+
+        Returns:
+            str: Die Fertigkeit der geführten Waffe; mit natürlicher Waffe
+            "close", mit bloßen Fäusten "unarmed".
+
+        """
+        if weapon := self.attack_weapon():
+            return weapon.skill
+        return "close" if self.natural_weapon else "unarmed"
+
+    def attack_phrase(self, looker=None):
+        """
+        Beschreibt, womit die Figur angreift, für einen Satz mit "mit".
+
+        Args:
+            looker (Object, optional): Für wen der Text ist.
+
+        Returns:
+            str: Etwa "dem Kurzschwert", "einem Biss" oder "der Faust".
+
+        """
+        if weapon := self.attack_weapon():
+            return weapon.get_numbered_name(
+                1, looker, case="dat", definite=True, return_string=True
+            )
+        return self.natural_weapon[0] if self.natural_weapon else "der Faust"
+
+    def parry_skill(self):
+        """
+        Nennt die Fertigkeit, mit der die Figur einen Angriff pariert.
+
+        Returns:
+            str: "close" mit Nahkampfwaffe, Schild oder natürlicher Waffe,
+            sonst "unarmed".
+
+        """
+        held = [item for item in self.equipped("hand") if isinstance(item, Weapon)]
+        if self.natural_weapon or any(item.skill == "close" for item in held):
+            return "close"
+        return "unarmed"
+
+    def _damage_dice(self):
+        """Die Würfel des Angriffs, wie `regeln.parse_dice` sie liefert."""
+        if weapon := self.attack_weapon():
+            return regeln.parse_dice(weapon.damage)
+        if self.natural_weapon:
+            return regeln.parse_dice(self.natural_weapon[1])
+        return regeln.parse_dice(regeln.UNARMED_DAMAGE)
+
+    def roll_damage(self):
+        """
+        Würfelt den Schaden eines Treffers.
+
+        Returns:
+            tuple: Der Wurf der Waffe und der Wurf des Schadensbonus; der
+            zweite ist negativ, wenn die Figur schwach und klein ist.
+
+        """
+        count, sides, bonus = self._damage_dice()
+        modifier_count, modifier_sides = self.damage_modifier
+        modifier_roll = roll(abs(modifier_count), modifier_sides) if modifier_count else 0
+        if modifier_count < 0:
+            modifier_roll = -modifier_roll
+        return roll(count, sides) + bonus, modifier_roll
+
+    def max_damage(self):
+        """
+        Der höchste Schaden, den die Figur mit einem Treffer anrichtet.
+
+        Returns:
+            int: Der Schaden eines Volltreffers; die Rüstung zählt dann
+            nicht.
+
+        """
+        return regeln.max_damage(self._damage_dice(), self.damage_modifier)
+
+    def at_defeat(self, attacker):
+        """
+        Wird gerufen, wenn die Trefferpunkte der Figur im Kampf auf null
+        fallen. Eine Spielerfigur stirbt nicht: Sie verliert das
+        Bewusstsein und erwacht mit einem Trefferpunkt an ihrem Heimatort.
+
+        Args:
+            attacker (Object): Wer sie besiegt hat.
+
+        """
+        self.traits.hp.current = 1
+        self.msg("|rDir wird schwarz vor Augen.|n")
+        if self.home and self.home != self.location:
+            self.move_to(self.home, quiet=True, move_type="teleport")
+        self.msg("Als du wieder zu dir kommst, bist du in Sicherheit, aber schwer angeschlagen.")

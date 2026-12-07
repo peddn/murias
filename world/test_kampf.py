@@ -1,0 +1,393 @@
+"""
+Tests für den Kampf: der Ablauf einer Runde (`world/kampf.py`), Gegner
+(`typeclasses/mobs.py`) und die Befehle (`commands/kampf.py`).
+
+Gewürfelt wird nicht: Alle Würfe der Figuren laufen über
+`typeclasses.characters.roll`, das die Tests durch eine feste Folge von
+Ergebnissen ersetzen.
+
+    evennia test --settings settings.py world
+
+"""
+
+from unittest.mock import patch
+
+from evennia.prototypes.spawner import spawn
+from evennia.utils.test_resources import EvenniaCommandTest
+
+from commands.default_cmdsets import CharacterCmdSet
+from commands.kampf import CmdAttackiere, CmdAufgeben
+from typeclasses.mobs import Mob, Ork, Ratte
+
+from . import kampf, regeln
+
+
+class TestCombat(EvenniaCommandTest):
+    """
+    `char1` und `char2` sind Menschen mit den Startwerten: alle
+    Charakteristiken 8, Trefferpunkte 8, Ausweichen 18, die Kampffertigkeiten
+    16, kein Schadensbonus. Die Ratte hat 6 Trefferpunkte, Nahkampf 35,
+    Ausweichen 40 und zieht vom Schaden 1W6 ab.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.seen = {}
+        for who in (self.char1, self.char2):
+            self.listen(who)
+
+    def listen(self, who):
+        """Sammelt, was jemand zu lesen bekommt, in `self.seen[who]`."""
+        lines = self.seen.setdefault(who, [])
+
+        def collect(text=None, **kwargs):
+            # Meldungen an den Raum kommen als Paar aus Text und Angaben
+            lines.append(str(text[0] if isinstance(text, tuple) else text))
+
+        who.msg = collect
+
+    def mob(self, prototype_key="RATTE"):
+        """Erzeugt einen Gegner im Raum von `char1`."""
+        mob = spawn(prototype_key)[0]
+        mob.location = self.room1
+        return mob
+
+    def give(self, prototype_key):
+        """Erzeugt ein Stück im Besitz von `char1` und legt es an."""
+        item = spawn(prototype_key)[0]
+        item.location = self.char1
+        self.assertEqual(self.char1.equip(item), "")
+        return item
+
+    def round(self, *rolls):
+        """Spielt eine Runde mit genau diesen Würfen, in ihrer Reihenfolge."""
+        with patch("typeclasses.characters.roll", side_effect=list(rolls)) as roll:
+            still_fighting = kampf.run_round(self.room1)
+        self.assertEqual(roll.call_count, len(rolls), "nicht alle Würfe wurden gebraucht")
+        return still_fighting
+
+    def text(self, who):
+        """Was jemand seit dem letzten Aufruf gelesen hat."""
+        lines = "\n".join(self.seen[who])
+        self.seen[who].clear()
+        return lines
+
+    # Gegner
+
+    def test_rat(self):
+        rat = self.mob()
+        self.assertIsInstance(rat, Ratte)
+        self.assertEqual(rat.traits.hp.max, 6)
+        self.assertEqual(rat.traits.close.value, 35)
+        self.assertEqual(rat.traits.dodge.value, 40)
+        self.assertEqual(rat.damage_modifier, (-1, 6))
+        self.assertEqual((rat.gender, rat.plural), ("f", "Ratten"))
+        self.assertEqual(rat.attack_skill(), "close")
+        self.assertEqual(rat.parry_skill(), "close")
+        self.assertEqual(rat.attack_phrase(), "einem Biss")
+        self.assertIn("scharfen Zähnen", rat.db.desc)
+        self.assertTrue(rat.access(self.char1, "attack"))
+
+    def test_orc(self):
+        orc = self.mob("ORK")
+        self.assertIsInstance(orc, Ork)
+        self.assertEqual(orc.characteristics["str"], 14)
+        self.assertEqual(orc.traits.hp.max, 11)
+        self.assertEqual(orc.traits.close.value, 40)
+        self.assertEqual(
+            {name: slot["item"].key for name, slot in orc.db.slots.items()},
+            {"haupthand": "Krummschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
+        )
+        self.assertEqual(orc.armour_points, 2)
+        self.assertEqual(orc.attack_weapon().key, "Krummschwert")
+        self.assertEqual(orc.attack_phrase(), "dem Krummschwert")
+
+    def test_what_a_character_fights_with(self):
+        self.assertEqual(self.char1.attack_skill(), "unarmed")
+        self.assertEqual(self.char1.parry_skill(), "unarmed")
+        self.assertEqual(self.char1.attack_phrase(), "der Faust")
+        self.assertEqual(self.char1.armour_points, 0)
+        shield = self.give("KLEINER_SCHILD")
+        # nur ein Schild: Er dient auch zum Zuschlagen
+        self.assertEqual(self.char1.attack_weapon(), shield)
+        self.assertEqual(self.char1.parry_skill(), "close")
+        sword = self.give("KURZSCHWERT")
+        self.assertEqual(self.char1.attack_weapon(), sword)
+        self.assertEqual(self.char1.attack_phrase(), "dem Kurzschwert")
+        self.give("KETTENHEMD")
+        self.assertEqual(self.char1.armour_points, 5)
+
+    def test_bow_does_not_parry(self):
+        self.give("KURZBOGEN")
+        self.assertEqual(self.char1.attack_skill(), "ranged")
+        self.assertEqual(self.char1.parry_skill(), "unarmed")
+
+    def test_players_cannot_be_attacked(self):
+        self.assertFalse(self.char2.access(self.char1, "attack"))
+
+    # Beginn und Ende
+
+    def test_start_attack(self):
+        rat = self.mob()
+        with patch("world.kampf.run_round", return_value=True) as run_round:
+            self.assertEqual(kampf.start_attack(self.char1, rat), "")
+            run_round.assert_called_once_with(self.room1)
+            self.assertEqual(self.char1.db.combat_target, rat)
+            self.assertEqual(rat.db.combat_target, self.char1)  # sie wehrt sich
+            self.assertEqual(len(self.room1.scripts.get(kampf.MANAGER_KEY)), 1)
+            self.assertEqual(self.text(self.char1), "Du greifst die Ratte an.")
+            self.assertEqual(self.text(self.char2), "Char greift die Ratte an.")
+            self.assertEqual(kampf.start_attack(self.char1, rat), "Du greifst die Ratte schon an.")
+            # ein zweiter Gegner: kein zweites Skript, das neue Ziel ersetzt das alte
+            other = self.mob()
+            self.assertEqual(kampf.start_attack(self.char1, other), "")
+            self.assertEqual(self.char1.db.combat_target, other)
+            self.assertEqual(len(self.room1.scripts.get(kampf.MANAGER_KEY)), 1)
+
+    def test_start_attack_refused(self):
+        self.assertIn("Dich selbst", kampf.start_attack(self.char1, self.char1))
+        self.assertEqual(
+            kampf.start_attack(self.char1, self.obj1), "Das kannst du nicht angreifen."
+        )
+        self.assertEqual(
+            kampf.start_attack(self.char1, self.char2), "Char2 kannst du nicht angreifen."
+        )
+        self.assertIsNone(self.char1.db.combat_target)
+        self.assertFalse(self.room1.scripts.get(kampf.MANAGER_KEY))
+
+    def test_manager_removes_itself_when_the_fight_is_over(self):
+        rat = self.mob()
+        with patch("world.kampf.run_round", return_value=False):
+            kampf.start_attack(self.char1, rat)
+        self.assertFalse(self.room1.scripts.get(kampf.MANAGER_KEY))
+
+    def test_no_fight_no_rolls(self):
+        self.mob()
+        self.assertFalse(self.round())
+
+    # Runden
+
+    def test_miss(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        self.assertTrue(self.round(90))
+        self.assertEqual(self.text(self.char1), "Du verfehlst die Ratte.")
+        self.assertEqual(self.text(self.char2), "Char verfehlt die Ratte.")
+        self.assertEqual(rat.traits.hp.value, 6)
+        # auch ein Fehlschlag reizt sie: Von jetzt an wehrt sie sich
+        self.assertEqual(rat.db.combat_target, self.char1)
+
+    def test_hit_and_retaliation(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        # Angriff 10 gelingt, Ausweichen 80 misslingt, Faust 1W4 zeigt 3
+        self.assertTrue(self.round(10, 80, 3))
+        self.assertEqual(rat.traits.hp.value, 3)
+        self.assertEqual(self.text(self.char1), "Du triffst die Ratte mit der Faust: 3 Schaden.")
+        self.assertEqual(self.text(self.char2), "Char trifft die Ratte mit der Faust.")
+        self.assertEqual(rat.db.combat_target, self.char1)
+
+    def test_the_better_skill_acts_first(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        rat.db.combat_target = self.char1
+        # Ratte (35) vor Char (16): Biss 20 gelingt, Ausweichen 50 misslingt,
+        # Abzug 1W6 zeigt 2, Biss 1W4 zeigt 4; dann verfehlt Char mit 90
+        self.assertTrue(self.round(20, 50, 2, 4, 90))
+        self.assertEqual(self.char1.traits.hp.value, 6)
+        self.assertEqual(
+            self.text(self.char1),
+            "Die Ratte trifft dich mit einem Biss: 2 Schaden.\nDu verfehlst die Ratte.",
+        )
+        self.assertEqual(
+            self.text(self.char2),
+            "Die Ratte trifft Char mit einem Biss.\nChar verfehlt die Ratte.",
+        )
+
+    def test_dodge(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.assertTrue(self.round(20, 18))
+        self.assertEqual(self.char1.traits.hp.value, 8)
+        self.assertEqual(self.text(self.char1), "Die Ratte greift dich an, doch du weichst aus.")
+        self.assertEqual(
+            self.text(self.char2), "Die Ratte greift Char an, doch der Angriff geht ins Leere."
+        )
+
+    def test_parry(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.give("KURZSCHWERT")
+        self.char1.traits.close.points = 30  # Nahkampf 46, besser als Ausweichen 18
+        self.assertTrue(self.round(20, 46))
+        self.assertEqual(self.text(self.char1), "Die Ratte greift dich an, doch du parierst.")
+        self.assertEqual(
+            self.text(self.char2), "Die Ratte greift Char an, doch der Angriff wird pariert."
+        )
+
+    def test_every_further_defence_is_harder(self):
+        first, second = self.mob(), self.mob()
+        first.db.combat_target = second.db.combat_target = self.char1
+        self.char1.traits.dodge.points = 40  # Ausweichen 58
+        # beide Angriffe gelingen; 50 reicht für die erste Abwehr, nicht für
+        # die zweite (58 - 20); Abzug 2, Biss 4
+        self.assertTrue(self.round(20, 50, 20, 50, 2, 4))
+        self.assertEqual(self.char1.traits.hp.value, 6)
+
+    def test_critical_hit_ignores_armour(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.give("KETTENHEMD")
+        # 22 ist ein Pasch unter 35; höchster Schaden ist 4 - 1 = 3
+        self.assertTrue(self.round(22, 50))
+        self.assertEqual(self.char1.traits.hp.value, 5)
+        self.assertEqual(
+            self.text(self.char1),
+            "|rVolltreffer!|n Die Ratte trifft dich mit einem Biss: 3 Schaden.",
+        )
+
+    def test_armour_absorbs(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.give("KETTENHEMD")
+        self.assertTrue(self.round(20, 50, 2, 4))
+        self.assertEqual(self.char1.traits.hp.value, 8)
+        self.assertEqual(
+            self.text(self.char1),
+            "Die Ratte trifft dich, doch deine Rüstung fängt den Treffer ab.",
+        )
+
+    def test_fumble_costs_the_next_action(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        # 99 ist ein Pasch über 16
+        self.assertTrue(self.round(99))
+        self.assertEqual(
+            self.text(self.char1),
+            "Du verfehlst die Ratte.\n|yDu patzt und gerätst ins Straucheln.|n",
+        )
+        self.assertEqual(
+            self.text(self.char2), "Char verfehlt die Ratte.\nChar gerät ins Straucheln."
+        )
+        # die Ratte wehrt sich jetzt und verfehlt mit 90; Char setzt aus
+        self.assertTrue(self.round(90))
+        self.assertEqual(self.text(self.char1), "Die Ratte verfehlt dich.\nDu fängst dich wieder.")
+        self.assertTrue(self.round(90, 90))
+        self.assertEqual(self.text(self.char1), "Die Ratte verfehlt dich.\nDu verfehlst die Ratte.")
+
+    def test_fumbled_defence(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.round(20, 99, 2, 4)
+        self.assertTrue(self.char1.ndb.combat_stunned)
+        self.assertEqual(self.char1.traits.hp.value, 6)
+
+    def test_mob_dies(self):
+        orc = self.mob("ORK")
+        orc.traits.hp.current = 3
+        self.char1.db.combat_target = orc
+        orc.db.combat_target = self.char1
+        self.char2.db.combat_target = orc
+        self.give("LANGSCHWERT")
+        self.char1.traits.close.points = 30  # 46, vor dem Ork mit 40
+        # Angriff 10 gelingt, Parade 80 misslingt, Langschwert 1W8 zeigt 6,
+        # davon gehen 2 in die Lederrüstung
+        self.assertFalse(self.round(10, 80, 6))
+        self.assertIsNone(orc.pk)
+        self.assertIsNone(self.char1.db.combat_target)
+        self.assertIsNone(self.char2.db.combat_target)
+        self.assertEqual(
+            self.text(self.char1),
+            "Du triffst den Ork mit dem Langschwert: 4 Schaden.\n|gDu hast den Ork besiegt.|n",
+        )
+        self.assertIn("Der Ork bricht zusammen.", self.text(self.char2))
+        left = sorted(obj.key for obj in self.room1.contents if obj.key not in ("Char", "Char2"))
+        for key in ("Krummschwert", "Lederrüstung", "Leiche", "Schild"):
+            self.assertIn(key, left)
+        corpse = [obj for obj in self.room1.contents if obj.key == "Leiche"][0]
+        self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche eines Orks.")
+
+    def test_player_is_knocked_out_not_killed(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.char1.db.combat_target = rat
+        self.char1.home = self.room2
+        self.char1.traits.hp.current = 2
+        self.assertFalse(self.round(20, 50, 2, 4))
+        self.assertEqual(self.char1.location, self.room2)
+        self.assertEqual(self.char1.traits.hp.value, 1)
+        self.assertIsNone(self.char1.db.combat_target)
+        self.assertIsNone(rat.db.combat_target)
+        text = self.text(self.char1)
+        self.assertIn("|rDie Ratte hat dich besiegt.|n", text)
+        self.assertIn("Dir wird schwarz vor Augen.", text)
+        self.assertIn("Char bricht zusammen.", self.text(self.char2))
+
+    def test_opponent_gone(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        rat.location = self.room2
+        self.assertFalse(self.round())
+        self.assertEqual(self.text(self.char1), "Dein Gegner ist nicht mehr hier.")
+        self.assertIsNone(self.char1.db.combat_target)
+
+    def test_bow_only_until_pressed(self):
+        rat = self.mob()
+        self.give("KURZBOGEN")
+        self.char1.traits.ranged.points = 30  # 46, vor der Ratte
+        self.char1.db.combat_target = rat
+        rat.db.combat_target = self.char1
+        # Schuss 10 trifft ohne Abwehr, Bogen 1W8 zeigt 3; dann beißt die
+        # Ratte: 20, Ausweichen 50 misslingt, Abzug 2, Biss 4
+        self.assertTrue(self.round(10, 3, 20, 50, 2, 4))
+        self.assertEqual(rat.traits.hp.value, 3)
+        self.assertIn("Du triffst die Ratte mit dem Kurzbogen: 3 Schaden.", self.text(self.char1))
+        # jetzt ist sie heran: kein Schuss mehr, sie verfehlt mit 90
+        self.assertTrue(self.round(90))
+        self.assertIn(
+            "Im Nahkampf kannst du mit dem Kurzbogen nichts ausrichten.", self.text(self.char1)
+        )
+        self.assertEqual(rat.traits.hp.value, 3)
+
+    # Befehle
+
+    def test_commands_are_available(self):
+        cmdset = CharacterCmdSet()
+        cmdset.at_cmdset_creation()
+        self.assertIsInstance(cmdset.get("attackiere"), CmdAttackiere)
+        self.assertIsInstance(cmdset.get("aufgeben"), CmdAufgeben)
+        self.assertEqual(CmdAttackiere.aliases, ["atta"])
+        self.assertEqual(CmdAufgeben.aliases, ["aufg"])
+
+    def test_attackiere_and_aufgeben(self):
+        del self.char1.msg  # `call` liest wieder mit
+        rat = self.mob()
+        self.call(CmdAttackiere(), "", "Wen willst du angreifen?")
+        self.call(CmdAttackiere(), "Char2", "Char2 kannst du nicht angreifen.")
+        self.call(CmdAufgeben(), "", "Du greifst niemanden an.")
+        with patch("world.kampf.run_round", return_value=True):
+            self.call(CmdAttackiere(), "die Ratte", "Du greifst die Ratte an.")
+        self.assertEqual(self.char1.db.combat_target, rat)
+        self.call(CmdAufgeben(), "", "Du lässt von der Ratte ab.")
+        self.assertIsNone(self.char1.db.combat_target)
+        self.assertEqual(rat.db.combat_target, self.char1)
+        self.assertIn("Char lässt von der Ratte ab.", self.text(self.char2))
+
+    # Erholung
+
+    def test_hit_points_come_back(self):
+        hp = self.char1.traits.hp
+        with patch("evennia.contrib.rpg.traits.traits.time", return_value=1000.0):
+            hp.current = 2
+        with patch(
+            "evennia.contrib.rpg.traits.traits.time", return_value=1000.0 + regeln.HEAL_PERIOD
+        ):
+            self.assertEqual(hp.value, 4)  # Konstitution 8: 2 je Zeitraum
+        with patch(
+            "evennia.contrib.rpg.traits.traits.time",
+            return_value=1000.0 + 10 * regeln.HEAL_PERIOD,
+        ):
+            self.assertEqual(hp.value, 8)
+
+    def test_mob_is_a_character_with_values(self):
+        self.assertTrue(issubclass(Mob, type(self.char1)))

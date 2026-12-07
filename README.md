@@ -32,6 +32,9 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   und Rüstungen als Prototypen (`spawn KURZSCHWERT`).
 - `commands/ausruestung.py` – `rüste <ding> aus`, `entferne <ding>`,
   `ausrüstung`; was man bei sich trägt, zeigt `besitz` aus dem Contrib.
+- `world/kampf.py`, `commands/kampf.py` – der Kampf im Takt von fünf
+  Sekunden: `attackiere <ziel>`, `aufgeben`.
+- `typeclasses/mobs.py` – Gegner (`spawn RATTE`, `spawn ORK`).
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 

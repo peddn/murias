@@ -28,6 +28,7 @@ from world.wildlands.commands import WildlandsCmdSet
 
 from .ausruestung import AusruestungCmdSet
 from .figuren import CmdErschaffe, CmdSpiele
+from .kampf import KampfCmdSet
 from .werte import WerteCmdSet
 
 
@@ -54,6 +55,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(GermanCmdSet)
         self.add(WerteCmdSet)
         self.add(AusruestungCmdSet)
+        self.add(KampfCmdSet)
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):
