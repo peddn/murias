@@ -42,6 +42,20 @@ erklären, besprechen, Fragen beantworten.
   dessen Regeldateien (`AGENTS.md`, `CLAUDE.md`) vom Evennia-Projekt stammen
   und ein Eintrag dort in jeden Pull Request an Evennia mitwandern würde.
 
+## Der Evennia-Fork (`peddn/evennia`)
+
+- **`main` ist eine Kopie des Originals** (`evennia/evennia`) und bleibt es.
+  Nichts nach `main` mergen, auch nicht per Pull Request (Entscheidung des
+  Besitzers, 07.12.2026).
+- **Gearbeitet wird auf `feature/german`.** Dort liegen das Contrib `german`,
+  die Ergänzung der deutschen Übersetzung und die Korrektur an `wilderness`
+  zusammen; diesen Branch benutzt die VM. Eine neue Sitzung startet auf
+  `main` und muss zuerst auf `feature/german` wechseln; Änderungen kommen
+  per Pull Request dorthin.
+- **Beiträge an Evennia** entstehen auf eigenen Branches, die auf `main`
+  aufsetzen, je Thema einer, mit englischen Texten. Stand und Plan:
+  `docs/offene-punkte.md`, Abschnitt 4.
+
 ## Sprache
 
 - Antworten, Doku, Commit-Nachrichten und Texte im Spiel auf Deutsch.

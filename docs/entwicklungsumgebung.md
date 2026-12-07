@@ -8,11 +8,10 @@ nur der Paketbefehl in Schritt 3 und die Pfade.
 Dieses Dokument wird aktuell gehalten, es ist kein Protokoll. Ändert sich ein
 Branch, ein Befehl oder eine Einstellung, wird es hier nachgezogen.
 
-**Stand der Prüfung (06.12.2026):** Die Schritte 1 bis 11 sind auf `gaming`
-so durchgeführt worden, wie sie hier stehen (Evennia 6.1.0, damals 24 Tests des
-Contribs und 50 Tests von `world.wildlands` grün, beide Spiele gestartet und
-im Browser bespielt). Die Deploy-Keys sind mit `ssh -T` geprüft; hochgeladen
-wurde von der VM noch nichts.
+**Stand der Prüfung:** Die Schritte 1 bis 11 sind am 06.12.2026 auf `gaming`
+so durchgeführt worden, wie sie hier stehen; beide Spiele liefen und wurden
+im Browser bespielt. Am 07.12.2026 liefen dort mit dem aktuellen Stand alle
+Tests von *murias*, und das Hochladen über den Deploy-Key ist erprobt.
 
 ## Ziel
 
@@ -146,7 +145,7 @@ git config --global user.email "DEINE-ADRESSE"
 
 ```bash
 cd /home/gaming/mud
-git clone -b claude/optimistic-mccarthy-bjmxxo git@github-evennia:peddn/evennia.git
+git clone -b feature/german git@github-evennia:peddn/evennia.git
 python3 -m venv venv
 . venv/bin/activate
 pip install --upgrade pip
@@ -161,7 +160,7 @@ evennia --version
 
 **Merken:** In jeder neuen SSH-Sitzung zuerst `. /home/gaming/mud/venv/bin/activate` – sonst gibt es den Befehl `evennia` nicht.
 
-ℹ️ Der Branch `claude/optimistic-mccarthy-bjmxxo` ist `feature/german` plus zwei Commits vom 06.12.2026 (Suche berechnet statt gespeichert; Raumbeschreibung über Evennias Übersetzung). Sind sie in `feature/german` übernommen, wechselst du mit `git switch feature/german && git pull`.
+ℹ️ Im Fork ist `main` eine Kopie des Evennia-Originals und enthält das Contrib nicht. Gearbeitet wird auf `feature/german`; diesen Branch benutzt die VM.
 
 ### Schritt 6 – Spielwiese anlegen und die Tests des Contribs laufen lassen
 

@@ -213,12 +213,28 @@ von Einstellungen (20 Texte).
 Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
 `inventory`, `help`) sind im Evennia-Code gar nicht zum Übersetzen markiert.
 
-## 4. Korrektur an Evennias `wilderness` einreichen
+## 4. Beiträge an Evennia
 
-Steht ausführlich (englisch) in
-[upstream/wilderness-move-hooks.md](upstream/wilderness-move-hooks.md).
-Offen: Pull Request an `evennia/evennia`, Eintrag im Änderungsprotokoll,
-Evennias übrige Tests laufen lassen.
+Der Fork ist dafür so geordnet (07.12.2026): `main` ist eine Kopie des
+Originals, `feature/german` der Arbeits-Branch mit allem zusammen. Der
+Besitzer möchte das Contrib später einreichen.
+
+Evennias Vorgaben (`docs/source/Contribs/Contribs-Guidelines.md`,
+`.github/CONTRIBUTING.md` im Repository): Ein Contrib liegt nur in seinem
+eigenen Ordner, soll möglichst nur vom Kern abhängen, braucht Tests und ein
+README in fester Form; unzusammenhängende Beiträge kommen getrennt.
+`feature/german` lässt sich deshalb nicht einreichen, wie er ist. Es werden
+drei Beiträge, jeder auf einem eigenen Branch aus `main`:
+
+| Beitrag | Inhalt | Stand |
+|---|---|---|
+| Wildnis-Korrektur | zwei Fehler in `wilderness.py`, mit Tests | Branch `fix/wilderness-move-hooks` fertig; Notiz: [upstream/wilderness-move-hooks.md](upstream/wilderness-move-hooks.md). Offen: Pull Request, Eintrag im Änderungsprotokoll, Evennias übrige Tests |
+| Deutsche Übersetzung | die vier Einträge in `locale/de` („Ausgänge“, „Personen“, „Du siehst“, „und“) | Branch noch anzulegen |
+| Contrib `german` | nur der Ordner `contrib/base_systems/german/`, als ein aufgeräumter Commit | Branch noch anzulegen, erst wenn das Contrib zur Ruhe gekommen ist (Befehle für Nehmen und Ablegen fehlen noch) |
+
+Zu beachten: Ohne die vier Übersetzungen zeigt das Contrib „Exits:“ und
+„You see:“. Entweder kommt die Übersetzung zuerst zu Evennia, oder das
+README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
@@ -254,6 +270,12 @@ Evennias übrige Tests laufen lassen.
   `tools/play.py` nimmt das Passwort aus `MURIAS_PASSWORT` oder fragt
   danach, und kennt `--host` und `--port`. `schau` sucht nur noch einmal.
 
+- **Fork geordnet (07.12.2026):** `main` im Fork war durch einen Merge der
+  alten Fassung des Contribs vier Commits vom Original abgewichen. Der
+  Besitzer hat ihn von der VM aus auf den Stand des Originals (`98b9df2`)
+  zurückgesetzt. Das war zugleich das erste Hochladen von der VM über den
+  Deploy-Key; es funktioniert.
+
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
@@ -271,3 +293,5 @@ Evennias übrige Tests laufen lassen.
 - Vor einem gesperrten Feld lautet die Antwort „In diese Richtung geht es
   nicht weiter.“
 - Bearbeitet wird mit vim über SSH, nicht mit Zed.
+- Im Fork bleibt `main` eine Kopie des Originals; gearbeitet wird auf
+  `feature/german`.
