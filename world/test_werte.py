@@ -146,7 +146,12 @@ class TestValues(EvenniaCommandTest):
         text = self.call(CmdFertigkeiten(), "")
         self.assertIn("Ausweichen         48 %  Lehrling", text)
         self.assertIn("Persönliche Magie  24 %  Anfänger", text)
-        self.assertEqual(text.count("%"), len(regeln.SKILLS))
+        self.assertEqual(text.count("%"), len(regeln.SKILLS) + len(regeln.CRAFTS))
+        # darunter das Handwerk, das bei null beginnt
+        self.assertIn("Handwerk  Wert  Erfahrung", text)
+        self.assertIn("Jagen      0 %  0 von 1", text)
+        self.char1.db.crafts = {"hunting": (23, 2)}
+        self.assertIn("Jagen     23 %  2 von 3", self.call(CmdFertigkeiten(), ""))
 
     def test_spielstand(self):
         from evennia.prototypes.spawner import spawn

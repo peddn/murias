@@ -434,6 +434,49 @@ class Character(ObjectParent, DefaultCharacter):
             trait.base = new_value
         return ""
 
+    # Handwerk. Diese Fertigkeiten beginnen bei null und wachsen durch
+    # Gebrauch. `self.db.crafts` hält je Handwerk den Wert in Prozent und
+    # die für das nächste Prozent gesammelte Erfahrung; ein Handwerk, das
+    # die Figur nie ausgeübt hat, fehlt darin.
+
+    def craft_state(self, key):
+        """
+        Nennt, wie weit die Figur in einem Handwerk ist.
+
+        Args:
+            key (str): Der Schlüssel des Handwerks in `regeln.CRAFTS`.
+
+        Returns:
+            tuple: Der Wert in Prozent und die für das nächste Prozent
+            gesammelte Erfahrung.
+
+        """
+        return tuple((self.db.crafts or {}).get(key, (0, 0)))
+
+    def craft_test(self, key, modifier=0):
+        """
+        Würfelt eine Probe auf ein Handwerk und schreibt die Erfahrung gut,
+        die der Versuch bringt. Ob das Handwerk dadurch gestiegen ist, zeigt
+        `craft_state` vorher und nachher; die Meldung dazu ist Sache des
+        Befehls.
+
+        Args:
+            key (str): Der Schlüssel des Handwerks in `regeln.CRAFTS`.
+            modifier (int, optional): Zu- oder Abschlag für die Umstände.
+
+        Returns:
+            str: Der Ausgang, eine der Konstanten `regeln.CRITICAL`,
+            `regeln.SUCCESS`, `regeln.FAILURE`, `regeln.FUMBLE`.
+
+        """
+        value, xp = self.craft_state(key)
+        outcome = regeln.skill_test(value, roll(1, 100), modifier)
+        new_value, new_xp = regeln.craft_progress(value, xp, regeln.CRAFT_XP[outcome])
+        crafts = dict(self.db.crafts or {})
+        crafts[key] = (new_value, new_xp)
+        self.db.crafts = crafts
+        return outcome
+
     # Erholung. Wer verletzt ist oder Magiepunkte verbraucht hat, meldet
     # sich bei Evennias TickerHandler an (ein Zeitgeber, der angemeldete
     # Methoden in festem Abstand aufruft) und bekommt bei jedem Aufruf einen

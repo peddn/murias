@@ -26,23 +26,27 @@ class Gear(Object):
         slots_needed (int): Wie viele solche Plätze es belegt.
         encumbrance (int): Wie schwer und sperrig es ist. Wird noch nicht
             ausgewertet.
+        material (str): Woraus es besteht, ein Schlüssel von
+            `regeln.MATERIALS`; als Rest ist es dieser Rohstoff.
+        ruined_adjective (str): Das Eigenschaftswort, das es als
+            unbrauchbarer Rest bekommt, etwa "zerbrochen".
 
     """
-
-    # das Eigenschaftswort, das ein unbrauchbar gewordenes Stück bekommt
-    ruined_adjective = "zerbrochen"
 
     slot_type = AttributeProperty("hand")
     slots_needed = AttributeProperty(1)
     encumbrance = AttributeProperty(0)
+    material = AttributeProperty(None)
+    ruined_adjective = AttributeProperty(regeln.RUINED_DEFAULT)
 
     def ruin(self):
         """
         Macht das Stück unbrauchbar: An seiner Stelle bleibt ein Rest
         zurück, der so heißt wie das Stück, aber keine Ausrüstung mehr ist
-        (ein "zerbrochenes Krummschwert"). Der Rest trägt die Marke
-        "unbrauchbar" in der Gruppe "rohstoff", damit ihn später etwa ein
-        Handwerk verwerten kann. Das Stück selbst wird gelöscht.
+        (ein "zerbrochenes Krummschwert"). Der Rest ist eine Einheit des
+        Rohstoffs, aus dem das Stück bestand: Er trägt dessen Marke in der
+        Gruppe für Zutaten des Handwerks, und seine Beschreibung nennt ihn.
+        Das Stück selbst wird gelöscht.
 
         Returns:
             Object: Der Rest, am selben Ort wie zuvor das Stück.
@@ -57,8 +61,10 @@ class Gear(Object):
             oblique=self.oblique,
             genitive=self.genitive,
         )
-        rest.db.desc = "Zu nichts mehr zu gebrauchen, höchstens noch als Rohstoff."
-        rest.tags.add("unbrauchbar", category="rohstoff")
+        rest.db.desc = "Zu nichts mehr zu gebrauchen."
+        if self.material:
+            rest.db.desc += f" Rohstoff: {regeln.MATERIALS[self.material]}."
+            rest.tags.add(self.material, category=regeln.MATERIAL_CATEGORY)
         self.delete()
         return rest
 
@@ -98,8 +104,6 @@ class Shield(Weapon):
 
     """
 
-    ruined_adjective = "gespalten"
-
     damage = AttributeProperty("1W4")
 
 
@@ -112,8 +116,6 @@ class Armour(Gear):
             abzieht.
 
     """
-
-    ruined_adjective = "zerfetzt"
 
     slot_type = AttributeProperty("body")
     armour_points = AttributeProperty(0)

@@ -40,6 +40,12 @@ class Mob(Character):
         loot (tuple): Was erst in seiner Leiche entsteht (ein Edelstein
             etwa): Paare aus dem Namen eines Prototyps und der
             Wahrscheinlichkeit in Prozent.
+        kind (str): Die Art des Wesens, "tier" oder "humanoid". Gegner und
+            Leiche tragen sie als Marke in der Gruppe "art".
+        harvest (tuple): Was sich mit `verwerte` aus der Leiche gewinnen
+            lässt: der Name eines Prototyps und das Wort für die verwertete
+            Leiche, etwa `("RATTENFELL", "abgezogen")`. Ohne Angabe lässt
+            sich die Leiche nicht verwerten, gleich welcher Art sie ist.
         desc (str): Die Beschreibung.
 
     """
@@ -51,6 +57,8 @@ class Mob(Character):
     skill_values = {}
     gear = ()
     loot = ()
+    kind = "tier"
+    harvest = None
     desc = ""
 
     def at_object_creation(self):
@@ -58,6 +66,7 @@ class Mob(Character):
         super().at_object_creation()
         self.level = self.mob_level
         self.locks.add("attack:all()")
+        self.tags.add(self.kind, category="art")
         self.set_grammar(**self.grammar)
         if self.desc:
             self.db.desc = self.desc
@@ -84,7 +93,7 @@ class Mob(Character):
 
         """
         whose = self.get_numbered_name(1, None, case="gen", return_string=True)
-        corpse = create_corpse(self, whose)
+        corpse = create_corpse(self, whose, kind=self.kind, harvest=self.harvest)
         for item in self.contents:
             ruined = roll(1, 100) <= (item.db.ruin_chance or 0)
             item.attributes.remove("ruin_chance")
@@ -106,6 +115,7 @@ class Ratte(Mob):
     skill_values = {"close": 35, "dodge": 40}
     natural_weapon = ("einem Biss", "1W4")
     xp_value = 10
+    harvest = ("RATTENFELL", "abgezogen")
 
 
 class Ork(Mob):
@@ -117,5 +127,6 @@ class Ork(Mob):
     skill_values = {"close": 40, "dodge": 35, "persistence": 35, "resilience": 35}
     gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 98))
     loot = (("EDELSTEIN", 10),)
+    kind = "humanoid"
     mob_level = 3
     xp_value = 25

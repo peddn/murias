@@ -27,6 +27,21 @@ class Corpse(Object):
         self.db.get_err_msg = "Eine Leiche trägst du nicht mit dir herum."
         self.scripts.add(CorpseDecay)
 
+    def harvested(self):
+        """
+        Vermerkt, dass die Leiche verwertet ist: Ein zweites Mal geht es
+        nicht, und ihre Beschreibung sagt es.
+
+        Returns:
+            str: Das Wort für ihren Zustand, etwa "abgezogen".
+
+        """
+        _prototype_key, word = self.db.harvest
+        self.attributes.remove("harvest")
+        self.db.harvested = word
+        self.db.desc += f" Sie ist {word}."
+        return word
+
     def decay(self):
         """
         Lässt die Leiche zerfallen: Ihr Inhalt fällt auf den Boden, sie
@@ -63,7 +78,7 @@ class CorpseDecay(Script):
         self.obj.decay()
 
 
-def create_corpse(dead, whose):
+def create_corpse(dead, whose, kind=None, harvest=None):
     """
     Legt am Ort eines Besiegten seine Leiche an.
 
@@ -71,6 +86,11 @@ def create_corpse(dead, whose):
         dead (Object): Der Besiegte; die Leiche entsteht in seinem Raum.
         whose (str): Wessen Leiche es ist, für die Beschreibung, etwa
             "eines Orks" oder "von Brunhild".
+        kind (str, optional): Die Art des Besiegten, etwa "tier"; die
+            Leiche trägt sie als Marke in der Gruppe "art".
+        harvest (tuple, optional): Was sich mit `verwerte` aus der Leiche
+            gewinnen lässt: der Name eines Prototyps und das Wort für die
+            verwertete Leiche, etwa `("RATTENFELL", "abgezogen")`.
 
     Returns:
         Corpse: Die leere Leiche.
@@ -78,4 +98,8 @@ def create_corpse(dead, whose):
     """
     corpse = create_object(Corpse, key="Leiche", location=dead.location)
     corpse.db.desc = f"Die übel zugerichtete Leiche {whose}."
+    if kind:
+        corpse.tags.add(kind, category="art")
+    if harvest:
+        corpse.db.harvest = harvest
     return corpse

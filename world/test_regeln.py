@@ -458,3 +458,34 @@ class TestGrowth(SimpleTestCase):
         self.assertEqual(regeln.characteristic_cap("elf", "dex"), 27)
         self.assertEqual(regeln.characteristic_cap("elf", "str"), 18)
         self.assertEqual(regeln.characteristic_cap("mensch", "siz"), 0)
+
+
+class TestCrafts(SimpleTestCase):
+    """Handwerk: Fertigkeiten, die durch Gebrauch wachsen."""
+
+    def test_craft_cost(self):
+        expected = {0: 1, 9: 1, 10: 2, 19: 2, 20: 3, 50: 6, 99: 10}
+        for value, cost in expected.items():
+            with self.subTest(value=value):
+                self.assertEqual(regeln.craft_cost(value), cost)
+        self.assertEqual(sum(regeln.craft_cost(value) for value in range(50)), 150)
+        self.assertEqual(sum(regeln.craft_cost(value) for value in range(100)), 550)
+
+    def test_craft_progress(self):
+        self.assertEqual(regeln.craft_progress(0, 0, 0), (0, 0))
+        self.assertEqual(regeln.craft_progress(0, 0, 1), (1, 0))
+        self.assertEqual(regeln.craft_progress(0, 0, 3), (3, 0))
+        # ab 10 % kostet jedes Prozent 2
+        self.assertEqual(regeln.craft_progress(10, 0, 1), (10, 1))
+        self.assertEqual(regeln.craft_progress(10, 1, 1), (11, 0))
+        self.assertEqual(regeln.craft_progress(9, 0, 5), (12, 0))
+        # bei 100 ist Schluss
+        self.assertEqual(regeln.craft_progress(99, 9, 3), (100, 0))
+        self.assertEqual(regeln.craft_progress(100, 0, 3), (100, 0))
+
+    def test_every_attempt_but_a_fumble_teaches(self):
+        self.assertEqual(
+            regeln.CRAFT_XP,
+            {regeln.CRITICAL: 3, regeln.SUCCESS: 2, regeln.FAILURE: 1, regeln.FUMBLE: 0},
+        )
+        self.assertEqual(set(regeln.HARVEST_QUALITY) | {regeln.FUMBLE}, set(regeln.CRAFT_XP))

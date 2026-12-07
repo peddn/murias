@@ -95,12 +95,16 @@ See the `spawn` command and `evennia.prototypes.spawner.spawn` for more info.
 # Ein Builder erzeugt ein Stück mit `spawn KURZSCHWERT`. Die Werte
 # (Schaden, Hände, Rüstungspunkte, Last) folgen dem SRD. `gender` und
 # `plural` sind die Grammatik des Namens für das Contrib `german`.
+# `material` ist der Rohstoff, zu dem das Stück als Rest wird (ohne Angabe
+# Eisen), `ruined_adjective` das Wort, das der Rest davor bekommt.
 # ----------------------------------------------------------------------
 
 
-def _weapon(key, gender, plural, damage, hands=1, enc=1, skill="close", **more):
+def _weapon(key, gender, plural, damage, hands=1, enc=1, skill="close", material="eisen", **more):
     """Baut den Prototyp einer Waffe."""
     return {
+        "material": material,
+        "ruined_adjective": "zerbrochen",
         "typeclass": "typeclasses.gear.Weapon",
         "key": key,
         "gender": gender,
@@ -121,14 +125,18 @@ def _shield(adjective, damage, enc):
         "Schilde",
         damage,
         enc=enc,
+        material="holz",
+        ruined_adjective="gespalten",
         typeclass="typeclasses.gear.Shield",
         adjective=adjective,
     )
 
 
-def _armour(key, gender, plural, points, enc):
+def _armour(key, gender, plural, points, enc, material="eisen", ruined="zerrissen"):
     """Baut den Prototyp einer Rüstung."""
     return {
+        "material": material,
+        "ruined_adjective": ruined,
         "typeclass": "typeclasses.gear.Armour",
         "key": key,
         "gender": gender,
@@ -139,24 +147,33 @@ def _armour(key, gender, plural, points, enc):
 
 
 # Nahkampf, einhändig
-DOLCH = _weapon("Dolch", "m", "Dolche", "1W4+1", enc=0)
-KEULE = _weapon("Keule", "f", "Keulen", "1W6")
+DOLCH = _weapon("Dolch", "m", "Dolche", "1W4+1", enc=0, tags=[("jagdmesser", "crafting_tool")])
+KEULE = _weapon("Keule", "f", "Keulen", "1W6", material="holz")
 KURZSCHWERT = _weapon("Kurzschwert", "n", "Kurzschwerter", "1W6")
-KURZSPEER = _weapon("Kurzspeer", "m", "Kurzspeere", "1W6", enc=2)
+KURZSPEER = _weapon("Kurzspeer", "m", "Kurzspeere", "1W6", enc=2, material="holz")
 LANGSCHWERT = _weapon("Langschwert", "n", "Langschwerter", "1W8", enc=2)
 KRUMMSCHWERT = _weapon("Krummschwert", "n", "Krummschwerter", "1W8", enc=2)
 STREITAXT = _weapon("Streitaxt", "f", "Streitäxte", "1W8", enc=2)
 
 # Nahkampf, zweihändig
-KAMPFSTAB = _weapon("Kampfstab", "m", "Kampfstäbe", "1W8", hands=2, enc=2)
-LANGSPEER = _weapon("Langspeer", "m", "Langspeere", "1W8", hands=2, enc=2)
+KAMPFSTAB = _weapon("Kampfstab", "m", "Kampfstäbe", "1W8", hands=2, enc=2, material="holz")
+LANGSPEER = _weapon("Langspeer", "m", "Langspeere", "1W8", hands=2, enc=2, material="holz")
 HELLEBARDE = _weapon("Hellebarde", "f", "Hellebarden", "1W8", hands=2, enc=3)
 ZWEIHAENDER = _weapon("Zweihänder", "m", "Zweihänder", "2W8", hands=2, enc=4)
 
 # Fernkampf
-SCHLEUDER = _weapon("Schleuder", "f", "Schleudern", "1W6", enc=0, skill="ranged")
-KURZBOGEN = _weapon("Kurzbogen", "m", "Kurzbögen", "1W8", hands=2, skill="ranged")
-LANGBOGEN = _weapon("Langbogen", "m", "Langbögen", "1W10", hands=2, skill="ranged")
+SCHLEUDER = _weapon(
+    "Schleuder",
+    "f",
+    "Schleudern",
+    "1W6",
+    enc=0,
+    skill="ranged",
+    material="leder",
+    ruined_adjective="zerrissen",
+)
+KURZBOGEN = _weapon("Kurzbogen", "m", "Kurzbögen", "1W8", hands=2, skill="ranged", material="holz")
+LANGBOGEN = _weapon("Langbogen", "m", "Langbögen", "1W10", hands=2, skill="ranged", material="holz")
 
 # Schilde
 KLEINER_SCHILD = _shield("klein", "1W4", 1)
@@ -164,11 +181,11 @@ MITTLERER_SCHILD = _shield("mittler", "1W6", 2)
 GROSSER_SCHILD = _shield("groß", "1W8", 3)
 
 # Rüstungen
-LEDERRUESTUNG = _armour("Lederrüstung", "f", "Lederrüstungen", 2, 3)
+LEDERRUESTUNG = _armour("Lederrüstung", "f", "Lederrüstungen", 2, 3, "leder", "zerfetzt")
 RINGPANZER = _armour("Ringpanzer", "m", "Ringpanzer", 3, 5)
 SCHUPPENPANZER = _armour("Schuppenpanzer", "m", "Schuppenpanzer", 4, 7)
 KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
-PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12)
+PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12, ruined="zerbeult")
 
 # ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen.
@@ -180,6 +197,21 @@ EDELSTEIN = {
     "gender": "m",
     "plural": "Edelsteine",
     "desc": "Ein kleiner, geschliffener Stein, der das Licht in Farben bricht.",
+}
+
+# ----------------------------------------------------------------------
+# Was sich aus Leichen gewinnen lässt (`verwerte`). Je nach Ausgang der
+# Probe bekommt das Stück noch ein Eigenschaftswort davor ("makellos",
+# "zerschnitten").
+# ----------------------------------------------------------------------
+
+RATTENFELL = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Rattenfell",
+    "gender": "n",
+    "plural": "Rattenfelle",
+    "desc": "Das Fell einer Ratte, ungegerbt. Rohstoff: Fell.",
+    "tags": [("fell", "crafting_material")],
 }
 
 # ----------------------------------------------------------------------

@@ -180,6 +180,9 @@ class CmdFertigkeiten(Command):
     er entspricht: Anfänger (bis 25), Lehrling (bis 50), Veteran (bis 75),
     Experte (bis 99), Meister (100). Eine Probe gelingt, wenn ein Wurf mit
     dem W100 höchstens so hoch ist wie der Wert.
+
+    Darunter steht dein Handwerk. Es beginnt bei null und wächst nicht mit
+    "steigere", sondern durch Gebrauch: Jeder Versuch bringt Erfahrung.
     """
 
     key = "fertigkeiten"
@@ -194,7 +197,12 @@ class CmdFertigkeiten(Command):
             trait = self.caller.traits.get(key)
             table.add_row(trait.name, f"{trait.value} %", trait.level)
         table.reformat_column(1, align="r")
-        self.msg(str(table))
+        crafts = EvTable("|wHandwerk|n", "|wWert|n", "|wErfahrung|n", border=None)
+        for key, name in regeln.CRAFTS.items():
+            value, xp = self.caller.craft_state(key)
+            crafts.add_row(name, f"{value} %", f"{xp} von {regeln.craft_cost(value)}")
+        crafts.reformat_column(1, align="r")
+        self.msg(f"{table}\n\n{crafts}")
 
 
 class WerteCmdSet(CmdSet):
