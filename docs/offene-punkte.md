@@ -9,30 +9,70 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 07.12.2026)
+## 0. Als Nächstes (Übergabe vom 07.12.2026, abends)
 
-- **Die neuen Befehle des Contribs am Quelltext durchgehen.** Das steht nach
-  der Regel in der `CLAUDE.md` an und ist noch nicht geschehen: `nimm`,
-  `leg`, `gib`, `ausrüstung`, `sag`, `flüster`, `mime`, `beschreibe`,
-  `kürzel`, `rechte`, `wer`, `ende` und die beiden Hilfsfunktionen
-  `numbered_names` und `named` (`german.py` ab Zeile 34 und ab Zeile 356).
-  Im selben Stil wie die früheren Durchgänge: Stationen, Zeilennummern,
-  Beispiele zum Eintippen, Schwachstellen am Ende.
-  Stand 07.12.2026: Der Durchgang ist einmal geliefert, die Funde stehen
-  in Abschnitt 1. Fragen des Besitzers dazu sind offen geblieben; das
-  Durchgehen ruht, bis er es wieder sagt (siehe `CLAUDE.md`).
-- `help` als eigener Baustein ist gebaut (`hilfe`), ebenso die kleinen
-  Konto-Befehle (`nachricht`, `passwort`, `verbindungen`); siehe
-  „Erledigt“.
-- Mehrere Spielfiguren je Konto sind gebaut (siehe „Erledigt“ und den
-  Abschnitt in 2). Durchgespielt am 07.12.2026 auf einem Wegwerf-Server
-  mit leerer Datenbank, über Telnet: als Verwalter und als neu angelegtes
-  Konto anmelden, Übersicht, `erschaffe` mit ungültigem, vergebenem und
-  gutem Namen, unterbrechen und fortsetzen, `spiele`, `verlasse`, die
-  Grenze von drei Figuren, `lösche`. Alles lief wie beschrieben.
-  **Auf der VM noch auszuprobieren:** dasselbe mit den dort vorhandenen
-  Konten und Figuren, nach `evennia reboot`.
-- Danach: die sichtbare Karte.
+Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
+ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
+Tests).
+
+**Nächstes Vorhaben des Besitzers:** eigenen Code aus einer älteren
+Fassung des Spiels einbauen – eine Figurenerschaffung und ein Figurensystem
+auf Grundlage des Regelwerks OpenQuest; ein Kampfsystem war dort kurz vor
+dem Anfang. Der Besitzer stellt Code und Regelwerk zur Verfügung. Dazu:
+
+- **Erst lesen, dann vorschlagen.** Den alten Code und das Regelwerk
+  sichten und dem Besitzer einen Plan vorlegen, was wohin kommt, bevor
+  etwas eingebaut wird. Es ist sein Code; nichts stillschweigend
+  umschreiben.
+- **Der Anschluss steht schon:** Eine neue Figur entsteht mit `erschaffe`
+  im Menü `world/chargen.py` (Evennias Contrib `character_creator`). Das
+  Menü fragt bisher nur den Namen; weitere Schritte sind weitere Knoten
+  `menunode_…`. Die Figur selbst ist `typeclasses/characters.py`, noch
+  leer. Der Abschnitt „Mehrere Spielfiguren je Konto“ in 2 nennt, was
+  dabei offen ist.
+- **Regeln eines Spiels gehören nach *murias*,** nicht ins Contrib
+  `german`; dorthin kommt nur, was jedes deutsche Spiel brauchte.
+- **Vor dem Einbau klären:** unter welcher Lizenz OpenQuest steht und was
+  davon (Regeltexte, Tabellen, Namen) ins Repository darf. Nicht geprüft.
+- **Evennia zuerst fragen:** Für Werte und Würfe gibt es Contribs (etwa
+  `rpg/traits`, `rpg/dice`, `rpg/buffs`), für rundenweisen Kampf
+  `game_systems/turnbattle`. Prüfen, was davon den alten Code ersetzt oder
+  trägt, bevor Eigenes entsteht.
+
+**Was eine neue Sitzung wissen muss:**
+
+- Das gemeinsame Durchgehen des Codes ruht (siehe `CLAUDE.md`). Der
+  Durchgang der Befehle `nimm` bis `ende` ist einmal geliefert, Fragen des
+  Besitzers dazu sind offen geblieben.
+- Eine Änderung am Contrib braucht fast immer zwei Pull Requests: erst im
+  Fork nach `feature/german`, dann in *murias* nach `main`, in dieser
+  Reihenfolge zu mergen. Der Besitzer merged selbst und meldet sich.
+- Tests des Contribs: im Fork ein Spielverzeichnis anlegen (`uv run
+  evennia --init .test_game_dir`, dort `uv run evennia migrate`), dann
+  dort `uv run evennia test --keepdb evennia.contrib.base_systems.german`.
+  Tests von *murias* gegen den Fork: in *murias* `uv run --project
+  ../evennia evennia test --settings settings.py world` (vorher einmal
+  `secret_settings.py` erzeugen und `evennia migrate`, siehe
+  `docs/entwicklungsumgebung.md`).
+- Die meisten Tests laufen mit Evennias Vorgaben statt mit den
+  Einstellungen des Spiels (englische Meldungen). Wer die Einstellungen
+  braucht, nimmt `EvenniaCommandTest` statt `BaseEvenniaCommandTest`.
+- Am laufenden Server ausprobieren geht auch im Container: mit
+  `EVENNIA_SUPERUSER_USERNAME` und `EVENNIA_SUPERUSER_PASSWORD` in der
+  Umgebung `evennia start`, dann `tools/play.py` über Telnet, am Ende
+  `evennia stop`. Befehle mit Rückfrage und Menüs lassen sich so wirklich
+  prüfen.
+- Namen deutscher Befehle entscheidet der Besitzer; vorher fragen.
+
+**Aufgeschoben, in dieser Reihenfolge besprochen:**
+
+- Auf der VM ausprobieren, nach `evennia reboot`: Anmelden mit den dort
+  vorhandenen Konten, Übersicht, `erschaffe`, `spiele`, `verlasse`,
+  `lösche`, `registriere`. Gelaufen ist das nur auf einem Wegwerf-Server
+  mit leerer Datenbank.
+- Die sichtbare Karte.
+- Der Begrüßungsbildschirm (`server/conf/connection_screens.py`): Der
+  Besitzer bearbeitet ihn selbst; er nennt noch `create`.
 
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
 
