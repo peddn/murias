@@ -1,0 +1,532 @@
+"""
+## Starting Objects
+
+Allows players to choose from a selection of starting objects.
+
+When creating starting objects e.g. gear, it's best to actually create them
+at the end, so you don't have to patch checks in for orphaned objects or
+infinite-object player exploits.
+
+## Choosing a Name
+
+The contrib character create command assumes the player will choose their name
+during character creation. This section validates name choices before confirming
+them.
+
+## The End
+
+It might not seem like an important part, since the players don't make a decision
+here, but the final node of character creation is where you finalize all of
+the decisions players made earlier. Initializing skills, creating starting gear,
+and other one-time method calls and set-up should be put here.
+"""
+from textwrap import dedent
+
+from typeclasses.characters import Character
+
+from evennia.prototypes.spawner import spawn
+from evennia.utils.evmenu import get_input
+from evennia.utils import dedent
+
+#########################################################
+#                   Welcome Page
+#########################################################
+
+
+def menunode_welcome(caller):
+    """Starting page."""
+    text = dedent(
+        """\
+        |wWilkommen zur Charaktererstellung!|n
+        """
+    )
+    help = "You can explain the commands for exiting and resuming more specifically here."
+    options = {"desc": "Weiter", "goto": "menunode_info_base"}
+    return (text, help), options
+
+
+#########################################################
+#                 Informational Pages
+#########################################################
+
+# Storing your information in a dictionary like this makes the menu nodes much cleaner,
+# as well as making info easier to update. You can even import it from a different module,
+# e.g. wherever you have the classes actually defined, so later updates only happen in one place.
+_RACE_INFO_DICT = {
+    # The keys here are the different options you can choose, and the values are the info pages
+    "zwerg": dedent(
+        """\
+        Die meisten Zwerge sind klein.
+        """
+    ),
+    "elf": dedent(
+        """\
+        Die meisten Elfen sind groß.
+        """
+    ),
+}
+
+
+def menunode_info_base(caller):
+    """Base node for the informational choices."""
+    # this is a base node for a decision, so we want to save the character's progress here
+    caller.new_char.db.chargen_step = "menunode_info_base"
+
+    text = dedent(
+        """\
+        |wRasseninfos|n
+
+        Erfahre und wähle deine Rasse:
+        """
+    )
+    help = "A link to your wiki for more information on classes could be useful here."
+    options = []
+    # Build your options from your info dict so you don't need to update this to add new options
+    for race in _RACE_INFO_DICT.keys():
+        options.append(
+            {
+                "desc": f"Erfahre mehr über die |c{race}|n Rasse",
+                "goto": ("menunode_info_race", {"selected_race": race}),
+            }
+        )
+    return (text, help), options
+
+
+# putting your kwarg in the menu declaration helps keep track of what variables the node needs
+def menunode_info_race(caller, raw_string, selected_race=None, **kwargs):
+    """Informational overview of a particular class"""
+
+    # sometimes weird bugs happen - it's best to check for them rather than let the game break
+    if not selected_race:
+        # reset back to the previous step
+        caller.new_char.db.chargen_step = "menunode_welcome"
+        # print error to player and quit the menu
+        return "Hier ist etwas schief gelaufen. Versuche es nocheinmal."
+
+    # Since you have all the info in a nice dict, you can just grab it to display here
+    text = _RACE_INFO_DICT[selected_race]
+    help = "If you want option-specific help, you can define it in your info dict and reference it."
+    options = []
+
+    # set an option for players to choose this class
+    options.append(
+        {
+            "desc": f"Wähle {selected_race} als Rasse",
+            "goto": (_set_race, {"selected_race": selected_race}),
+        }
+    )
+
+    # once again build your options from the same info dict
+    for race in _RACE_INFO_DICT.keys():
+        # make sure you don't print the currently displayed page as an option
+        if race != selected_race:
+            options.append(
+                {
+                    "desc": f"Erfahre mehr über |c{race}|n Rasse.",
+                    "goto": ("menunode_info_race", {"selected_race": race}),
+                }
+            )
+    return (text, help), options
+
+
+def _set_race(caller, raw_string, selected_race=None, **kwargs):
+    # a class should always be selected here
+    if not selected_race:
+        # go back to the base node for this decision
+        return "menunode_info_base"
+
+    char = caller.new_char
+    # any special code for setting this option would go here!
+    # but we'll just set an attribute
+    char.db.player_race = selected_race
+    # TODO Set traits for the races
+
+    # move on to the next step!
+    return "menunode_choose_characteristic"
+
+def menunode_choose_characteristic(caller, raw_string, **kwargs):
+    char = caller.new_char
+    characteristics = [
+        trait_key
+        for trait_key in char.traits.all()
+        if trait_key.startswith("characteristic_")
+    ]
+    text = (
+        "Wähle eine Charakteristik die du erhöhen oder senken willst:\n"
+    )
+    options = [
+        {
+            "desc": f"{char.traits[trait_key].name} ({char.traits[trait_key].base})",
+            "goto": ("menunode_choose_action", {"trait_key": trait_key}),
+        }
+        for trait_key in characteristics
+    ]
+    options.append({
+        "key": ("w", "weiter", "n", "next"),
+        "desc": "Fertig / Weiter",
+        "goto": "menunode_choose_objects",
+    })
+    return text, options
+
+def menunode_choose_action(caller, raw_string, **kwargs):
+    char = caller.new_char
+    trait_key = kwargs.get("trait_key")
+    if not trait_key:
+        return "Kein Trait übergeben. Wähle erneut.", (
+            {"desc": "Zurück", "goto": "menunode_choose_characteristic"},
+        )
+
+    trait = char.traits[trait_key]
+    # Je nach Trait-Implementierung .value oder .get()
+
+    text = f"{trait.name} ist aktuell {trait.base}. Was möchtest du tun?"
+
+    options = (
+        {
+            "key": ("+", "erhöhen", "e", "inc"),
+            "desc": "Erhöhen",
+            "goto": ("menunode_enter_amount", {"trait_key": trait_key, "sign": +1}),
+        },
+        {
+            "key": ("-", "senken", "s", "dec"),
+            "desc": "Senken",
+            "goto": ("menunode_enter_amount", {"trait_key": trait_key, "sign": -1}),
+        },
+        {
+            "key": ("z", "zurück", "back"),
+            "desc": "Zurück",
+            "goto": "menunode_choose_characteristic",
+        },
+    )
+    return text, options
+
+def menunode_enter_amount(caller, raw_string, **kwargs):
+    """
+    Fragt den Änderungsbetrag ab. Leere Eingabe:
+    - mit prev_entry: akzeptieren und anwenden
+    - ohne prev_entry: abbrechen/zurück
+    """
+    char = caller.new_char
+    trait_key = kwargs["trait_key"]
+    sign = int(kwargs.get("sign", 1))
+    prev_entry = kwargs.get("prev_entry")
+
+    # Aktuellen Wert nur zur Info anzeigen
+    trait = char.traits[trait_key]
+    current = trait.base
+
+    if prev_entry:
+        text = (
+            f"{trait.name} ist aktuell {trait.base}.\n"
+            f"Eingegebener Betrag: {prev_entry}.\n"
+            "Drücke <Return> zum Bestätigen oder gib eine andere Zahl ein."
+        )
+    else:
+        text = (
+            f"{trait.name} ist aktuell {trait.base}.\n"
+            f"Gib die Menge an, um die {trait.name} "
+            f"{'erhöht' if sign > 0 else 'gesenkt'} werden soll "
+            "(ganze Zahl > 0) oder <Return> zum Abbrechen."
+        )
+
+    options = {
+        "key": "_default",
+        "goto": (
+            menunode_set_amount,
+            {"trait_key": trait_key, "sign": sign, "prev_entry": prev_entry},
+        ),
+    }
+    return text, options
+
+def menunode_set_amount(caller, raw_string, **kwargs):
+    """
+    Validiert die Eingabe. Bei leerer Eingabe:
+      - Wenn prev_entry vorhanden: anwenden
+      - Sonst abbrechen/zurück ins Auswahlmenü
+    Bei gültiger Zahl: zum Eingabenode zurück, mit prev_entry gesetzt.
+    """
+    char = caller.new_char
+    trait_key = kwargs["trait_key"]
+    sign = int(kwargs.get("sign", 1))
+    prev_entry = kwargs.get("prev_entry")
+
+    inp = raw_string.strip()
+
+    # Leere Eingabe = OK/Abort
+    if not inp:
+        if prev_entry:
+            # Anwenden
+            try:
+                amt = int(prev_entry)
+            except ValueError:
+                caller.msg("Interner Fehler: ungültige gemerkte Zahl.")
+                return "menunode_enter_amount"
+
+            trait = char.traits[trait_key]
+            new_val = max(0, trait.base + sign * amt)
+
+            if hasattr(trait, "base"):
+                trait.base = new_val
+            else:
+                caller.msg("Konnte den Wert nicht setzen.")
+                return "menunode_choose_characteristic"
+
+            caller.msg(f"{trait.name} ist jetzt {trait.base}.")
+            return "menunode_choose_characteristic"
+        else:
+            caller.msg("Abgebrochen.")
+            return "menunode_choose_characteristic"
+
+    # Es wurde etwas eingegeben: validieren
+    try:
+        amt = int(inp)
+    except ValueError:
+        caller.msg("Bitte gib eine ganze Zahl ein.")
+        # alten Node erneut anzeigen, ohne prev_entry zu setzen
+        return None, {"trait_key": trait_key, "sign": sign}
+
+    if amt <= 0:
+        caller.msg("Die Zahl muss größer als 0 sein.")
+        return None, {"trait_key": trait_key, "sign": sign}
+
+    # Zahl ist gültig -> zum Eingabenode zurück und Vorschau/Bestätigen erlauben
+    return None, {"trait_key": trait_key, "sign": sign, "prev_entry": str(amt)}
+
+def _set_number(caller, raw_string, **kwargs):
+    s = (raw_string or "").strip()
+    prev_entry = kwargs.get("prev_entry")
+
+    if not s:
+        # <Return>: übernehme vorherige Eingabe oder abbrechen
+        if prev_entry is not None:
+            caller.msg(f"Wert übernommen: {prev_entry}.")
+            return "menunode_choose_characteristic", {"value": prev_entry}
+        else:
+            caller.msg("Abgebrochen.")
+            return "node_exit"
+
+    try:
+        val = int(s)
+    except (TypeError, ValueError):
+        # Fehlermeldung im Node anzeigen und denselben Node neu rendern
+        return None, {"prev_entry": prev_entry, "error": "Bitte eine ganze Zahl eingeben."}
+
+    # gültig -> neuen Vorschlag merken und Node neu rendern
+    return None, {"prev_entry": val}
+
+
+def menunode_enter_number(caller, raw_string, **kwargs):
+    prev_entry = kwargs.get("prev_entry")
+    error = kwargs.get("error")
+
+    if prev_entry is not None:
+        text = f"Aktueller Wert: {prev_entry}\n"
+        text += "Gib eine weitere ganze Zahl ein oder drücke <Return>, um zu übernehmen."
+    else:
+        text = "Gib eine ganze Zahl ein oder drücke <Return>, um abzubrechen."
+
+    if error:
+        text = f"|r{error}|n\n{text}"
+
+    options = {
+        "key": "_default",
+        "goto": (_set_number, {"prev_entry": prev_entry}),
+    }
+    return text, options
+
+
+
+
+#########################################################
+#                  Starting Objects
+#########################################################
+
+# for a real game, you would most likely want to build this list from
+# your existing game prototypes module(s), but for a demo this'll do!
+_EXAMPLE_PROTOTYPES = [
+    # starter sword prototype
+    {
+        "key": "basic sword",
+        "desc": "This sword will do fine for stabbing things.",
+        "tags": [("sword", "weapon")],
+    },
+    # starter staff prototype
+    {
+        "key": "basic staff",
+        "desc": "You could hit things with it, or maybe use it as a spell focus.",
+        "tags": [("staff", "weapon"), ("staff", "focus")],
+    },
+]
+
+
+# this method will be run to create the starting objects
+def create_objects(character):
+    """do the actual object spawning"""
+    # since our example chargen saves the starting prototype to an attribute, we retrieve that here
+    proto = dict(character.db.starter_weapon)
+    # set the location to our character, so they actually have it
+    proto["location"] = character
+    # create the object
+    spawn(proto)
+
+
+def menunode_choose_objects(caller, raw_string, **kwargs):
+    """Selecting objects to start with"""
+    char = caller.new_char
+
+    # another decision, so save the resume point
+    char.db.chargen_step = "menunode_choose_objects"
+
+    text = dedent(
+        """\
+        |wStarting Objects|n
+
+        Whether it's a cosmetic outfit, a starting weapon, or a professional
+        tool kit, you probably want to let your players have a choice in
+        what objects they start out with.
+        """
+    )
+
+    help = (
+        "An overview of what the choice affects - whether it's purely aesthetic or mechanical, and"
+        " whether you can change it later - are good here."
+    )
+
+    options = []
+
+    for proto in _EXAMPLE_PROTOTYPES:
+        # use the key as the option description, but pass the whole prototype
+        options.append(
+            {
+                "desc": f"Choose {proto['key']}",
+                "goto": (_set_object_choice, {"proto": proto}),
+            }
+        )
+
+    options.append(
+        {
+            "key": ("(Back)", "back", "b"),
+            "desc": "Go back to the previous step",
+            "goto": "menunode_spend_points",
+        }
+    )
+
+    return (text, help), options
+
+
+def _set_object_choice(caller, raw_string, proto, **kwargs):
+    """Save the selected starting object(s)"""
+
+    # we DON'T want to actually create the object, yet! that way players can still go back and
+    # change their mind instead, we save what object was chosen - in this case, by saving the
+    # prototype dict to the character
+    caller.new_char.db.starter_weapon = proto
+
+    # continue to the next step
+    return "menunode_choose_name"
+
+
+#########################################################
+#                Choosing a Name
+#########################################################
+
+
+def menunode_choose_name(caller, raw_string, **kwargs):
+    """Name selection"""
+    char = caller.new_char
+
+    # another decision, so save the resume point
+    char.db.chargen_step = "menunode_choose_name"
+
+    # check if an error message was passed to the node. if so, you'll want to include it
+    # into your "name prompt" at the end of the node text.
+    if error := kwargs.get("error"):
+        prompt_text = f"{error}. Enter a different name."
+    else:
+        # there was no error, so just ask them to enter a name.
+        prompt_text = "Enter a name here to check if it's available."
+
+    # this will print every time the player is prompted to choose a name,
+    # including the prompt text defined above
+    text = dedent(
+        f"""\
+        |wChoosing a Name|n
+
+        Especially for roleplaying-centric games, being able to choose your
+        character's name after deciding everything else, instead of before,
+        is really useful.
+
+        {prompt_text}
+        """
+    )
+
+    help = "You'll have a chance to change your mind before confirming, even if the name is free."
+    # since this is a free-text field, we just have the one
+    options = {"key": "_default", "goto": _check_charname}
+    return (text, help), options
+
+
+def _check_charname(caller, raw_string, **kwargs):
+    """Check and confirm name choice"""
+
+    # strip any extraneous whitespace from the raw text
+    # if you want to do any other validation on the name, e.g. no punctuation allowed, this
+    # is the place!
+    charname = raw_string.strip()
+
+    # aside from validation, the built-in normalization function from the caller's Account does
+    # some useful cleanup on the input, just in case they try something sneaky
+    charname = caller.account.normalize_username(charname)
+
+    # check to make sure that the name doesn't already exist
+    candidates = Character.objects.filter_family(db_key__iexact=charname)
+    if len(candidates):
+        # the name is already taken - report back with the error
+        return (
+            "menunode_choose_name",
+            {"error": f"|w{charname}|n is unavailable.\n\nEnter a different name."},
+        )
+    else:
+        # it's free! set the character's key to the name to reserve it
+        caller.new_char.key = charname
+        # continue on to the confirmation node
+        return "menunode_confirm_name"
+
+
+def menunode_confirm_name(caller, raw_string, **kwargs):
+    """Confirm the name choice"""
+    char = caller.new_char
+
+    # since we reserved the name by assigning it, you can reference the character key
+    # if you have any extra validation or normalization that changed the player's input
+    # this also serves to show the player exactly what name they'll get
+    text = f"|w{char.key}|n is available! Confirm?"
+    # let players change their mind and go back to the name choice, if they want
+    options = [
+        {"key": ("Yes", "y"), "goto": "menunode_end"},
+        {"key": ("No", "n"), "goto": "menunode_choose_name"},
+    ]
+    return text, options
+
+
+#########################################################
+#                     The End
+#########################################################
+
+
+def menunode_end(caller, raw_string):
+    """End-of-chargen cleanup."""
+    char = caller.new_char
+    # since everything is finished and confirmed, we actually create the starting objects now
+    create_objects(char)
+
+    # clear in-progress status
+    caller.new_char.attributes.remove("chargen_step")
+    text = dedent(
+        """
+        Congratulations!
+
+        You have completed character creation. Enjoy the game!
+    """
+    )
+    return text, None
