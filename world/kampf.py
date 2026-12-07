@@ -190,6 +190,7 @@ def _attack(attacker, victim, room, defences):
         else:
             damage, mark = regeln.damage_taken(*attacker.roll_damage(), victim.armour_points), ""
         victim.traits.hp.current -= damage
+        victim.start_recovery("hp")
         if damage:
             attacker.msg(
                 f"{mark}Du triffst {v_own} mit {attacker.attack_phrase(attacker)}: "

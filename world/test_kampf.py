@@ -12,6 +12,7 @@ Ergebnissen ersetzen.
 
 from unittest.mock import patch
 
+from evennia import TICKER_HANDLER
 from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
@@ -32,6 +33,10 @@ class TestCombat(EvenniaCommandTest):
 
     def setUp(self):
         super().setUp()
+        # der Zeitgeber der Erholung lebt im Speicher und überdauert sonst
+        # den Test, der ihn angemeldet hat
+        TICKER_HANDLER.clear()
+        self.addCleanup(TICKER_HANDLER.clear)
         self.seen = {}
         for who in (self.char1, self.char2):
             self.listen(who)
@@ -375,19 +380,70 @@ class TestCombat(EvenniaCommandTest):
 
     # Erholung
 
-    def test_hit_points_come_back(self):
-        hp = self.char1.traits.hp
-        with patch("evennia.contrib.rpg.traits.traits.time", return_value=1000.0):
-            hp.current = 2
-        with patch(
-            "evennia.contrib.rpg.traits.traits.time", return_value=1000.0 + regeln.HEAL_PERIOD
-        ):
-            self.assertEqual(hp.value, 4)  # Konstitution 8: 2 je Zeitraum
-        with patch(
-            "evennia.contrib.rpg.traits.traits.time",
-            return_value=1000.0 + 10 * regeln.HEAL_PERIOD,
-        ):
-            self.assertEqual(hp.value, 8)
+    def test_wounds_start_recovery_but_not_during_the_fight(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.round(20, 50, 2, 4)
+        self.assertEqual(self.char1.traits.hp.value, 6)
+        self.assertEqual(dict(self.char1.db.recovery), {"hp": 30})  # Konstitution 8
+        self.text(self.char1)
+        # solange die Ratte angreift, tut der Zeitgeber nichts
+        self.assertTrue(self.char1.in_combat())
+        self.char1.recover("hp")
+        self.assertEqual(self.char1.traits.hp.value, 6)
+        self.assertEqual(self.text(self.char1), "")
+        kampf.stop_attack(rat)
+        self.assertFalse(self.char1.in_combat())
+        self.char1.recover("hp")
+        self.assertEqual(self.text(self.char1), "|gTP +1|n (7 von 8)")
+        self.char1.recover("hp")
+        self.assertEqual(self.text(self.char1), "|gTP +1|n (8 von 8)")
+        # voll: Die Erholung hat sich abgemeldet
+        self.assertEqual(dict(self.char1.db.recovery), {})
+        self.char1.recover("hp")
+        self.assertEqual(self.text(self.char1), "")
+        self.assertEqual(self.char1.traits.hp.value, 8)
+
+    def test_recovery_of_magic_points_and_tempo(self):
+        self.char1.traits.get("pow").base = 14
+        self.char1.traits.mp.current = 12
+        self.char1.start_recovery("mp")
+        self.char1.start_recovery("mp")  # ein zweites Mal ändert nichts
+        self.char1.start_recovery("hp")  # voll: nichts zu tun
+        self.assertEqual(dict(self.char1.db.recovery), {"mp": 15})
+        self.char1.recover("mp")
+        self.assertEqual(self.text(self.char1), "|cMP +1|n (13 von 14)")
+        self.char1.stop_recovery("mp")
+        self.assertEqual(dict(self.char1.db.recovery), {})
+
+    def test_knocked_out_player_recovers(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        self.char1.home = self.room2
+        self.char1.traits.hp.current = 2
+        self.round(20, 50, 2, 4)
+        self.assertEqual(self.char1.traits.hp.value, 1)
+        self.assertIn("hp", self.char1.db.recovery)
+        self.char1.recover("hp")
+        self.assertEqual(self.char1.traits.hp.value, 2)
+
+    def test_entering_a_wounded_character_starts_recovery(self):
+        self.char1.traits.hp.current = 5
+        self.assertIsNone(self.char1.db.recovery)
+        self.char1.at_post_puppet()
+        self.assertEqual(dict(self.char1.db.recovery), {"hp": 30})
+
+    def test_dead_mob_leaves_no_timer(self):
+        rat = self.mob()
+        rat.traits.hp.current = 3
+        rat.start_recovery("hp")
+        self.assertEqual(len(TICKER_HANDLER.all(30)[30]), 1)  # Konstitution 8: alle 30 s
+        self.char1.db.combat_target = rat
+        self.give("LANGSCHWERT")
+        self.char1.traits.close.points = 30
+        self.round(10, 80, 6)
+        self.assertIsNone(rat.pk)
+        self.assertEqual((TICKER_HANDLER.all(30) or {30: {}})[30], {})
 
     def test_mob_is_a_character_with_values(self):
         self.assertTrue(issubclass(Mob, type(self.char1)))

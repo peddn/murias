@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 170).
+Tests; mit dem Figurensystem 174).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -83,9 +83,18 @@ Tests; mit dem Figurensystem 170).
     gegen Geschosse keine Abwehr. Ein Raum kennt keine Entfernung.
   - Wer den Raum verlässt, ist entkommen; das SRD verlangt dafür eine
     Probe.
-  - Erholung: Trefferpunkte ein Viertel der Konstitution je Stunde
-    Echtzeit (`regeln.HEAL_PERIOD`), Magiepunkte zwölfmal so schnell. Das
-    SRD rechnet in Spieltagen.
+- **Erholung** (geprüft, 07.12.2026, Wegwerf-Server, auch über einen
+  `reload`): Wer verletzt ist, bekommt außerhalb eines Kampfs alle paar
+  Sekunden einen Punkt zurück und liest `TP +1 (10 von 13)`; ebenso
+  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (60 Sekunden) geteilt
+  durch ein Viertel der Konstitution bzw. Seelenkraft, so dass eine Figur
+  nach drei bis vier Minuten voll ist. Gebaut mit Evennias
+  `TickerHandler`: Die Figur meldet sich an, wenn sie Schaden nimmt oder
+  betreten wird, und ab, wenn sie voll ist (`start_recovery`,
+  `recover`, `stop_recovery` in `typeclasses/characters.py`). Die Rate
+  des Contribs `traits` wird dafür nicht benutzt.
+- **Idee des Besitzers, noch nicht gebaut:** Verbrauchsgüter wie Bier
+  oder ein Trank verkürzen den Abstand der Erholung für eine Weile.
 - **Bekannte Lücken der Stufe 3** (aus dem Code):
   - Gegner greifen nie von sich aus an und laufen nicht umher; sie
     wehren sich nur.
@@ -749,3 +758,5 @@ README des Contribs nennt sie als Voraussetzung.
 - `spielstand` (kurz `sp`) zeigt Trefferpunkte, Magiepunkte, Angelegtes
   und den Gegner auf einen Blick; `attribute` bleibt daneben
   (07.12.2026).
+- Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), voll nach drei
+  bis vier Minuten, keine Erholung im Kampf (07.12.2026).

@@ -372,8 +372,10 @@ class TestCombat(SimpleTestCase):
         self.assertEqual(regeln.damage_taken(2, -5, 2), 0)  # die Rüstung kann alles abfangen
         self.assertEqual(regeln.damage_taken(3, 0, 6), 0)
 
-    def test_recovery_rates(self):
-        hour = regeln.HEAL_PERIOD
-        self.assertEqual(round(regeln.healing_rate(8) * hour, 6), 2)
-        self.assertEqual(round(regeln.healing_rate(9) * hour, 6), 3)  # aufgerundet
-        self.assertEqual(round(regeln.magic_rate(12) * hour, 6), 36)
+    def test_recovery_interval(self):
+        expected = {1: 60, 4: 60, 5: 30, 8: 30, 9: 20, 12: 20, 14: 15, 16: 15, 18: 12, 24: 10}
+        for characteristic, seconds in expected.items():
+            with self.subTest(characteristic=characteristic):
+                self.assertEqual(regeln.recovery_interval(characteristic), seconds)
+        self.assertEqual(regeln.recovery_interval(0), 60)
+        self.assertEqual(regeln.recovery_interval(400), 1)
