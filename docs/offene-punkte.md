@@ -22,10 +22,6 @@ ausprobiert.
   in Abschnitt 1. Fragen des Besitzers dazu sind offen geblieben; das
   Durchgehen ruht, bis er es wieder sagt (siehe `CLAUDE.md`).
 - `help` als eigener Baustein ist gebaut (`hilfe`, siehe „Erledigt“).
-  **Offene Frage an den Besitzer:** `?` ist bei `help` geblieben und zeigt
-  die englische Fassung, nach dem Vorbild von `"` und `:` bei `say` und
-  `pose`. Soll `?` stattdessen zu `hilfe` wandern? Dann müsste `hilfe` das
-  englische `help` ersetzen, weil zwei Befehle kein Alias teilen können.
 - Danach, in dieser Reihenfolge besprochen: die kleinen Konto-Befehle
   `page`, `password`, `sessions`; die Entscheidung über mehrere
   Spielfiguren je Konto (siehe unten); die sichtbare Karte.
@@ -135,7 +131,7 @@ ausprobiert.
   deutschen unter „Allgemein“, die englischen unter „General“ und
   „System“; `nimm` und `get` stehen also beide da. (geprüft)
 - **`?` zeigt die englische Hilfe,** weil das Alias bei `help` geblieben
-  ist. Siehe die offene Frage in Abschnitt 0. (aus dem Code)
+  ist. So entschieden, siehe „Entschieden“. (aus dem Code)
 - **Der Seitenumbruch langer Hilfetexte ist englisch:** Die Fußzeile
   („more … [n]ext …“) und die Tasten `n`, `p`, `t`, `e`, `q` stehen fest
   in Evennias `evmore.py`. Abschaltbar mit `HELP_MORE_ENABLED = False`.
@@ -433,6 +429,8 @@ README des Contribs nennt sie als Voraussetzung.
   Spielfiguren je Konto entschieden ist.
 - `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
   Kurzformen `"`, `'` und `:` nicht weg.
+- `?` bleibt bei `help`; `hilfe` steht daneben und ersetzt `help` nicht
+  (07.12.2026).
 - Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`
   (mit `ausr`) für das Inventar. Übersetzt wird nur Gruppe 1 (Handeln in der
   Welt); Konto, Anmeldung und Verwaltung bleiben vorerst englisch, die
