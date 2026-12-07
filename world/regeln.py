@@ -95,9 +95,10 @@ SKILL_MAX = 100
 SLOT_TYPES = {"hand": "Hand", "body": "Körper"}
 DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
 
-# Kampf. Eine Kampfrunde dauert so viele Sekunden; jede weitere Abwehr in
-# derselben Runde ist um diesen Wert schwerer.
-COMBAT_ROUND = 5
+# Kampf. Eine Kampfrunde dauert COMBAT_ROUND Sekunden (das Regelwerk nennt
+# fünf; drei spielen sich flüssiger). Jede weitere Abwehr in derselben
+# Runde ist um DEFENCE_PENALTY schwerer.
+COMBAT_ROUND = 3
 DEFENCE_PENALTY = 20
 # Wer waffenlos kämpft, schlägt mit der Faust.
 UNARMED_DAMAGE = "1W4"

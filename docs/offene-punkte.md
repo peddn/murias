@@ -58,7 +58,7 @@ Tests; mit dem Figurensystem 174).
 - **Stufe 3 ist gebaut** (Kampf) und am laufenden Server ausprobiert
   (geprüft, 07.12.2026, Wegwerf-Server, gegen Ratte und Ork):
   - `world/kampf.py` – der Ablauf: `start_attack`, `run_round` und das
-    Skript `CombatManager`, das am Raum hängt, alle 5 Sekunden eine Runde
+    Skript `CombatManager`, das am Raum hängt, alle 3 Sekunden eine Runde
     auslöst und sich löscht, wenn niemand mehr kämpft. Wen jemand
     angreift, steht an ihm in `db.combat_target`.
   - `world/regeln.py` – `resolve_attack` (die Tabelle Angriff gegen
@@ -760,3 +760,5 @@ README des Contribs nennt sie als Voraussetzung.
   (07.12.2026).
 - Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), voll nach drei
   bis vier Minuten, keine Erholung im Kampf (07.12.2026).
+- Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
+  (`regeln.COMBAT_ROUND`, 07.12.2026).
