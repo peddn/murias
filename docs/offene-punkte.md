@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 169).
+Tests; mit dem Figurensystem 170).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -37,7 +37,8 @@ Tests; mit dem Figurensystem 169).
   - `world/chargen.py` – Menü: Begrüßung → Volk → Charakteristiken →
     Abwehr → Kampf → Name → Bestätigung → Ende.
   - `commands/werte.py` – `charakteristiken` (`char`), `attribute`
-    (`attr`), `fertigkeiten` (`fert`).
+    (`attr`), `fertigkeiten` (`fert`), dazu `spielstand` (`sp`) als
+    Übersicht in wenigen Zeilen.
 - **Stufe 2 ist gebaut** (Ausrüstung und Waffen) und am laufenden Server
   ausprobiert (geprüft, 07.12.2026, Wegwerf-Server):
   - `typeclasses/gear.py` – `Gear`, `Weapon`, `Shield`, `Armour`; die
@@ -93,8 +94,9 @@ Tests; mit dem Figurensystem 169).
     keine Reichweite, Schilde wehren keine Geschosse ab.
   - Kein Zuwachs: Das SRD vergibt Wachstumspunkte, auch für kritische
     Erfolge und Patzer.
-  - Die Meldungen nennen den Schaden als Zahl; eine Anzeige der
-    Trefferpunkte im Kampf (Prompt) gibt es nicht, nur `attr`.
+  - Die Meldungen nennen den Schaden als Zahl; eine ständige Anzeige
+    der Trefferpunkte im Kampf (Prompt) gibt es nicht, nur `spielstand`
+    und `attr`.
   - Wer mitten im Kampf den Raum wechselt, behält `db.combat_target`,
     bis er wieder kämpft; es stört nicht, weil nur der Raum mit dem
     Skript Runden spielt.
@@ -744,3 +746,6 @@ README des Contribs nennt sie als Voraussetzung.
   (07.12.2026).
 - Die Kampfbefehle heißen `attackiere` (kurz `atta`) und `aufgeben`
   (kurz `aufg`), wie im alten Code (07.12.2026).
+- `spielstand` (kurz `sp`) zeigt Trefferpunkte, Magiepunkte, Angelegtes
+  und den Gegner auf einen Blick; `attribute` bleibt daneben
+  (07.12.2026).

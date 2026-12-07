@@ -1,16 +1,57 @@
 """
-Befehle, mit denen ein Spieler die Werte seiner Figur ansieht:
-Charakteristiken, Attribute und Fertigkeiten. Die Werte selbst liegen an
+Befehle, mit denen ein Spieler die Werte seiner Figur ansieht: der
+Spielstand auf einen Blick, Charakteristiken, Attribute und Fertigkeiten. Die Werte selbst liegen an
 der Figur (`typeclasses/characters.py`), die Regeln in `world/regeln.py`.
 
 """
 
 from evennia import CmdSet
+from evennia.contrib.base_systems.german.german import named, numbered_names
 from evennia.utils.evtable import EvTable
+from evennia.utils.utils import iter_to_str
 
 from world import regeln
 
 from .command import Command
+
+
+class CmdSpielstand(Command):
+    """
+    Den Stand deiner Figur auf einen Blick ansehen
+
+    Verwendung:
+      spielstand
+
+    Zeigt in wenigen Zeilen, wie es um deine Figur steht: Trefferpunkte
+    und Magiepunkte, was du in den Händen führst und am Körper trägst und
+    wen du gerade angreifst. Ausführlicher sind "attribute",
+    "fertigkeiten" und "ausrüstung".
+    """
+
+    key = "spielstand"
+    aliases = ["sp"]
+    locks = "cmd:all()"
+    help_category = "Allgemein"
+
+    def func(self):
+        """Gibt die Übersicht aus."""
+        caller = self.caller
+        hp, mp = caller.traits.hp, caller.traits.mp
+
+        def listed(slot_type):
+            names = numbered_names(caller.equipped(slot_type), caller, case="nom")
+            return iter_to_str(names, endsep=" und") or "nichts"
+
+        lines = [
+            f"|w{caller.key}|n ({regeln.FOLKS[caller.db.folk].name})",
+            f"  Trefferpunkte: {hp.value} von {hp.max}   Magiepunkte: {mp.value} von {mp.max}",
+            f"  In den Händen: {listed('hand')}",
+            f"  Am Körper:     {listed('body')}",
+        ]
+        target = caller.db.combat_target
+        if target and target.location == caller.location:
+            lines.append(f"  Du greifst {named(target, caller, case='akk')} an.")
+        self.msg("\n".join(lines))
 
 
 class CmdCharakteristiken(Command):
@@ -101,7 +142,8 @@ class WerteCmdSet(CmdSet):
     key = "Werte"
 
     def at_cmdset_creation(self):
-        """Füllt das Set mit den drei Befehlen."""
+        """Füllt das Set mit den vier Befehlen."""
+        self.add(CmdSpielstand)
         self.add(CmdCharakteristiken)
         self.add(CmdAttribute)
         self.add(CmdFertigkeiten)

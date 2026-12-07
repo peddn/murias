@@ -26,8 +26,8 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   hier.
 - `world/traits.py`, `typeclasses/characters.py` – die Werte an der Figur,
   aufbauend auf Evennias Contribs `rpg/traits` und `rpg/dice`.
-- `commands/werte.py` – `charakteristiken`, `attribute`, `fertigkeiten`
-  zeigen einer Figur ihre Werte.
+- `commands/werte.py` – `spielstand`, `charakteristiken`, `attribute`,
+  `fertigkeiten` zeigen einer Figur ihre Werte.
 - `typeclasses/gear.py`, `world/prototypes.py` – Ausrüstung: Waffen, Schilde
   und Rüstungen als Prototypen (`spawn KURZSCHWERT`).
 - `commands/ausruestung.py` – `rüste <ding> aus`, `entferne <ding>`,
