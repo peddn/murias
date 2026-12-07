@@ -140,14 +140,6 @@ ausprobiert.
 - **`nachricht` ist eine Nachbildung von Evennias `page`,** wie `kürzel`
   von `nick`: Dessen Texte stehen fest im Ablauf. Ändert Evennia `page`,
   muss `nachricht` von Hand nachgezogen werden.
-- **Die Liste von `nachricht` wählt die Form der Zeitangabe nach
-  Weltzeit.** Die Uhrzeit selbst stimmt (deutsche Zeit, seit `TIME_ZONE`
-  gesetzt ist). Ob aber Sekunden, nur Stunde und Minute oder das Datum
-  gezeigt werden, entscheidet Evennias `datetime_format` im Vergleich mit
-  der Weltzeit; so stehen auch bei einer zwei Stunden alten Nachricht noch
-  Sekunden da, und kurz nach Mitternacht kann die Form eine Stunde lang
-  nicht passen. Abhilfe im Contrib: die Zeitzone an `datetime_format`
-  mitgeben, wie es der Contrib `mail` tut. (aus dem Code)
 - **Die meisten Tests von *murias* laufen mit Evennias Vorgaben,** nicht
   mit den Einstellungen des Spiels: `BaseEvenniaCommandTest` setzt alle
   Einstellungen zurück, deshalb steht dort „Could not find“ statt „Kann …
@@ -358,7 +350,7 @@ behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
   Fassung sind unerreichbar und benutzen eine Variable, die es nicht gibt.
   (gelesen)
 
-Drei weitere, beim Bauen von `passwort`, `verbindungen` und `nachricht`
+Vier weitere, beim Bauen von `passwort`, `verbindungen` und `nachricht`
 gesehen, ebenfalls nicht behoben und nicht gemeldet (07.12.2026, Stand
 `98b9df2`); die deutschen Befehle haben sie nicht:
 
@@ -374,6 +366,11 @@ gesehen, ebenfalls nicht behoben und nicht gemeldet (07.12.2026, Stand
   gespeichert, bevor geprüft ist, ob der Empfänger Nachrichten annimmt.
   Wer sie ablehnt, hat sie trotzdem in seiner Liste, und der Absender
   liest „You paged  with: …“ mit leerem Namen. (gelesen)
+- `evennia/commands/default/comms.py`, `CmdPage.func`: Die Liste der
+  Nachrichten zeigt die Uhrzeit in der Zeitzone des Spiels, wählt aber im
+  Vergleich mit der Weltzeit, ob Sekunden, Minuten oder das Datum
+  erscheinen, weil `datetime_format` die Zeitzone nicht mitbekommt. In
+  `nachricht` behoben und dort mit einem Test belegt. (gelesen)
 
 Der Fork ist dafür so geordnet (07.12.2026): `main` ist eine Kopie des
 Originals, `feature/german` der Arbeits-Branch mit allem zusammen. Der
@@ -475,6 +472,10 @@ README des Contribs nennt sie als Voraussetzung.
   (07.12.2026, peddn/evennia#11):** `CmdHilfe`, `CmdNachricht`,
   `CmdPasswort` und `CmdVerbindungen` fehlten in `__init__.py` des
   Contribs. Ein Test prüft jetzt jeden Befehl der beiden Befehlssätze.
+- **Form der Zeitangabe in `nachricht` (07.12.2026, peddn/evennia#12):**
+  Ob Sekunden, nur Stunde und Minute oder das Datum erscheinen, richtet
+  sich jetzt nach der Zeitzone des Spiels statt nach der Weltzeit. Ein
+  Test mit festgehaltener Uhr prüft drei Fälle.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
