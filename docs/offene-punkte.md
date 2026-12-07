@@ -21,9 +21,10 @@ ausprobiert.
   Stand 07.12.2026: Der Durchgang ist einmal geliefert, die Funde stehen
   in Abschnitt 1. Fragen des Besitzers dazu sind offen geblieben; das
   Durchgehen ruht, bis er es wieder sagt (siehe `CLAUDE.md`).
-- `help` als eigener Baustein ist gebaut (`hilfe`, siehe „Erledigt“).
-- Danach, in dieser Reihenfolge besprochen: die kleinen Konto-Befehle
-  `page`, `password`, `sessions`; die Entscheidung über mehrere
+- `help` als eigener Baustein ist gebaut (`hilfe`), ebenso die kleinen
+  Konto-Befehle (`nachricht`, `passwort`, `verbindungen`); siehe
+  „Erledigt“.
+- Danach, in dieser Reihenfolge besprochen: die Entscheidung über mehrere
   Spielfiguren je Konto (siehe unten); die sichtbare Karte.
 
 ## 1. Contrib `german` (im Fork `peddn/evennia`, `evennia/contrib/base_systems/german/`)
@@ -102,9 +103,9 @@ ausprobiert.
 - **`rechte` zeigt eine leere Zeile,** wenn die Figur keine eigenen
   Berechtigungen hat („Figur Tom: “). Das ist der Normalfall, die Rechte
   hängen am Konto. So macht es auch Evennias `access`. (geprüft)
-- **Noch englisch:** die Befehle des Kontos außer `wer`, `ende` und
-  `hilfe` (`page`, `@channel`, `option`, `password`, `ic`, `ooc`,
-  `charcreate`, …) und die Befehle vor dem Anmelden (`connect`, `create`,
+- **Noch englisch:** die Befehle des Kontos außer `wer`, `ende`, `hilfe`,
+  `nachricht`, `passwort` und `verbindungen` (`@channel`, `option`, `ic`,
+  `ooc`, `charcreate`, …) und die Befehle vor dem Anmelden (`connect`, `create`,
   …, 8), darunter das dortige `help`. Die rund 50 Befehle für Builder und
   Verwaltung bleiben bewusst englisch.
 - **`kürzel` ist eine Nachbildung von Evennias `nick`,** kein Aufsatz:
@@ -136,6 +137,29 @@ ausprobiert.
   („more … [n]ext …“) und die Tasten `n`, `p`, `t`, `e`, `q` stehen fest
   in Evennias `evmore.py`. Abschaltbar mit `HELP_MORE_ENABLED = False`.
   (aus dem Code)
+- **`nachricht` ist eine Nachbildung von Evennias `page`,** wie `kürzel`
+  von `nick`: Dessen Texte stehen fest im Ablauf. Ändert Evennia `page`,
+  muss `nachricht` von Hand nachgezogen werden.
+- **Die Zeiten in der Liste von `nachricht` sind in Weltzeit (UTC),** weil
+  *murias* keine Zeitzone eingestellt hat (`TIME_ZONE`, Vorgabe „UTC“):
+  im Winter eine Stunde, im Sommer zwei Stunden hinter der deutschen Uhr.
+  Mit `TIME_ZONE = "Europe/Berlin"` in den Einstellungen wäre es behoben;
+  das betrifft dann alle Zeitangaben des Spiels. (die Uhrzeit gesehen, die
+  Einstellung nicht ausprobiert)
+- **Ältere Nachrichten tragen englische Monatsnamen** („Dec 7“). Das Datum
+  formt Evennia (`datetime_format`). (aus dem Code)
+- **Ein Empfänger, dessen Name wie der Anfang des Textes lautet,** wird
+  bei `nachricht` ohne Gleichheitszeichen als Empfänger genommen:
+  `nachricht Tom ist da` schreibt „ist da“ an Tom, auch wenn es als Text an
+  den letzten Empfänger gemeint war. So macht es auch `page`. (aus dem
+  Code)
+- **`:` am Anfang einer Nachricht** macht daraus eine Handlung, dann steht
+  der Name doppelt: „Tom schreibt dir: Tom winkt“. (geprüft)
+- **`passwort` zeigt das Passwort beim Tippen,** altes wie neues, wie
+  jeder Befehl mit Klartext-Angaben; Evennias `password` ebenso.
+- **`verbindungen` hängt am Konto, Evennias `sessions` an der
+  Verbindung.** Im Spiel macht das keinen Unterschied; nur wer angemeldet
+  ist, hat das Konto. (aus dem Code)
 - **Eine einzelne Rubrik bekommt im Index keine Überschrift.** Gibt es
   unter „Spiel & Welt“ nur eine Rubrik, stehen die Themen ohne deren
   Namen da. So macht es auch Evennias `help`. (geprüft)
@@ -327,6 +351,23 @@ behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
   Fassung sind unerreichbar und benutzen eine Variable, die es nicht gibt.
   (gelesen)
 
+Drei weitere, beim Bauen von `passwort`, `verbindungen` und `nachricht`
+gesehen, ebenfalls nicht behoben und nicht gemeldet (07.12.2026, Stand
+`98b9df2`); die deutschen Befehle haben sie nicht:
+
+- `evennia/commands/default/account.py`, `CmdPassword.func`: Jede
+  Beanstandung eines neuen Passworts erscheint so oft, wie es
+  Beanstandungen gibt (bei „123“ dreimal drei Zeilen), weil die Schleife
+  zweimal über dieselbe Liste läuft. (geprüft)
+- `evennia/commands/default/account.py`, `CmdSessions.func`: Die Ausgabe
+  steht in der Schleife über die Verbindungen. Bei zwei Verbindungen
+  kommt die Tabelle zweimal, erst mit einer, dann mit zwei Zeilen; ohne
+  Verbindung käme nichts. (gelesen)
+- `evennia/commands/default/comms.py`, `CmdPage.func`: Die Nachricht wird
+  gespeichert, bevor geprüft ist, ob der Empfänger Nachrichten annimmt.
+  Wer sie ablehnt, hat sie trotzdem in seiner Liste, und der Absender
+  liest „You paged  with: …“ mit leerem Namen. (gelesen)
+
 Der Fork ist dafür so geordnet (07.12.2026): `main` ist eine Kopie des
 Originals, `feature/german` der Arbeits-Branch mit allem zusammen. Der
 Besitzer möchte das Contrib später einreichen.
@@ -410,6 +451,14 @@ README des Contribs nennt sie als Voraussetzung.
   Beschriftungen („Hilfe zu …“, „auch:“, „Unterthemen:“, „Weitere
   Vorschläge:“, „Befehle“, „Spiel & Welt“), und Links rufen `hilfe` auf.
   `help` und `?` bleiben daneben erhalten.
+- **`nachricht`, `passwort`, `verbindungen` (07.12.2026):** Die deutschen
+  Fassungen von `page`, `password` und `sessions`, im Contrib, am Konto.
+  `nachricht` schickt private Nachrichten an Konten und listet die
+  letzten auf (Schalter `/letzte`, `/liste`); wer keine Nachrichten
+  annimmt, bekommt auch keine gespeichert. `passwort` lässt Django sagen,
+  was an einem neuen Passwort nicht genügt; mit den Einstellungen von
+  *murias* kommt das deutsch („Dieses Passwort ist zu kurz. …“), jede
+  Beanstandung einmal. `verbindungen` zeigt die eigenen Verbindungen.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
@@ -429,6 +478,8 @@ README des Contribs nennt sie als Voraussetzung.
   Spielfiguren je Konto entschieden ist.
 - `say` und `pose` bleiben erhalten: `sag` und `mime` nehmen ihnen die
   Kurzformen `"`, `'` und `:` nicht weg.
+- Das deutsche `page` heißt `nachricht`, das deutsche `sessions` heißt
+  `verbindungen` (07.12.2026).
 - `?` bleibt bei `help`; `hilfe` steht daneben und ersetzt `help` nicht
   (07.12.2026).
 - Namen der deutschen Befehle: `leg` (mit `lege`) für Ablegen, `ausrüstung`

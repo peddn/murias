@@ -267,7 +267,9 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
             self.assertTrue(cmdset.get(key), key)
         account_cmdset = AccountCmdSet()
         account_cmdset.at_cmdset_creation()
-        for key in ("wer", "ende", "hilfe", "who", "quit", "help"):
+        for key in ("wer", "ende", "hilfe", "nachricht", "passwort", "verbindungen"):
+            self.assertTrue(account_cmdset.get(key), key)
+        for key in ("who", "quit", "help", "page", "password"):
             self.assertTrue(account_cmdset.get(key), key)
 
     def test_walking_into_rock_is_refused(self):
