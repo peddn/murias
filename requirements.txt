@@ -1,2 +1,2 @@
 opensimplex==0.4.5.1
-scipy
+scipy==1.18.1

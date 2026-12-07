@@ -67,6 +67,30 @@ def portal_phrase(name, gender="n"):
     return noun_phrase(name, gender or "n", case="akk", definite=True)
 
 
+def exits_line(room, looker, order, **kwargs):
+    """
+    Die Zeile "Ausgänge: ..." eines Raumes, für Wildnis und Orte gleich.
+
+    Args:
+        room (DefaultRoom): Der Raum.
+        looker (DefaultObject): Wer hinsieht.
+        order (iterable): Schlüssel der Ausgänge in der gewünschten
+            Reihenfolge. Andere Ausgänge stehen am Ende.
+        **kwargs: Wie bei `get_display_exits`.
+
+    Returns:
+        str: Die Zeile, oder "" ohne sichtbare Ausgänge.
+
+    """
+    order = list(order)
+    exits = room.filter_visible(room.contents_get(content_type="exit"), looker, **kwargs)
+    exits = sorted(exits, key=lambda ex: order.index(ex.key) if ex.key in order else len(order))
+    names = iter_to_str(
+        (exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits), endsep=" und"
+    )
+    return f"|wAusgänge:|n {names}" if names else ""
+
+
 class WildlandsMapProvider(WildernessMapProvider):
     """
     Map-Provider, der seine Daten aus einer Weltdefinition holt.
@@ -137,13 +161,7 @@ class WildlandsRoom(GermanObjectMixin, WildernessRoom):
         return (world, site) if site and world.weather_model else None
 
     def get_display_exits(self, looker, **kwargs):
-        order = list(DIRECTIONS)
-        exits = self.filter_visible(self.contents_get(content_type="exit"), looker, **kwargs)
-        exits = sorted(exits, key=lambda ex: order.index(ex.key) if ex.key in order else 99)
-        names = iter_to_str(
-            (exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits), endsep=" und"
-        )
-        return f"|wAusgänge:|n {names}" if names else ""
+        return exits_line(self, looker, DIRECTIONS, **kwargs)
 
     def get_detail(self, key, looker=None):
         """

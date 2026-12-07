@@ -10,10 +10,12 @@ import itertools
 import random
 from unittest import mock
 
+from django.test import SimpleTestCase
+
 from evennia import create_object
 from evennia.contrib.base_systems.german import CmdSchau, GermanObjectMixin
 from evennia.contrib.grid import wilderness
-from evennia.utils.test_resources import BaseEvenniaCommandTest, BaseEvenniaTest
+from evennia.utils.test_resources import BaseEvenniaCommandTest
 
 from commands.default_cmdsets import CharacterCmdSet
 from typeclasses.characters import Character
@@ -31,7 +33,7 @@ from .places import (
     find_place_room,
     sync_portals,
 )
-from .scripts import weather_messages
+from .scripts import WeatherWatch, weather_messages
 from .sentences import S, SentenceBook
 from .weather import HOUR, YEAR, season, time_of_day
 from .world import (
@@ -66,7 +68,7 @@ REFERENCE = (0.7640841003178759, 0.46214568566664993, 0.23708281740360182)
 SUMMER_DAY = (190 * 24 + 15) * HOUR
 
 
-class TestWorld(BaseEvenniaTest):
+class TestWorld(SimpleTestCase):
     def setUp(self):
         super().setUp()
         self.world = get_world(WORLD_PATH)
@@ -321,6 +323,15 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
             self.assertNotIn("Example", cmd.__doc__, cmd.key)
         self.call(commands.CmdEnterWild(), "", "Verwendung: @wildnis <welt> [= <x>,<y>]")
 
+    def test_weather_script_sets_itself_up(self):
+        from evennia import create_script
+
+        # die Einstellungen nennen nur die Klasse, alles andere legt das Skript fest
+        script = create_script(WeatherWatch, autostart=False)
+        self.assertEqual(
+            (script.key, script.interval, script.persistent), ("wildlands_weather", 30, True)
+        )
+
     def test_weather_commands(self):
         self.enter(GRASS)
         world = self.char1.location.world
@@ -329,7 +340,7 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.call(commands.CmdWeatherAdmin(), "", "Wetter bei (14, 13) (grass, Höhe 2), Tag 191, 15.0 Uhr")
 
 
-class TestNoise(BaseEvenniaTest):
+class TestNoise(SimpleTestCase):
     def test_reference_values(self):
         """
         Wetter und Ressourcen hängen an den exakten Zahlen. Schlägt dieser Test
@@ -352,7 +363,7 @@ class TestNoise(BaseEvenniaTest):
         self.assertLess(abs(field.at(10, 10) - field.at(11, 10)), 0.15)
 
 
-class TestWeather(BaseEvenniaTest):
+class TestWeather(SimpleTestCase):
     def setUp(self):
         super().setUp()
         self.world = get_world(WORLD_PATH)
@@ -448,7 +459,7 @@ class TestWeather(BaseEvenniaTest):
             self.assertIn(sentence, text)
 
 
-class TestSentences(BaseEvenniaTest):
+class TestSentences(SimpleTestCase):
     def setUp(self):
         super().setUp()
         self.world = get_world(WORLD_PATH)

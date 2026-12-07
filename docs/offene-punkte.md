@@ -45,9 +45,6 @@ ausprobiert.
 
 ### Befehle (`german.py`) und Beispielwelt
 
-- **`schau <etwas>` sucht immer zweimal**: einmal still, um Details zu
-  erlauben, dann normal für die Meldungen. Unerheblich für die
-  Geschwindigkeit, aber unschön. (aus dem Code)
 - **Ein Detail ist unerreichbar, solange ein gleichnamiges Ding in
   Reichweite ist**, auch im eigenen Inventar. Evennias `look` aus
   `extended_room` verhält sich genauso. Details sollten Namen bekommen, die
@@ -134,9 +131,6 @@ ausprobiert.
   `at`): ab welcher Bewölkung es regnet, ab wann Nebel entsteht und
   Ähnliches. Einstellbar über `WeatherConfig` sind nur Größe, Zug,
   Temperaturen und Nässe.
-- **Das Intervall der Wettermeldungen steht doppelt:** 30 Sekunden im
-  Skript `WeatherWatch` und noch einmal in `GLOBAL_SCRIPTS` der
-  Einstellungen.
 - **Wettermeldungen hängen am Raum, nicht am Spieler.** Das Skript merkt
   sich das zuletzt gesehene Wetter im Raum. Wer ein Feld neu betritt,
   bekommt bis zur nächsten Prüfung keine Meldung; ob dabei Wechsel verloren
@@ -162,22 +156,15 @@ ausprobiert.
   einmal von `xyzgrid`, einmal von Evennia.
 - **Nach `xyzgrid spawn` fehlen die Tore, bis der Server neu lädt.** Der
   Abgleich läuft nur beim Serverstart.
-- **31 der 65 Tests brauchen keine Datenbank, bekommen aber eine.**
-  `TestWorld`, `TestNoise`, `TestWeather` und `TestSentences` erben von
-  Evennias Testklasse mit Datenbank, obwohl sie nur rechnen. Das
-  widerspricht der Regel „reine Funktionen ohne Datenbank“ und kostet je
-  Test knapp eine halbe Sekunde.
 - **`TestPlaces` baut für jeden Test alle Orte neu auf** und braucht 20 der
-  gut 40 Sekunden.
+  35 Sekunden. Beim Aufräumen (Paket 3) bewusst nicht angefasst: Die Orte
+  einmal je Klasse aufzubauen, verträgt sich schlecht mit Evennias
+  Zwischenspeicher für Objekte und könnte Tests wackelig machen.
 - **Mechanik und Testwelt sind in den Tests verwoben.** Die Tests benutzen
   feste Koordinaten von Nereid; wer die Testkarte umzeichnet, muss sie
   nachziehen.
 - **Nicht getestet:** das Skript `WeatherWatch` selbst (nur die Funktion,
   die die Meldungen auswählt), die Wetterkarte und `tools/play.py`.
-- **`tools/play.py` nimmt das Passwort auf der Befehlszeile.** Es steht
-  damit in der Befehlsgeschichte der Shell und ist für andere Benutzer des
-  Rechners in der Prozessliste sichtbar. Adresse und Port sind fest.
-- **`scipy` ist in `requirements.txt` nicht auf eine Version festgelegt.**
 - **Gemischte Sprache bei den Feldnamen von `Site`:** `biom`, `bewegung`,
   `ueberlagerung` neben `height`, `moisture`, `shelter`.
 - **Die Weltbeschreibung hält auch Zustand:** die Verschiebung der
@@ -185,8 +172,6 @@ ausprobiert.
   sonst nur beschreibt.
 - **Karten werden nur einmal gelesen.** Nach einer Änderung an einer
   `.map`-Datei braucht es ein `evennia reload`.
-- **`get_display_exits` steht doppelt**, fast gleich in
-  `world/wildlands/rooms.py` und `world/wildlands/places.py`.
 - **Eigene Meldungen benutzen den nackten Namen** (fünf Stellen in
   `rooms.py` und `places.py`, z.B. „… verlässt den Ort durch das Nordtor“).
   Für Spielercharaktere stimmt das. Ein Wesen mit Grammatik stünde dort als
@@ -261,6 +246,13 @@ Evennias übrige Tests laufen lassen.
   Dabei gelernt: `weather_at` eines Ortes muss kein betretbares Feld sein.
   Furtheim nimmt eine Stelle innerhalb seiner Mauern, wo die Biom-Ebene leer
   ist.
+
+- **Paket 3, Aufräumen (07.12.2026):** Die 31 rechnenden Tests laufen ohne
+  Datenbank (Gesamtlauf 35 statt 50 Sekunden). Die Zeile der Ausgänge baut
+  eine gemeinsame Funktion `exits_line`. Das Intervall der Wettermeldungen
+  steht nur noch im Skript. `scipy` ist auf 1.18.1 festgelegt.
+  `tools/play.py` nimmt das Passwort aus `MURIAS_PASSWORT` oder fragt
+  danach, und kennt `--host` und `--port`. `schau` sucht nur noch einmal.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
