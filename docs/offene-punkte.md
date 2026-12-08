@@ -9,14 +9,28 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 07.12.2026, abends)
+## 0. Als Nächstes (Übergabe vom 08.12.2026)
 
-Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
-ist `feature/german` aktuell (92 Tests im Contrib; mit der Personenzeile 93), in *murias* `main` (78
-Tests; mit dem Figurensystem 260).
+**Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
+(beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
+Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 260.
 
-**Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
-älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
+**Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
+beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
+Texte der Dinge und Völker), dann das Spiel auf der VM bespielen. Dabei
+braucht er Hilfe beim Schreiben in die richtigen Dateien und bei
+Fehlern, aber keine Inhalte: Beschreibungen und Gestaltung stammen von
+ihm (siehe `CLAUDE.md`). Wo er schreibt, steht unten unter „Das Gerüst
+zum Schreiben“; was im Spiel los ist, in `docs/welt.md`.
+
+**Danach geplant**, in dieser Reihenfolge: Bestände und Nachwachsen
+(Paket 2), Tür und Loch (Paket 3), Vorkommen (Paket 4), Herstellen mit
+Rezepten (Paket 5). Der Plan steht unten unter „Laufendes Vorhaben: der
+erste Dungeon“.
+
+**Das Figurensystem** aus der älteren Fassung des Spiels ist eingebaut;
+die folgenden Punkte beschreiben es Stufe für Stufe.
 
 - **Der alte Code** liegt unverändert auf dem Branch `archiv/alte-fassung`
   im Ordner `alt/` (nicht nach `main` mergen). Nachlesen mit
@@ -422,6 +436,21 @@ Tests; mit dem Figurensystem 260).
   `evennia stop`. Befehle mit Rückfrage und Menüs lassen sich so wirklich
   prüfen.
 - Namen deutscher Befehle entscheidet der Besitzer; vorher fragen.
+- Der Arbeits-Branch der Sitzung wird nach jedem Mergen auf `main`
+  zurückgesetzt und neu gepusht; in *murias* wie im Fork (dort auf
+  `feature/german`).
+- Für das Balancing gab es ein Skript, das Kämpfe nach `world/regeln.py`
+  tausendfach durchrechnet. Es lag außerhalb des Repositorys und ist mit
+  der Sitzung verloren; die Ergebnisse stehen oben bei den Gegnern. Wer
+  wieder rechnen will, schreibt es neu (rund 80 Zeilen: zwei Kämpfer mit
+  Trefferpunkten, Angriff, Ausweichen, Parade, Würfeln, Rüstung; Runde
+  für Runde `skill_test`, `best_defence`, `resolve_attack`,
+  `damage_taken`, `max_damage`).
+- Der Besitzer spielt auf der VM `gaming` und meldet, was ihm auffällt.
+  Nach einem Mergen braucht er die Schritte für die VM: `git pull`, dann
+  `evennia reload`, bei geänderten Einstellungen `evennia reboot`, bei
+  geänderten Karten `evennia xyzgrid add …` und `evennia xyzgrid spawn`.
+  Ob Figuren neu erschaffen werden müssen, dazusagen.
 
 **Aufgeschoben, in dieser Reihenfolge besprochen:**
 
