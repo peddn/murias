@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 238).
+Tests; mit dem Figurensystem 240).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -148,12 +148,12 @@ Tests; mit dem Figurensystem 238).
      eingebrochenen Boden eines Kellerraums, mit `klettere loch runter`
      (eigener Befehl, unabhängig vom Klettern der Wildlands). Die Gegner
      sind nur Schädlinge (Entscheidung vom 08.12.2026, die Goblins sind
-     gestrichen). Ebene 1: leichte Gegner, keiner greift von selbst an
-     (Ratten, Riesenratten, Fledermäuse, Riesenasseln). Ebene 2: schwerere
-     Gegner, einer davon angriffslustig (Riesentausendfüßler), am Ende die
-     Riesenspinne, bewacht von Rattensoldaten. Ob Ebene 2 weiter ein
-     gegrabenes Höhlensystem ist und wer es gegraben hat, ist seit dem
-     Wegfall der Goblins offen. Die Geschichte dazu steht in
+     gestrichen). Ebene 1, der Keller der Wirtschaft: Ratten, Fledermäuse
+     und Riesenasseln, die nicht von selbst angreifen, und Riesenratten,
+     die es tun. Ebene 2, von den Ratten gegrabene Gänge:
+     Riesentausendfüßler (angriffslustig) und Rattensoldaten, am Ende die
+     Riesenspinne in ihrer Höhle, bewacht von Rattensoldaten. Die
+     Geschichte dazu steht in
      `docs/welt.md`. Türen baut *murias* selbst auf
      Evennias `grid/simpledoor` auf, mit `öffne` und `schließe`; nicht im
      Contrib `german`, das nur vom Kern abhängen soll.
@@ -175,30 +175,31 @@ Tests; mit dem Figurensystem 238).
 - **Paket 1, Gegner, ist gebaut** (geprüft, 08.12.2026, Wegwerf-Server):
   - Neue Klassen in `typeclasses/mobs.py`, als Prototypen `RIESENRATTE`,
     `FLEDERMAUS`, `RIESENASSEL`, `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`,
-    `RIESENSPINNE`. Alle sind Tiere mit natürlichen Waffen und ohne
-    Ausrüstung:
+    `RIESENSPINNE`. Alle sind Tiere mit natürlichen Waffen; nur der
+    Rattensoldat trägt Ausrüstung (Langspeer und Lederrüstung):
 
-    | Gegner | Stufe | TP | Nahkampf | Ausweichen | Rüstung | Erfahrung | greift an | liefert |
-    |---|---|---|---|---|---|---|---|---|
-    | Riesenratte | 1 | 10 | 50 | 45 | 0 | 10 | nein | Rattenfell |
-    | Fledermaus | 1 | 4 | 45 | 65 | 0 | 4 | nein | nichts |
-    | Riesenassel | 1 | 8 | 35 | 20 | 2 | 6 | nein | Chitinplatte |
-    | Riesentausendfüßler | 2 | 11 | 40 | 50 | 2 | 18 | ja | Chitinplatte |
-    | Rattensoldat | 3 | 14 | 55 | 45 | 2 | 30 | nein | Rattenfell |
-    | Riesenspinne | 5 | 24 | 75 | 50 | 5 | 120 | nein | Spinnenseide |
+    | Gegner | Ebene | Stufe | TP | Nahkampf | Ausweichen | Schaden | Rüstung | Erfahrung | greift an | liefert |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | Ratte | 1 | 1 | 6 | 35 | 40 | 1W4−1W6 | 0 | 5 | nein | Rattenfell |
+    | Fledermaus | 1 | 1 | 4 | 45 | 65 | 1W4 | 0 | 4 | nein | Fledermausflügel (Leder) |
+    | Riesenassel | 1 | 1 | 10 | 45 | 20 | 1W6 | 3 | 8 | nein | Chitinplatte |
+    | Riesenratte | 1 | 1 | 10 | 55 | 45 | 1W6+1 | 0 | 12 | ja | Rattenfell |
+    | Riesentausendfüßler | 2 | 2 | 11 | 40 | 50 | 1W6 | 2 | 18 | ja | Chitinplatte |
+    | Rattensoldat | 2 | 3 | 14 | 55 | 45 | 1W8 (Speer) | 2 (Leder) | 30 | nein | Rattenfell, dazu Speer und Rüstung |
+    | Riesenspinne | 2 | 5 | 24 | 75 | 50 | 1W8+1W4 | 5 | 120 | nein | Spinnenseide |
 
-    Tausendfüßler, Rattensoldat und Spinne haben die Werte, die zuerst
-    für Goblin, Goblinsoldat und Goblinhäuptling gedacht waren; die
-    Stärke blieb bei der Umstellung gleich. Die kleine Ratte bleibt als
-    harmloses Tier (Erfahrung jetzt 5).
-  - Neue Rohstoffe: Chitin (`CHITINPLATTE`) und Seide (`SPINNENSEIDE`).
-    Eisen, Holz und Leder kommen im Dungeon damit nicht mehr von Gegnern;
-    die Rezepte aus Paket 5 müssen mit Fell, Chitin, Seide und dem
-    auskommen, was die Vorkommen liefern.
+    Riesenratte und Riesenassel sind am 08.12.2026 auf Wunsch des
+    Besitzers verstärkt worden (vorher 50 % mit 1W6 bzw. 8 TP, 35 %, 1W4,
+    Rüstung 2).
+  - Neue Rohstoffe: Chitin (`CHITINPLATTE`) und Seide (`SPINNENSEIDE`);
+    Fledermausflügel zählen als Leder. Holz und weiteres Leder kommen nur
+    von Speer und Rüstung der Rattensoldaten, Eisen im Dungeon gar nicht.
+    Die Rezepte aus Paket 5 müssen damit und mit dem auskommen, was die
+    Vorkommen liefern.
   - **Angriffslust** (`aggressive`): Der Gegner greift an, wer seinen
     Raum betritt oder dort das Spiel betritt (`kampf.provoke`, gerufen aus
-    `Character.at_post_move` und `at_post_puppet`). Von sich aus greift
-    nur der Riesentausendfüßler an. Verliert er sein Ziel, sucht er sich
+    `Character.at_post_move` und `at_post_puppet`). Von sich aus greifen
+    die Riesenratte und der Riesentausendfüßler an. Verliert er sein Ziel, sucht er sich
     die nächste Spielerfigur im Raum.
   - **Zusammenhalt** (`pack`, `helps_pack`): Wird ein Gegner angegriffen,
     greifen die anderen seines Trupps im Raum mit an, sofern sie ihrem
@@ -217,23 +218,31 @@ Tests; mit dem Figurensystem 238).
     (`uses_damage_modifier`).
   - `attackiere` nimmt bei mehreren gleichen Gegnern den ersten, den man
     noch nicht angreift, statt nachzufragen.
-  - **Probekämpfe** (je 6 000, eigenes Skript außerhalb des
-    Repositorys, ohne Fernwaffen): Ein Kämpfer der Stufe 1 schlägt eine
-    Riesenratte zu 98 %, zwei zu 81 %, drei Fledermäuse zu 87 %, eine
-    Riesenassel zu 100 %, einen Riesentausendfüßler zu 98 %, einen
-    Rattensoldaten zu 79 %, zwei zu 26 %, die Riesenspinne zu 7 %. Die
-    Spinne schafft ein Kämpfer der Stufe 3 zu 23 %, der Stufe 5 zu 55 %;
-    mit angenommener Verstärkung (+3 Schaden, +2 Rüstung) 52 % und 80 %.
-    Eine Figur ohne Kampfpunkte schlägt eine Riesenratte zu 58 %, eine
-    Riesenassel zu 95 %. Die Zahlen für die Spinne sind ohne ihre Wachen
-    gerechnet.
+  - **Probekämpfe** (je 5 000 bis 6 000, eigenes Skript außerhalb des
+    Repositorys, ohne Fernwaffen), Siegchance gegen einen einzelnen
+    Gegner:
+
+    | Gegner | Kämpfer Stufe 1 | Elf-Fechter Stufe 1 | ohne Kampfpunkte |
+    |---|---|---|---|
+    | Ratte | 100 % | 100 % | 100 % |
+    | Riesenassel | 97 % | 82 % | 45 % |
+    | Riesenratte | 93 % | 77 % | 34 % |
+    | Riesentausendfüßler | 98 % | 89 % | 56 % |
+    | Rattensoldat | 80 % | 48 % | 12 % |
+    | Riesenspinne | 7 % | 1 % | 0 % |
+
+    Die Spinne schafft ein Kämpfer der Stufe 3 zu 23 %, der Stufe 5 zu
+    55 %; mit angenommener Verstärkung (+3 Schaden, +2 Rüstung) 52 % und
+    80 %, jeweils ohne ihre Wachen gerechnet. Zwei Rattensoldaten schlägt
+    ein Kämpfer der Stufe 1 zu 26 %. Tausendfüßler, Rattensoldat und
+    Spinne sind mit den Werten gerechnet, die zuerst für Goblin,
+    Goblinsoldat und Goblinhäuptling galten; Mehrfachkämpfe gegen die
+    verstärkte Riesenratte und Riesenassel sind nicht neu gerechnet.
 - **Aufgefallen, nicht behoben:**
   - `schau` zählt gleiche Gegner im Raum einzeln auf („Riesenratte und
     Riesenratte“) statt „zwei Riesenratten“; Dinge fasst das Contrib
     `german` zusammen, Personen nicht. Gehört ins Contrib.
   - Die Kampfmeldungen unterscheiden gleiche Gegner nicht.
-  - Fledermäuse lassen sich nicht verwerten; eine Verwendung (Flügel für
-    die Alchemie) ist offen.
   - Die Riesenspinne kann laut Geschichte sprechen und zaubern; im Spiel
     beißt sie nur. Gift kennt der Kampf noch nicht.
 - **Handwerk ist begonnen** (geprüft, 07.12.2026, Wegwerf-Server):
@@ -988,5 +997,8 @@ README des Contribs nennt sie als Voraussetzung.
   Im Dungeon folgen Gegner nicht; die Leiche zerfällt dort wie überall.
 - Gegner im Dungeon sind nur Schädlinge, keine Goblins; der Endgegner ist
   eine sprechende Riesenspinne mit Rattensoldaten, die ihr beistehen
-  (08.12.2026, ersetzt den Goblinhäuptling). Ebene 1 ohne Angriffslust,
-  Ebene 2 mit einem angriffslustigen Gegner. Die Stärke der Stufen bleibt.
+  (08.12.2026, ersetzt den Goblinhäuptling). Ebene 1 ist der Keller der
+  Wirtschaft, Ebene 2 von den Ratten gegraben, am Ende die Höhle der
+  Spinne. Im Keller greift nur die Riesenratte von selbst an, unten der
+  Riesentausendfüßler. Der Rattensoldat trägt Lederrüstung und Speer.
+  Fledermäuse liefern Leder (Flügel), Riesenasseln Chitin, Ratten Fell.

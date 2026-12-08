@@ -214,6 +214,15 @@ RATTENFELL = {
     "tags": [("fell", "crafting_material")],
 }
 
+FLEDERMAUSFLUEGEL = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Fledermausflügel",
+    "gender": "m",
+    "plural": "Fledermausflügel",
+    "desc": "Die dünne, zähe Flughaut einer großen Fledermaus. Rohstoff: Leder.",
+    "tags": [("leder", "crafting_material")],
+}
+
 CHITINPLATTE = {
     "typeclass": "typeclasses.objects.Object",
     "key": "Chitinplatte",

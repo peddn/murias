@@ -180,15 +180,19 @@ class Ratte(Mob):
 
 
 class Riesenratte(Mob):
-    """Eine Riesenratte: für Anfänger ein kleines Wagnis, zu zweit ein großes."""
+    """
+    Eine Riesenratte: der gefährlichste Schädling des Kellers und der
+    einzige dort, der von selbst angreift.
+    """
 
     grammar = {"gender": "f", "plural": "Riesenratten"}
     desc = "Eine Ratte, groß wie ein Hund, mit gelben Zähnen und verfilztem, nassem Fell."
     stats = {"str": 8, "con": 10, "dex": 14, "siz": 10, "int": 3, "pow": 6, "cha": 3}
-    skill_values = {"close": 50, "dodge": 45}
-    natural_weapon = ("einem Biss", "1W6")
+    skill_values = {"close": 55, "dodge": 45}
+    natural_weapon = ("einem Biss", "1W6+1")
     uses_damage_modifier = False
-    xp_value = 10
+    aggressive = True
+    xp_value = 12
     harvest = ("RATTENFELL", "abgezogen")
 
 
@@ -202,19 +206,20 @@ class Fledermaus(Mob):
     natural_weapon = ("einem Biss", "1W4")
     uses_damage_modifier = False
     xp_value = 4
+    harvest = ("FLEDERMAUSFLUEGEL", "zerlegt")
 
 
 class Riesenassel(Mob):
-    """Eine Riesenassel: langsam und gepanzert, mit schwachem Biss."""
+    """Eine Riesenassel: langsam, aber gut gepanzert und zäh."""
 
     grammar = {"gender": "f", "plural": "Riesenasseln"}
     desc = "Eine Assel, so lang wie dein Unterarm. Ihr grauer Panzer glänzt feucht."
-    stats = {"str": 6, "con": 8, "dex": 6, "siz": 8, "int": 1, "pow": 4, "cha": 1}
-    skill_values = {"close": 35, "dodge": 20}
-    natural_weapon = ("einem Biss", "1W4")
-    natural_armour = 2
+    stats = {"str": 8, "con": 10, "dex": 6, "siz": 10, "int": 1, "pow": 4, "cha": 1}
+    skill_values = {"close": 45, "dodge": 20}
+    natural_weapon = ("einem Biss", "1W6")
+    natural_armour = 3
     uses_damage_modifier = False
-    xp_value = 6
+    xp_value = 8
     harvest = ("CHITINPLATTE", "aufgebrochen")
 
 
@@ -243,18 +248,19 @@ class Riesentausendfuessler(Mob):
 class Rattensoldat(Mob):
     """
     Ein Rattensoldat: eine von der Riesenspinne mit Magie vergrößerte und
-    aufgestachelte Ratte, die ihre Herrin und ihre Kameraden verteidigt.
+    aufgestachelte Ratte, die ihre Herrin und ihre Kameraden verteidigt. Er
+    trägt eine Lederrüstung und führt einen Speer.
     """
 
     grammar = {"gender": "m", "plural": "Rattensoldaten", "oblique": "Rattensoldaten"}
     desc = (
-        "Eine Ratte, groß wie ein Kalb, mit struppigem, drahtigem Fell und einem unnatürlichen"
-        " Glimmen in den Augen."
+        "Eine Ratte, groß wie ein Kalb, die aufrecht geht. Sie steckt in einer Lederrüstung,"
+        " hält einen Speer in den Pfoten, und in ihren Augen glimmt es unnatürlich."
     )
     stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 5, "pow": 8, "cha": 3}
     skill_values = {"close": 55, "dodge": 45}
-    natural_weapon = ("einem Biss", "1W8")
-    natural_armour = 2
+    natural_weapon = ("einem Biss", "1W6")
+    gear = (("LANGSPEER", 50), ("LEDERRUESTUNG", 90))
     uses_damage_modifier = False
     pack = "spinnenbrut"
     mob_level = 3

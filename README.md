@@ -37,7 +37,8 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - `typeclasses/mobs.py` – Gegner mit Stufe, Erfahrungswert und Beute
   (`spawn RIESENRATTE`, `FLEDERMAUS`, `RIESENASSEL`,
   `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`, `RIESENSPINNE`, `RATTE`, `ORK`).
-  Der Riesentausendfüßler greift von selbst an, wer seinen Raum betritt;
+  Riesenratte und Riesentausendfüßler greifen von selbst an, wer ihren Raum
+  betritt;
   Rattensoldaten stehen einander und der Riesenspinne bei.
 - `typeclasses/corpse.py` – Leichen mit Beute, die nach einer Weile
   zerfallen; `plündere <leiche>` räumt sie aus.
