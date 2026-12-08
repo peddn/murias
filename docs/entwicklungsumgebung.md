@@ -296,6 +296,7 @@ Die Datei `secret_settings.py` enthält den Schlüssel, mit dem Evennia Sitzunge
 ```bash
 evennia start
 evennia xyzgrid add world.nereid.places
+evennia xyzgrid add world.nereid.baumbar
 evennia xyzgrid spawn
 evennia reload
 ```
@@ -323,7 +324,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world
 ```
 
-**Woran du es erkennst:** `Ran 240 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`) und des Handwerks (`world/test_handwerk.py`) zusammen.
+**Woran du es erkennst:** `Ran 254 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) und des Handwerks (`world/test_handwerk.py`) zusammen.
 
 ## Teil E – Täglicher Gebrauch
 

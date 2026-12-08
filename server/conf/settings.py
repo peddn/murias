@@ -51,6 +51,10 @@ GLOBAL_SCRIPTS = {
         # Intervall und Beschreibung legt das Skript selbst fest
         "typeclass": "world.wildlands.scripts.WeatherWatch",
     },
+    # Zufällige Raummeldungen der Gegner (siehe world/ambient.py)
+    "ambient": {
+        "typeclass": "world.ambient.Ambient",
+    },
 }
 
 # Deutsch. Die ersten beiden schalten Evennias eigene Übersetzung ein

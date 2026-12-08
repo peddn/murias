@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 240).
+Tests; mit dem Figurensystem 254).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -172,6 +172,47 @@ Tests; mit dem Figurensystem 240).
   Heilung und schnellere Erholung, damit schafft man Ebene 2; Ebene 2
   liefert Zutaten für Verstärkung (mehr Schaden, mehr Rüstung), damit
   schafft man den Häuptling.
+- **Das Gerüst zum Schreiben ist gebaut** (geprüft, 08.12.2026,
+  Wegwerf-Server). Inhalte schreibt der Besitzer selbst (siehe
+  `CLAUDE.md`); von Claude kommen nur Gerüste mit nichtssagenden
+  Platzhaltern. Wo er schreibt:
+  - **`world/gegnertexte.py`** – je Gegnerart Beschreibung (`desc`) und
+    Raummeldungen (`ambient`). Die Beschreibung wird bei `schau` frisch
+    gelesen, nicht am Gegner gespeichert; nach `evennia reload` gilt ein
+    neuer Text für alle. Was ein Builder einem einzelnen Gegner mit `desc`
+    gibt, geht vor. Ratte und Ork tragen die Sätze aus dem alten Code des
+    Besitzers, alle anderen „(Beschreibung fehlt.)“.
+  - **Raummeldungen** (`world/ambient.py`): ein weltweites Skript
+    (`GLOBAL_SCRIPTS["ambient"]`) sieht alle 20 Sekunden nach und lässt in
+    jedem Raum mit Spielern mit einem Drittel Wahrscheinlichkeit einen
+    Gegner, der nicht kämpft, einen seiner Sätze zeigen; etwa eine Meldung
+    je Minute und Raum. Platzhalter in den Sätzen: `{Wer}`, `{wer}`,
+    `{wen}`, `{wem}`, `{wessen}`.
+  - **`world/nereid/baumbar.py`** – drei Karten im XYZGrid: `baumbar` (ein
+    Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
+    (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
+    nach unten und oben. Die Anleitung zum Zeichnen steht am Anfang der
+    Datei. Einrichten: `evennia xyzgrid add world.nereid.baumbar`, dann
+    `evennia xyzgrid spawn`, dann `evennia reload`.
+  - **`world/prototypes.py`** – Beschreibungen von Edelstein, Rattenfell,
+    Fledermausflügel, Chitinplatte und Spinnenseide.
+  - **`world/regeln.py`**, `FOLKS` – der Satz je Volk im Menü der
+    Erschaffung.
+  - **`docs/welt.md`** – die Geschichte.
+- **Noch von Claude formuliert**, falls der Besitzer auch das selbst
+  schreiben will: alle Meldungen der Spielmechanik (Kampf, Menü der
+  Erschaffung, Hilfetexte der Befehle), die Beschreibung eines Rests („Zu
+  nichts mehr zu gebrauchen.“) und der Zusatz an einer verwerteten Leiche.
+  Die Beschreibung der Leiche selbst („Die übel zugerichtete Leiche …“)
+  folgt dem alten Code des Besitzers. Die Texte von Furtheim und dem
+  Wachturm in `world/nereid/places.py` stammen aus früheren Sitzungen;
+  ob er sie behält, ist nicht besprochen.
+- **Reihenfolge ab hier** (mit dem Besitzer abgestimmt, 08.12.2026):
+  Gerüst zum Schreiben (erledigt), dann Bestände und Nachwachsen, dann
+  Tür und Loch. Dabei mit erledigen: `schau` soll gleiche Gegner
+  zusammenzählen (Contrib `german`), und der Weg, alte Ausrüstung an
+  ihren Prototyp anzugleichen (`spawn/update` prüfen; alten Stücken
+  fehlen Material, Rest-Wort und beim Dolch die Marke `jagdmesser`).
 - **Paket 1, Gegner, ist gebaut** (geprüft, 08.12.2026, Wegwerf-Server):
   - Neue Klassen in `typeclasses/mobs.py`, als Prototypen `RIESENRATTE`,
     `FLEDERMAUS`, `RIESENASSEL`, `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`,
@@ -1002,3 +1043,8 @@ README des Contribs nennt sie als Voraussetzung.
   Spinne. Im Keller greift nur die Riesenratte von selbst an, unten der
   Riesentausendfüßler. Der Rattensoldat trägt Lederrüstung und Speer.
   Fledermäuse liefern Leder (Flügel), Riesenasseln Chitin, Ratten Fell.
+- Inhalte schreibt der Besitzer selbst: Beschreibungen, Raummeldungen,
+  Geschichte, Gestaltung. Von Claude nur Gerüste mit möglichst
+  nichtssagenden Platzhaltern (08.12.2026).
+- Die Wirtschaft über dem Keller ist eine Baumbar, nicht das Gasthaus in
+  Furtheim (08.12.2026).

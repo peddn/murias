@@ -34,6 +34,12 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   `ausrüstung`; was man bei sich trägt, zeigt `besitz` aus dem Contrib.
 - `world/kampf.py`, `commands/kampf.py` – der Kampf im Takt von drei
   Sekunden: `attackiere <ziel>`, `aufgeben`.
+- `world/gegnertexte.py` – Beschreibungen und zufällige Raummeldungen der
+  Gegner; reiner Text, den der Besitzer schreibt. `world/ambient.py` zeigt
+  die Raummeldungen.
+- `world/nereid/baumbar.py` – die Karten der Baumbar und des Kellers
+  darunter (zwei Ebenen), bisher als Gerüst mit Platzhaltern.
+- `docs/welt.md` – Welt und Hintergrundgeschichte.
 - `typeclasses/mobs.py` – Gegner mit Stufe, Erfahrungswert und Beute
   (`spawn RIESENRATTE`, `FLEDERMAUS`, `RIESENASSEL`,
   `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`, `RIESENSPINNE`, `RATTE`, `ORK`).
@@ -99,6 +105,7 @@ welcher Richtung man in welchen Raum kommt.
 Karten registrieren und Räume erzeugen (auch nach Änderungen):
 
     evennia xyzgrid add world.nereid.places
+    evennia xyzgrid add world.nereid.baumbar
     evennia xyzgrid spawn
 
 Beim Serverstart werden die Wildnis angelegt und die Ausgänge der Tore zurück
@@ -110,6 +117,7 @@ in die Wildnis abgeglichen (`WILDLANDS_WORLDS` in den Einstellungen).
     evennia migrate
     evennia start                       # legt beim ersten Mal Konto und Limbo an
     evennia xyzgrid add world.nereid.places
+    evennia xyzgrid add world.nereid.baumbar
     evennia xyzgrid spawn
     evennia reload
     evennia test --settings settings.py world
