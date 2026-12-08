@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 260 (auf dem Branch mit den Gegnertexten 261).
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 261.
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die

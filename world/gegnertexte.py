@@ -144,7 +144,7 @@ GEGNER = {
         " Waffe. Du rubbelst dir die Augen und schaust nochmal hin. Die Ratte ist immer noch"
         " riesig und gerüstet und scheint von irgendeiner Kraft beherrscht zu werden.",
         "ambient": [
-            "{Wer} prüft die Schärfe der Lanzenspitze und schneidet sich dabei in die Tatze.",
+            "{Wer} prüft die Schärfe der Speerspitze und schneidet sich dabei in die Tatze.",
             "{Wer} lässt dich keine Sekunde aus den Augen.",
         ],
         "variants": [
