@@ -74,7 +74,7 @@ GEGNER = {
         "desc": "Eine flinke, stinkende Ratte. Sie sieht mit ihren scharfen Zähnen nicht ganz"
         " ungefährlich aus.",
         "ambient": [
-            "{Wer} stellt sich auf die Hinterbeine und Schnuppert interessiert. Hat sie"
+            "{Wer} stellt sich auf die Hinterbeine und schnuppert interessiert. Hat sie"
             " vielleicht etwas gewittert?",
             "{Wer} versucht die Wand hochzuklettern, versagt dabei jedoch kläglich.",
         ],
