@@ -10,14 +10,18 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
   Einstellungen, Evennias Übersetzung (`LANGUAGE_CODE`), einem vorhandenen
   Hook oder einem Contrib erreichbar ist. Eigener Code nur für das, was
   Evennia nicht leistet.
+- **Das Regelwerk (OpenQuest-SRD) ist Unterbau, nicht Vorschrift.** Für
+  Welt und Balancing dient es nur als Anregung (Entscheidung des
+  Besitzers, 08.12.2026).
 - **Deutsche Grammatik kommt aus dem Contrib `german`** im Evennia-Fork
   (`peddn/evennia`, `evennia/contrib/base_systems/german/`). Was allgemein für
   deutsche Spiele gilt, gehört dorthin, nicht nach *murias*.
 - **Befehle folgen Evennias Schema:** Befehlswort, dann Argumente. Keine
   Sonderbehandlung für nachgestellte Wörter wie in „schau den Dolch an“; der
   Spieler bekommt die übliche Fehlermeldung und lässt das „an“ weg
-  (Entscheidung des Besitzers, 06.12.2026). Einzige Ausnahme:
-  `rüste <ding> aus` (Entscheidung des Besitzers, 07.12.2026).
+  (Entscheidung des Besitzers, 06.12.2026). Ausnahmen:
+  `rüste <ding> aus` (07.12.2026) und `klettere loch runter` im Dungeon
+  (08.12.2026), beide Entscheidungen des Besitzers.
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
   Vor jedem Commit: `evennia test --settings settings.py world`.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst

@@ -46,11 +46,26 @@ class Mob(Character):
             lässt: der Name eines Prototyps und das Wort für die verwertete
             Leiche, etwa `("RATTENFELL", "abgezogen")`. Ohne Angabe lässt
             sich die Leiche nicht verwerten, gleich welcher Art sie ist.
+        aggressive (bool): Ob der Gegner von selbst angreift, sobald eine
+            Spielerfigur seinen Raum betritt.
+        pack (str): Der Name seines Trupps. Gegner desselben Trupps im Raum
+            halten zusammen: Wird einer angegriffen, greifen die anderen
+            mit an. Ohne Angabe kämpft jeder für sich.
+        uses_damage_modifier (bool): Ob Stärke und Statur seinen Schaden
+            verändern. Bei kleinen Tieren aus, sonst zöge der Abzug für
+            Schwache ihren Biss auf fast nichts.
         desc (str): Die Beschreibung.
+
+    `aggressive` und `pack` lassen sich am einzelnen Gegner überschreiben,
+    etwa mit `set <gegner>/aggressive = False`.
 
     """
 
+    is_mob = True
     retaliates = True
+    aggressive = False
+    pack = None
+    uses_damage_modifier = True
     mob_level = 1
     grammar = {}
     stats = {}
@@ -80,6 +95,39 @@ class Mob(Character):
             item.location = self
             item.db.ruin_chance = ruin_chance
             self.equip(item)
+
+    def is_aggressive(self):
+        """
+        Sagt, ob dieser Gegner von selbst angreift.
+
+        Returns:
+            bool: Der Wert am einzelnen Gegner, sonst der seiner Klasse.
+
+        """
+        return bool(self.attributes.get("aggressive", default=self.aggressive))
+
+    def get_pack(self):
+        """
+        Nennt den Trupp dieses Gegners.
+
+        Returns:
+            str or None: Der Wert am einzelnen Gegner, sonst der seiner
+            Klasse.
+
+        """
+        return self.attributes.get("pack", default=self.pack)
+
+    @property
+    def damage_modifier(self):
+        """
+        Der Schadensbonus aus Stärke und Statur; `(0, 0)`, wenn er für
+        diesen Gegner nicht zählt.
+
+        Returns:
+            tuple: Anzahl und Seitenzahl der Würfel.
+
+        """
+        return super().damage_modifier if self.uses_damage_modifier else (0, 0)
 
     def at_defeat(self, attacker):
         """
@@ -114,8 +162,87 @@ class Ratte(Mob):
     stats = {"str": 4, "con": 8, "dex": 16, "siz": 3, "int": 3, "pow": 6, "cha": 3}
     skill_values = {"close": 35, "dodge": 40}
     natural_weapon = ("einem Biss", "1W4")
+    xp_value = 5
+    harvest = ("RATTENFELL", "abgezogen")
+
+
+class Riesenratte(Mob):
+    """Eine Riesenratte: für Anfänger ein kleines Wagnis, zu zweit ein großes."""
+
+    grammar = {"gender": "f", "plural": "Riesenratten"}
+    desc = "Eine Ratte, groß wie ein Hund, mit gelben Zähnen und verfilztem, nassem Fell."
+    stats = {"str": 8, "con": 10, "dex": 14, "siz": 10, "int": 3, "pow": 6, "cha": 3}
+    skill_values = {"close": 50, "dodge": 45}
+    natural_weapon = ("einem Biss", "1W6")
+    uses_damage_modifier = False
+    aggressive = True
     xp_value = 10
     harvest = ("RATTENFELL", "abgezogen")
+
+
+class Fledermaus(Mob):
+    """Eine Fledermaus: kaum Trefferpunkte, schwer zu treffen, nie allein."""
+
+    grammar = {"gender": "f", "plural": "Fledermäuse"}
+    desc = "Eine große Fledermaus mit ledrigen Flügeln, die dir um den Kopf flattert."
+    stats = {"str": 3, "con": 4, "dex": 18, "siz": 3, "int": 3, "pow": 6, "cha": 3}
+    skill_values = {"close": 45, "dodge": 65}
+    natural_weapon = ("einem Biss", "1W4")
+    uses_damage_modifier = False
+    aggressive = True
+    xp_value = 4
+
+
+class Goblin(Mob):
+    """Ein Goblin mit Kurzspeer, kleinem Schild und Lederrüstung."""
+
+    grammar = {"gender": "m", "plural": "Goblins"}
+    desc = "Ein kleiner, drahtiger Goblin mit spitzen Ohren und flinken, misstrauischen Augen."
+    stats = {"str": 10, "con": 10, "dex": 17, "siz": 7, "int": 11, "pow": 10, "cha": 7}
+    skill_values = {"close": 40, "dodge": 50}
+    gear = (("KURZSPEER", 50), ("KLEINER_SCHILD", 50), ("LEDERRUESTUNG", 90))
+    kind = "humanoid"
+    aggressive = True
+    mob_level = 2
+    xp_value = 18
+
+
+class Goblinsoldat(Mob):
+    """Ein Goblinsoldat: besser bewaffnet, und er steht seinen Kameraden bei."""
+
+    grammar = {"gender": "m", "plural": "Goblinsoldaten", "oblique": "Goblinsoldaten"}
+    desc = "Ein kräftiger Goblin in geflicktem Leder, der Schild und Klinge zu führen weiß."
+    stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 11, "pow": 10, "cha": 7}
+    skill_values = {"close": 55, "dodge": 45}
+    gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 90))
+    loot = (("EDELSTEIN", 5),)
+    kind = "humanoid"
+    aggressive = True
+    pack = "goblinsoldaten"
+    mob_level = 3
+    xp_value = 30
+
+
+class Goblinhaeuptling(Mob):
+    """
+    Der Goblinhäuptling: der Endgegner der Goblinhöhlen. Sein Kettenhemd
+    fängt gewöhnliche Treffer weitgehend ab; ohne Vorbereitung ist er kaum
+    zu schaffen. Er kämpft für sich und hilft seinen Soldaten nicht.
+    """
+
+    grammar = {"gender": "m", "plural": "Goblinhäuptlinge"}
+    desc = (
+        "Ein breiter, narbiger Goblin, einen Kopf größer als die anderen. Über einem"
+        " Kettenhemd trägt er eine Kette aus Zähnen, und seine Axt ist schartig vom Gebrauch."
+    )
+    stats = {"str": 16, "con": 14, "dex": 14, "siz": 12, "int": 12, "pow": 12, "cha": 10}
+    skill_values = {"close": 75, "dodge": 50}
+    gear = (("STREITAXT", 50), ("GROSSER_SCHILD", 50), ("KETTENHEMD", 75))
+    loot = (("ZAHNKETTE", 100), ("EDELSTEIN", 50))
+    kind = "humanoid"
+    aggressive = True
+    mob_level = 5
+    xp_value = 120
 
 
 class Ork(Mob):

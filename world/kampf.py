@@ -92,7 +92,10 @@ def start_attack(attacker, victim):
         return "Dich selbst angreifen? Das wäre doch ziemlich unklug."
     if not hasattr(victim, "traits") or not victim.attributes.has("slots"):
         return "Das kannst du nicht angreifen."
-    if not victim.access(attacker, "attack", default=False, no_superuser_bypass=True):
+    # die Sperre schützt Spielerfiguren voreinander, nicht vor Gegnern
+    if not attacker.is_mob and not victim.access(
+        attacker, "attack", default=False, no_superuser_bypass=True
+    ):
         return f"{cap(named(victim, attacker, case='akk'))} kannst du nicht angreifen."
     if attacker.db.combat_target == victim:
         return f"Du greifst {named(victim, attacker, case='akk')} schon an."
@@ -106,9 +109,60 @@ def start_attack(attacker, victim):
     )
     if not victim.db.combat_target:
         victim.db.combat_target = attacker
+    _rally(victim, attacker, room)
     if not room.scripts.get(MANAGER_KEY):
         room.scripts.add(CombatManager)
     return ""
+
+
+def provoke(character):
+    """
+    Lässt die angriffslustigen Gegner im Raum einer Spielerfigur auf sie
+    losgehen. Wird gerufen, wenn sie einen Raum betritt.
+
+    Args:
+        character (Character): Die Figur. Für Gegner geschieht nichts.
+
+    """
+    room = character.location
+    if not room or character.is_mob or not character.is_prey():
+        return
+    for mob in list(room.contents):
+        if getattr(mob, "is_mob", False) and mob.is_aggressive() and not mob.db.combat_target:
+            start_attack(mob, character)
+
+
+def _rally(victim, attacker, room):
+    """
+    Ruft den Trupp eines angegriffenen Gegners zu Hilfe: Wer im Raum zum
+    selben Trupp gehört und niemanden angreift, greift den Angreifer an.
+    """
+    pack = victim.get_pack() if getattr(victim, "is_mob", False) else None
+    if not pack:
+        return
+    for mob in room.contents:
+        if (
+            mob != victim
+            and getattr(mob, "is_mob", False)
+            and mob.get_pack() == pack
+            and not mob.db.combat_target
+        ):
+            mob.db.combat_target = attacker
+            attacker.msg(f"{cap(named(mob, attacker))} eilt zu Hilfe und greift dich an!")
+            room.msg_contents(f"{cap(named(mob, None))} eilt zu Hilfe.", exclude=[attacker, mob])
+
+
+def _seek_target(mob, room):
+    """
+    Lässt einen angriffslustigen Gegner, der kein Ziel mehr hat, auf die
+    nächste Spielerfigur im Raum losgehen.
+    """
+    if not getattr(mob, "is_mob", False) or not mob.is_aggressive() or mob.db.combat_target:
+        return
+    for obj in room.contents:
+        if not getattr(obj, "is_mob", True) and obj.is_prey():
+            start_attack(mob, obj)
+            return
 
 
 def _engaged(attacker, room):
@@ -137,6 +191,10 @@ def _defeat(victim, attacker, room):
     for winner in winners:
         winner.gain_xp(regeln.xp_award(victim.xp_value, victim.level, winner.level, len(winners)))
     victim.at_defeat(attacker)
+    # wer den Besiegten angegriffen hat und angriffslustig ist, sucht weiter
+    for winner in winners:
+        if winner.location == room:
+            _seek_target(winner, room)
 
 
 def _attack(attacker, victim, room, defences):
@@ -230,6 +288,7 @@ def _attack(attacker, victim, room, defences):
         _defeat(victim, attacker, room)
     elif victim.retaliates and not victim.db.combat_target:
         victim.db.combat_target = attacker
+        _rally(victim, attacker, room)
 
 
 def run_round(room):
@@ -258,6 +317,7 @@ def run_round(room):
         if victim.location != room:
             stop_attack(attacker)
             attacker.msg("Dein Gegner ist nicht mehr hier.")
+            _seek_target(attacker, room)
             continue
         if attacker.ndb.combat_stunned:
             attacker.ndb.combat_stunned = False

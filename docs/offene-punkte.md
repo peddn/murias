@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 216).
+Tests; mit dem Figurensystem 237).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -126,6 +126,94 @@ Tests; mit dem Figurensystem 216).
     bisher ein Edelstein beim Ork zu 10 %. `plündere <leiche>` (`plü`)
     nimmt alles heraus. Nach `regeln.CORPSE_DECAY` (300 Sekunden)
     zerfällt die Leiche, der Rest liegt am Boden.
+- **Laufendes Vorhaben: der erste Dungeon** (mit dem Besitzer geplant,
+  08.12.2026). Fünf Pakete in dieser Reihenfolge, jedes mit eigenem Pull
+  Request:
+  1. **Gegner** – **gebaut**, siehe unten.
+  2. **Bestände:** ein Verwalter (ein einziges Skript) für das
+     Nachwachsen, für alle Gebiete nutzbar. Eine Regel je Bestand: Gebiet
+     (Räume mit derselben Marke), Prototyp, Sollzahl, Wartezeit. Ein Tod
+     wird dem Bestand gemeldet; gezählt wird über Marken an den Gegnern.
+     Die Bevölkerung eines Gebiets hält der Verwalter und setzt Ersatz in
+     einen Raum, in dem kein Spieler steht; besondere Gegner werden von
+     Hand an einen festen Platz gesetzt und dürfen auch vor Spielern
+     wiederkommen. Für die Wildnis später: Tiere erst entstehen lassen,
+     wenn ein Spieler in die Nähe kommt, weil dort jedes Ding einen Raum
+     belegt.
+  3. **Der Dungeon** auf zwei Karten im XYZGrid: Ebene 1 ein
+     Vorratskeller unter einer Wirtschaft, erreichbar über eine
+     Kellertreppe und eine schwere, nicht abgeschlossene Tür (der Wirt und
+     ein Schlüssel später). Ebene 2 ein von Goblins gegrabenes, teils
+     ausgebautes Höhlensystem; man erreicht es durch ein Loch im
+     eingebrochenen Boden eines Kellerraums, mit `klettere loch runter`
+     (eigener Befehl, unabhängig vom Klettern der Wildlands). Ebene 1:
+     Riesenratten und Fledermäuse; Ebene 2: Goblins, Goblinsoldaten und am
+     Ende der Goblinhäuptling, bewacht von Soldaten. Auf beiden Ebenen
+     sind die Gegner angriffslustig. Türen baut *murias* selbst auf
+     Evennias `grid/simpledoor` auf, mit `öffne` und `schließe`; nicht im
+     Contrib `german`, das nur vom Kern abhängen soll.
+  4. **Vorkommen:** Dinge im Raum (Pilze, Moos, später Erz), an denen man
+     mit einem Befehl wie `sammle` abbaut; gleich für alle Raumarten,
+     Nachwachsen über die Bestände, derselbe Kern wie `verwerte`.
+     Ein Ressourcensystem der Wildlands gibt es nur als Erwähnung in
+     `world/wildlands/noise.py`; es wird neu entworfen.
+  5. **Herstellen:** Evennias `game_systems/crafting` einbinden, erste
+     Rezepte, zeitlich begrenzte Wirkungen (Contrib `rpg/buffs` prüfen).
+     Handwerke: zum Gewinnen Jagen und Kräuterkunde (später Bergbau), zum
+     Herstellen Kochen, Alchemie und Schmieden, alle drei von Anfang an
+     angelegt. Heilung ist Alchemie (ein Trank, kein Verband).
+  **Leitgedanke:** Ein einzelner Kampf ist zu schaffen, eine Reihe nicht;
+  die Abnutzung macht das Handwerk nötig. Ebene 1 liefert Zutaten für
+  Heilung und schnellere Erholung, damit schafft man Ebene 2; Ebene 2
+  liefert Zutaten für Verstärkung (mehr Schaden, mehr Rüstung), damit
+  schafft man den Häuptling.
+- **Paket 1, Gegner, ist gebaut** (geprüft, 08.12.2026, Wegwerf-Server):
+  - Neue Klassen in `typeclasses/mobs.py`, als Prototypen `RIESENRATTE`,
+    `FLEDERMAUS`, `GOBLIN`, `GOBLINSOLDAT`, `GOBLINHAEUPTLING`:
+
+    | Gegner | Stufe | TP | Nahkampf | Ausweichen | Rüstung | Erfahrung |
+    |---|---|---|---|---|---|---|
+    | Riesenratte | 1 | 10 | 50 | 45 | 0 | 10 |
+    | Fledermaus | 1 | 4 | 45 | 65 | 0 | 4 |
+    | Goblin | 2 | 11 | 40 | 50 | 2 | 18 |
+    | Goblinsoldat | 3 | 14 | 55 | 45 | 2 | 30 |
+    | Goblinhäuptling | 5 | 24 | 75 | 50 | 5 | 120 |
+
+    Die kleine Ratte bleibt als harmloses Tier (Erfahrung jetzt 5).
+  - **Angriffslust** (`aggressive`): Der Gegner greift an, wer seinen
+    Raum betritt oder dort das Spiel betritt (`kampf.provoke`, gerufen aus
+    `Character.at_post_move` und `at_post_puppet`). Die fünf neuen sind
+    angriffslustig, Ratte und Ork nicht. Verliert er sein Ziel, sucht er
+    sich die nächste Spielerfigur im Raum.
+  - **Zusammenhalt** (`pack`): Gegner desselben Trupps im Raum greifen
+    mit an, wenn einer angegriffen wird. Nur die Goblinsoldaten haben
+    einen Trupp; der Häuptling kämpft allein.
+  - Beides lässt sich am einzelnen Gegner überschreiben
+    (`set <gegner>/aggressive = False`, `set <gegner>/pack = <name>`).
+  - **Wen Gegner von selbst angreifen** (`Character.is_prey`): nur
+    Figuren, die gerade gespielt werden, und nicht in den 60 Sekunden
+    nach einem Tod (`regeln.REVIVE_GRACE`). Gegner dürfen Spielerfiguren
+    angreifen; die Sperre `attack:false()` schützt nur Spieler
+    voreinander.
+  - Kleine Tiere beißen ohne den Abzug für Schwache
+    (`uses_damage_modifier`).
+  - `attackiere` nimmt bei mehreren gleichen Gegnern den ersten, den man
+    noch nicht angreift, statt nachzufragen.
+  - **Probekämpfe** (je 6 000, eigenes Skript außerhalb des
+    Repositorys, ohne Fernwaffen): Ein Kämpfer der Stufe 1 schlägt eine
+    Riesenratte zu 98 %, zwei zu 81 %, drei Fledermäuse zu 87 %, einen
+    Goblin zu 98 %, einen Soldaten zu 79 %, zwei Soldaten zu 26 %, den
+    Häuptling zu 7 %. Den Häuptling schafft ein Kämpfer der Stufe 3 zu
+    23 %, der Stufe 5 zu 55 %; mit angenommener Verstärkung (+3 Schaden,
+    +2 Rüstung) 52 % und 80 %. Eine Figur ohne Kampfpunkte schlägt eine
+    Riesenratte zu 58 %.
+- **Aufgefallen, nicht behoben:**
+  - `schau` zählt gleiche Gegner im Raum einzeln auf („Riesenratte und
+    Riesenratte“) statt „zwei Riesenratten“; Dinge fasst das Contrib
+    `german` zusammen, Personen nicht. Gehört ins Contrib.
+  - Die Kampfmeldungen unterscheiden gleiche Gegner nicht.
+  - Fledermäuse lassen sich nicht verwerten; eine Verwendung (Flügel für
+    die Alchemie) ist offen.
 - **Handwerk ist begonnen** (geprüft, 07.12.2026, Wegwerf-Server):
   - **Rohstoffe:** Jeder Prototyp für Ausrüstung nennt sein `material`
     (Eisen, Holz, Leder; `regeln.MATERIALS`) und das Wort für seinen Rest
@@ -159,8 +247,15 @@ Tests; mit dem Figurensystem 216).
     senken.
   - `nimm <ding> aus <leiche>` für einzelne Stücke; gehört ins Contrib
     `german`.
-  - Geld und ein Wirtschaftssystem; der Besitzer will das erst
-    besprechen.
+  - Geld und ein Wirtschaftssystem: besprochen am 08.12.2026 und
+    zurückgestellt. Festgehalten als Ideen: Geld als Zahl an der Figur
+    statt als Münzen; Quellen Beute und Verkauf, Senken Ausrüstung,
+    Lehrmeister, Verbrauchsgüter; Händler mit festen Preisen und
+    begrenztem Ankauf; gute Ausrüstung nur über Handwerk und Beute;
+    Handeln als Handwerk; Evennias Contrib `barter` für den Tausch
+    unter Spielern.
+  - Fliehen als Eigenschaft der Gegner: Bisher entkommt, wer den Raum
+    verlässt; manche Gegner sollen später folgen.
   - Mehr als eine Einheit Rohstoff je Rest (ein Plattenpanzer gibt mehr
     Eisen als ein Dolch).
   - `zerlege` an ein Handwerk und ein Werkzeug binden; bisher gelingt es
@@ -860,3 +955,12 @@ README des Contribs nennt sie als Voraussetzung.
   `verwerte` gewinnt aus Tierleichen ein Fell, mit `jagdmesser` als Marke
   des Werkzeugs. Jagen beginnt bei null und steigt nur durch Gebrauch.
   Ob eine Leiche verwertbar ist, stellt jede Gegnerklasse selbst ein.
+- Das Regelwerk des SRD ist für Welt und Balancing nur noch Anregung;
+  Werte werden so gesetzt, wie sie sich gut spielen (08.12.2026).
+- Die Riesenratte soll für Anfänger ein kleines Wagnis sein
+  (08.12.2026).
+- Dungeon (08.12.2026): Aufbau, Reihenfolge der Pakete und Handwerke wie
+  im Plan oben. Befehle `öffne` und `schließe` für Türen,
+  `klettere loch runter` für das Loch (zweite Ausnahme vom Schema ohne
+  nachgestelltes Wort). Türen entstehen in *murias*, nicht im Contrib.
+  Im Dungeon folgen Gegner nicht; die Leiche zerfällt dort wie überall.

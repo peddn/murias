@@ -103,6 +103,10 @@ DEFENCE_PENALTY = 20
 # Wer waffenlos kämpft, schlägt mit der Faust.
 UNARMED_DAMAGE = "1W4"
 
+# Wer gestorben und zurückgekehrt ist, wird so viele Sekunden lang von
+# keinem Gegner von selbst angegriffen.
+REVIVE_GRACE = 60
+
 # Die Ausgänge eines Angriffs.
 MISS = "verfehlt"
 BLOCKED = "abgewehrt"

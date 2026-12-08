@@ -34,8 +34,10 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   `ausrüstung`; was man bei sich trägt, zeigt `besitz` aus dem Contrib.
 - `world/kampf.py`, `commands/kampf.py` – der Kampf im Takt von drei
   Sekunden: `attackiere <ziel>`, `aufgeben`.
-- `typeclasses/mobs.py` – Gegner (`spawn RATTE`, `spawn ORK`) mit Stufe,
-  Erfahrungswert und Beute.
+- `typeclasses/mobs.py` – Gegner mit Stufe, Erfahrungswert und Beute
+  (`spawn RIESENRATTE`, `FLEDERMAUS`, `GOBLIN`, `GOBLINSOLDAT`,
+  `GOBLINHAEUPTLING`, `RATTE`, `ORK`). Manche greifen von selbst an, wer
+  ihren Raum betritt; Goblinsoldaten halten zusammen.
 - `typeclasses/corpse.py` – Leichen mit Beute, die nach einer Weile
   zerfallen; `plündere <leiche>` räumt sie aus.
 - `commands/handwerk.py` – `verwerte <leiche>` gewinnt aus Tierleichen ein

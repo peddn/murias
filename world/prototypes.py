@@ -199,6 +199,15 @@ EDELSTEIN = {
     "desc": "Ein kleiner, geschliffener Stein, der das Licht in Farben bricht.",
 }
 
+ZAHNKETTE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Zahnkette",
+    "gender": "f",
+    "plural": "Zahnketten",
+    "desc": "Eine Kette aus den Zähnen von Tieren und Feinden: das Zeichen eines"
+    " Goblinhäuptlings.",
+}
+
 # ----------------------------------------------------------------------
 # Was sich aus Leichen gewinnen lässt (`verwerte`). Je nach Ausgang der
 # Probe bekommt das Stück noch ein Eigenschaftswort davor ("makellos",
@@ -219,4 +228,9 @@ RATTENFELL = {
 # ----------------------------------------------------------------------
 
 RATTE = {"typeclass": "typeclasses.mobs.Ratte", "key": "Ratte"}
+RIESENRATTE = {"typeclass": "typeclasses.mobs.Riesenratte", "key": "Riesenratte"}
+FLEDERMAUS = {"typeclass": "typeclasses.mobs.Fledermaus", "key": "Fledermaus"}
+GOBLIN = {"typeclass": "typeclasses.mobs.Goblin", "key": "Goblin"}
+GOBLINSOLDAT = {"typeclass": "typeclasses.mobs.Goblinsoldat", "key": "Goblinsoldat"}
+GOBLINHAEUPTLING = {"typeclass": "typeclasses.mobs.Goblinhaeuptling", "key": "Goblinhäuptling"}
 ORK = {"typeclass": "typeclasses.mobs.Ork", "key": "Ork"}

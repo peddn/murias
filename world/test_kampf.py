@@ -84,7 +84,7 @@ class TestCombat(EvenniaCommandTest):
     def test_rat(self):
         rat = self.mob()
         self.assertIsInstance(rat, Ratte)
-        self.assertEqual((rat.level, rat.xp_value, rat.traits.hp.max), (1, 10, 6))
+        self.assertEqual((rat.level, rat.xp_value, rat.traits.hp.max), (1, 5, 6))
         self.assertEqual(rat.traits.close.value, 35)
         self.assertEqual(rat.traits.dodge.value, 40)
         self.assertEqual(rat.damage_modifier, (-1, 6))
@@ -379,7 +379,7 @@ class TestCombat(EvenniaCommandTest):
         self.round(10, 80, 3)
         self.assertEqual(self.corpses()[0].contents, [])
         self.assertEqual(self.corpses()[0].db.desc, "Die übel zugerichtete Leiche einer Ratte.")
-        self.assertEqual(self.char1.xp, 10)
+        self.assertEqual(self.char1.xp, 5)
 
     def test_experience_is_shared(self):
         self.char2.db.combat_target = None
