@@ -8,9 +8,10 @@ Eine Art von Gegner ist eine Unterklasse von `Mob`, die nur Zahlen angibt;
 
 """
 
+import random
+
 from evennia.contrib.rpg.dice import roll
 from evennia.prototypes.spawner import spawn
-
 
 from world.gegnertexte import GEGNER
 
@@ -88,7 +89,11 @@ class Mob(Character):
         self.level = self.mob_level
         self.locks.add("attack:all()")
         self.tags.add(self.kind, category="art")
-        self.set_grammar(**self.grammar)
+        # Hat die Art Varianten, wird eine ausgelost; ihr Eigenschaftswort
+        # steht von da an im Namen des Gegners
+        variants = GEGNER.get(self.text_key, {}).get("variants")
+        adjective = random.choice(variants)["adjective"] if variants else None
+        self.set_grammar(**{**self.grammar, "adjective": adjective})
         for key, value in self.stats.items():
             self.traits.get(key).base = value
         for key, value in self.skill_values.items():
@@ -102,14 +107,24 @@ class Mob(Character):
 
     def texts(self):
         """
-        Liest die Texte dieser Gegnerart aus `world/gegnertexte.py`.
+        Liest die Texte dieses Gegners aus `world/gegnertexte.py`. Gehört er
+        zu einer Variante seiner Art (erkennbar an seinem Eigenschaftswort),
+        gelten deren Beschreibung und Raummeldungen, soweit sie welche hat;
+        sonst die der Art.
 
         Returns:
             dict: `desc` (str) und `ambient` (list); leer, wenn dort nichts
             für die Art steht.
 
         """
-        return GEGNER.get(self.text_key, {})
+        entry = GEGNER.get(self.text_key, {})
+        for variant in entry.get("variants", ()):
+            if variant["adjective"] == self.adjective:
+                return {
+                    "desc": variant.get("desc") or entry.get("desc", ""),
+                    "ambient": variant.get("ambient") or entry.get("ambient", []),
+                }
+        return entry
 
     def get_display_desc(self, looker, **kwargs):
         """

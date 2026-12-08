@@ -12,8 +12,8 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 07.12.2026, abends)
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
-ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 254).
+ist `feature/german` aktuell (92 Tests im Contrib; mit der Personenzeile 93), in *murias* `main` (78
+Tests; mit dem Figurensystem 260).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -188,6 +188,15 @@ Tests; mit dem Figurensystem 254).
     Gegner, der nicht kämpft, einen seiner Sätze zeigen; etwa eine Meldung
     je Minute und Raum. Platzhalter in den Sätzen: `{Wer}`, `{wer}`,
     `{wen}`, `{wem}`, `{wessen}`.
+  - **Varianten** (`variants` je Gegnerart in `world/gegnertexte.py`):
+    Für jeden neuen Gegner wird eine ausgelost. Sie gibt ihm ein
+    Eigenschaftswort im Namen (das Feld `adjective` des Contribs
+    `german`, gebeugt von selbst: „die graue Riesenratte“) und wahlweise
+    eigene Beschreibung und Raummeldungen; die Werte bleiben die der Art.
+    Suche und Kampfmeldungen benutzen das Wort, gleiche Gegner lassen
+    sich so unterscheiden (geprüft am Wegwerf-Server mit Testwörtern, die
+    nicht im Repository stehen). Bisher hat keine Art Varianten; der
+    Besitzer schreibt sie.
   - **`world/nereid/baumbar.py`** – drei Karten im XYZGrid: `baumbar` (ein
     Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
     (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
@@ -209,8 +218,7 @@ Tests; mit dem Figurensystem 254).
   ob er sie behält, ist nicht besprochen.
 - **Reihenfolge ab hier** (mit dem Besitzer abgestimmt, 08.12.2026):
   Gerüst zum Schreiben (erledigt), dann Bestände und Nachwachsen, dann
-  Tür und Loch. Dabei mit erledigen: `schau` soll gleiche Gegner
-  zusammenzählen (Contrib `german`), und der Weg, alte Ausrüstung an
+  Tür und Loch. Dabei mit erledigen: der Weg, alte Ausrüstung an
   ihren Prototyp anzugleichen (`spawn/update` prüfen; alten Stücken
   fehlen Material, Rest-Wort und beim Dolch die Marke `jagdmesser`).
 - **Paket 1, Gegner, ist gebaut** (geprüft, 08.12.2026, Wegwerf-Server):
@@ -280,9 +288,15 @@ Tests; mit dem Figurensystem 254).
     Goblinsoldat und Goblinhäuptling galten; Mehrfachkämpfe gegen die
     verstärkte Riesenratte und Riesenassel sind nicht neu gerechnet.
 - **Aufgefallen, nicht behoben:**
-  - `schau` zählt gleiche Gegner im Raum einzeln auf („Riesenratte und
-    Riesenratte“) statt „zwei Riesenratten“; Dinge fasst das Contrib
-    `german` zusammen, Personen nicht. Gehört ins Contrib.
+  - `schau` zählte gleiche Gegner im Raum einzeln und ohne
+    Eigenschaftswort auf. Behoben im Contrib `german`
+    (`get_display_characters`): „Personen: Anna, eine graue Riesenratte
+    und zwei braune Riesenratten“. Liegt im Fork auf
+    `claude/optimistic-cori-eb65v6` und muss nach `feature/german`; ohne
+    das sieht man Varianten im Raum nicht. 93 Tests im Contrib (geprüft).
+  - Die Auswahlliste bei mehreren Treffern („1. Riesenratte, 2.
+    Riesenratte“) nennt weiter nur den bloßen Namen; das macht Evennias
+    Kern über `get_display_name`.
   - Die Kampfmeldungen unterscheiden gleiche Gegner nicht.
   - Die Riesenspinne kann laut Geschichte sprechen und zaubern; im Spiel
     beißt sie nur. Gift kennt der Kampf noch nicht.
@@ -1048,3 +1062,6 @@ README des Contribs nennt sie als Voraussetzung.
   nichtssagenden Platzhaltern (08.12.2026).
 - Die Wirtschaft über dem Keller ist eine Baumbar, nicht das Gasthaus in
   Furtheim (08.12.2026).
+- Gegner derselben Art können Varianten haben, die nur das Aussehen
+  ändern, nie die Werte; die Eigenschaftswörter kommen aus dem Contrib
+  `german` (08.12.2026).

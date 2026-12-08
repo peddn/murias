@@ -47,6 +47,18 @@ class TestTexts(SimpleTestCase):
                 self.assertTrue(entry["desc"])
                 self.assertIsInstance(entry["ambient"], list)
 
+    def test_variants_are_well_formed(self):
+        forms = dict.fromkeys(ambient._FORMS, "x")
+        for key, entry in GEGNER.items():
+            adjectives = [variant["adjective"] for variant in entry.get("variants", [])]
+            with self.subTest(mob=key):
+                self.assertTrue(all(adjectives), "jede Variante braucht ein Eigenschaftswort")
+                self.assertEqual(len(adjectives), len(set(adjectives)), "Wort doppelt")
+                for variant in entry.get("variants", []):
+                    self.assertLessEqual(set(variant), {"adjective", "desc", "ambient"})
+                    for sentence in variant.get("ambient", []):
+                        sentence.format(**forms)
+
     def test_no_texts_without_a_mob(self):
         self.assertEqual(set(GEGNER), {cls.text_key for cls in self.mob_classes()})
 
@@ -210,3 +222,73 @@ class TestAmbient(EvenniaCommandTest):
             script.at_repeat()
             tick.assert_called_once_with()
         script.delete()
+
+    # Varianten
+
+    VARIANTS = [
+        {"adjective": "grau", "desc": "Text der grauen."},
+        {"adjective": "dunkl", "ambient": ["{Wer} C."]},
+    ]
+
+    def variant_mob(self, pick):
+        """Erzeugt eine Riesenratte; ausgelost wird die Variante mit dieser Nummer."""
+        with patch.dict(GEGNER["Riesenratte"], {"variants": self.VARIANTS}):
+            with patch("typeclasses.mobs.random.choice", side_effect=lambda seq: seq[pick]):
+                return self.mob("RIESENRATTE")
+
+    def test_mob_without_variants_has_no_adjective(self):
+        rat = self.mob("RIESENRATTE")
+        self.assertIsNone(rat.adjective)
+        self.assertEqual(rat.get_numbered_name(1, None, return_string=True), "eine Riesenratte")
+
+    def test_variant_shows_in_the_name(self):
+        rat = self.variant_mob(0)
+        self.assertEqual(rat.adjective, "grau")
+        self.assertEqual((rat.gender, rat.plural), ("f", "Riesenratten"))
+        names = [
+            rat.get_numbered_name(1, None, case=case, definite=definite, return_string=True)
+            for case, definite in (("nom", False), ("nom", True), ("akk", True), ("dat", True))
+        ]
+        self.assertEqual(
+            names,
+            [
+                "eine graue Riesenratte",
+                "die graue Riesenratte",
+                "die graue Riesenratte",
+                "der grauen Riesenratte",
+            ],
+        )
+        self.assertEqual(
+            self.variant_mob(1).get_numbered_name(1, None, return_string=True),
+            "eine dunkle Riesenratte",
+        )
+        # die Werte bleiben die der Art
+        self.assertEqual((rat.traits.hp.max, rat.traits.close.value), (10, 55))
+
+    def test_variant_can_be_found_and_told_apart(self):
+        grey, dark = self.variant_mob(0), self.variant_mob(1)
+        self.assertEqual(self.char1.search("graue Riesenratte", location=self.room1), grey)
+        self.assertEqual(self.char1.search("die dunkle Riesenratte", location=self.room1), dark)
+
+    def test_variant_texts(self):
+        grey, dark = self.variant_mob(0), self.variant_mob(1)
+        base = {"desc": "Text der Art.", "ambient": ["{Wer} A."], "variants": self.VARIANTS}
+        with patch.dict(GEGNER["Riesenratte"], base):
+            # eigene Beschreibung, Raummeldungen der Art
+            self.assertEqual(grey.get_display_desc(self.char1), "Text der grauen.")
+            self.assertEqual(grey.texts()["ambient"], ["{Wer} A."])
+            # Beschreibung der Art, eigene Raummeldungen
+            self.assertEqual(dark.get_display_desc(self.char1), "Text der Art.")
+            self.assertEqual(
+                ambient.render(dark.texts()["ambient"][0], dark), "Die dunkle Riesenratte C."
+            )
+        # die Variante ist gelöscht: Texte der Art, das Wort im Namen bleibt
+        with patch.dict(GEGNER["Riesenratte"], {"desc": "Text der Art.", "variants": []}):
+            self.assertEqual(grey.get_display_desc(self.char1), "Text der Art.")
+            self.assertEqual(grey.adjective, "grau")
+
+    def test_variant_in_the_corpse(self):
+        grey = self.variant_mob(0)
+        grey.at_defeat(self.char1)
+        corpse = [obj for obj in self.room1.contents if obj.key == "Leiche"][0]
+        self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche einer grauen Riesenratte.")

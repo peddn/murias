@@ -172,7 +172,7 @@ evennia migrate
 evennia test evennia.contrib.base_systems.german
 ```
 
-**Woran du es erkennst:** `Found 92 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 55 Sekunden).
+**Woran du es erkennst:** `Found 93 test(s).`, am Ende `OK`. Das ist ab jetzt dein Prüflauf nach jeder Änderung am Contrib (etwa 55 Sekunden).
 
 ### Schritt 7 – Das Contrib in der Spielwiese einschalten
 
@@ -324,7 +324,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world
 ```
 
-**Woran du es erkennst:** `Ran 254 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) und des Handwerks (`world/test_handwerk.py`) zusammen.
+**Woran du es erkennst:** `Ran 260 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) und des Handwerks (`world/test_handwerk.py`) zusammen.
 
 ## Teil E – Täglicher Gebrauch
 
