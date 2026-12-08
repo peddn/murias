@@ -13,6 +13,7 @@ import random
 from evennia.contrib.rpg.dice import roll
 from evennia.prototypes.spawner import spawn
 
+from world.ambient import render
 from world.gegnertexte import GEGNER
 
 from .characters import Character
@@ -130,7 +131,9 @@ class Mob(Character):
         """
         Evennia ruft das für die Beschreibung bei `schau`. Sie wird jedes
         Mal frisch aus `world/gegnertexte.py` gelesen; nur eine Beschreibung,
-        die ein Builder diesem einen Gegner gegeben hat, geht vor.
+        die ein Builder diesem einen Gegner gegeben hat, geht vor. Im Text
+        der Datei gelten dieselben Platzhalter wie in den Raummeldungen
+        (`{Wer}`, `{wen}` und so weiter).
 
         Args:
             looker (Object): Wer hinsieht.
@@ -140,7 +143,10 @@ class Mob(Character):
             str: Die Beschreibung.
 
         """
-        return self.db.desc or self.texts().get("desc") or self.default_description
+        if self.db.desc:
+            return self.db.desc
+        desc = self.texts().get("desc")
+        return render(desc, self) if desc else self.default_description
 
     def is_aggressive(self):
         """

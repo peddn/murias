@@ -162,6 +162,17 @@ class TestAmbient(NeutralTexts, EvenniaCommandTest):
             rat.db.desc = None
             self.assertEqual(rat.get_display_desc(self.char1), rat.default_description)
 
+    def test_description_takes_placeholders(self):
+        soldier = self.mob("RATTENSOLDAT")
+        with patch.dict(GEGNER["Rattensoldat"], {"desc": "{Wer} steht da. Du siehst {wen}."}):
+            self.assertEqual(
+                soldier.get_display_desc(self.char1),
+                "Der Rattensoldat steht da. Du siehst den Rattensoldaten.",
+            )
+            # was ein Builder schreibt, bleibt wörtlich stehen
+            soldier.db.desc = "{Wer} von Hand."
+            self.assertEqual(soldier.get_display_desc(self.char1), "{Wer} von Hand.")
+
     def test_render(self):
         soldier = self.mob("RATTENSOLDAT")
         expected = {
