@@ -56,7 +56,8 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   `steigere` gibt sie aus, `spielstand` zeigt den Stand. Die Zahlen stehen
   in `world/regeln.py`.
 - `tools/karteneditor.html` – Karteneditor für das XYZGrid, im Browser zu
-  öffnen; Anleitung in `docs/karteneditor.md`.
+  öffnen oder auf der Webseite des Spiels unter `/karteneditor/` (nur für
+  Builder); Anleitung in `docs/karteneditor.md`.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 

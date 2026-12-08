@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 262.
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 265.
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -441,7 +441,13 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   erzeugten Blöcke liefen durch `black` und durch `XYMap.parse()` des
   Contribs. Die Skripte dazu lagen außerhalb des Repositorys. Im
   Repository prüft `test_python_file_matches_the_json_source`, dass
-  `baumbar.py` und `karten/baumbar.json` übereinstimmen. Offen: Die
+  `baumbar.py` und `karten/baumbar.json` übereinstimmen. Auf der
+  Webseite des Spiels steht er unter `/karteneditor/`, nur für Builder
+  (`web/website/views/karteneditor.py`, Tests in
+  `world/test_karteneditor.py`; am Wegwerf-Server mit Anmeldung
+  ausprobiert, 08.12.2026). Im Menü der Webseite ist er nicht verlinkt.
+  Der Server speichert keine Karten; das wäre der nächste Schritt, falls
+  der Besitzer es will. Offen: Die
   Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) haben
   keine JSON-Datei; der Editor kennt weder `$state(...)` noch die
   Angabe `outdoor` je Raum, die dort vorkommen.

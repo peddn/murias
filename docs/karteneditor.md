@@ -7,6 +7,14 @@ tippen.
 
 - **Der Editor:** `tools/karteneditor.html`. Eine einzelne Datei; per
   Doppelklick im Browser öffnen. Er braucht keinen Server und kein Internet.
+- **Auf der Webseite des Spiels** steht derselbe Editor unter
+  `/karteneditor/`, auf der VM also
+  `http://gaming.lan.seegson.net:4001/karteneditor/`. Zu sehen bekommt ihn,
+  wer auf der Webseite angemeldet ist und im Spiel bauen darf (Berechtigung
+  `Builder` oder höher); alle anderen landen bei der Anmeldung oder
+  bekommen eine Absage. Der Server liest und schreibt dabei keine Karten:
+  Auch hier öffnest du die JSON-Datei von deinem Rechner und speicherst
+  sie dorthin.
 - **Die Quelle der Karten:** eine JSON-Datei, für die Baumbar
   `world/nereid/karten/baumbar.json`. Der Editor liest und schreibt sie.
 - **Was das Spiel liest:** weiterhin die Python-Datei, für die Baumbar
@@ -22,9 +30,12 @@ anderen Karte kennen.
 1. `tools/karteneditor.html` im Browser öffnen.
 2. **Datei öffnen …** und `world/nereid/karten/baumbar.json` wählen.
 3. Zeichnen und Texte eingeben (siehe unten).
-4. **Speichern.** In Chrome und Edge schreibt der Editor direkt in die
-   geöffnete Datei. Andere Browser (Firefox, Safari) laden die Datei
-   stattdessen herunter; dann legst du sie von Hand an ihren Platz.
+4. **Speichern.** Als lokale Datei in Chrome oder Edge geöffnet, schreibt
+   der Editor direkt in die geöffnete Datei. In anderen Browsern (Firefox,
+   Safari) und auf der Webseite des Spiels lädt er die Datei stattdessen
+   herunter; dann legst du sie von Hand an ihren Platz. (Direktes
+   Schreiben erlaubt der Browser einer Webseite nur über HTTPS; die VM
+   liefert bisher HTTP.)
 5. Die Blöcke rechts in die Python-Datei kopieren (siehe „Die Blöcke“).
 6. Prüfen, im Ordner `murias`:
 
