@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 260.
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 261.
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -194,8 +194,9 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     Raummeldungen (`ambient`). Die Beschreibung wird bei `schau` frisch
     gelesen, nicht am Gegner gespeichert; nach `evennia reload` gilt ein
     neuer Text für alle. Was ein Builder einem einzelnen Gegner mit `desc`
-    gibt, geht vor. Ratte und Ork tragen die Sätze aus dem alten Code des
-    Besitzers, alle anderen „(Beschreibung fehlt.)“.
+    gibt, geht vor. In der Beschreibung gelten dieselben Platzhalter wie
+    in den Raummeldungen. Alle acht Arten haben seit dem 08.12.2026
+    Beschreibung, Raummeldungen und Varianten vom Besitzer.
   - **Raummeldungen** (`world/ambient.py`): ein weltweites Skript
     (`GLOBAL_SCRIPTS["ambient"]`) sieht alle 20 Sekunden nach und lässt in
     jedem Raum mit Spielern mit einem Drittel Wahrscheinlichkeit einen
@@ -209,8 +210,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     eigene Beschreibung und Raummeldungen; die Werte bleiben die der Art.
     Suche und Kampfmeldungen benutzen das Wort, gleiche Gegner lassen
     sich so unterscheiden (geprüft am Wegwerf-Server mit Testwörtern, die
-    nicht im Repository stehen). Bisher hat keine Art Varianten; der
-    Besitzer schreibt sie.
+    nicht im Repository stehen).
   - **`world/nereid/baumbar.py`** – drei Karten im XYZGrid: `baumbar` (ein
     Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
     (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
@@ -427,6 +427,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   ../evennia evennia test --settings settings.py world` (vorher einmal
   `secret_settings.py` erzeugen und `evennia migrate`, siehe
   `docs/entwicklungsumgebung.md`).
+- Tests, die Gegner erzeugen, hängen nicht an den Texten des Besitzers:
+  Das Mixin `NeutralTexts` (`world/testhilfe.py`) gibt allen Arten für die
+  Dauer eines Tests nichtssagende Texte ohne Varianten. Eine neue
+  Testklasse mit Gegnern bekommt es als erste Basisklasse.
 - Die meisten Tests laufen mit Evennias Vorgaben statt mit den
   Einstellungen des Spiels (englische Meldungen). Wer die Einstellungen
   braucht, nimmt `EvenniaCommandTest` statt `BaseEvenniaCommandTest`.

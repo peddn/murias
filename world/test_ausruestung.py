@@ -19,6 +19,7 @@ from commands.default_cmdsets import CharacterCmdSet
 from typeclasses.gear import Armour, Gear, Shield, Weapon
 
 from . import prototypes, regeln
+from .testhilfe import NeutralTexts
 
 
 class TestParse(SimpleTestCase):
@@ -64,7 +65,7 @@ class TestPrototypes(SimpleTestCase):
                     self.assertIn(prototype["skill"], regeln.SKILLS)
 
 
-class TestGear(EvenniaCommandTest):
+class TestGear(NeutralTexts, EvenniaCommandTest):
     """Läuft mit den Einstellungen des Spiels: `char1` ist eine Figur von murias."""
 
     def give(self, *prototype_keys):

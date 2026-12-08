@@ -24,6 +24,7 @@ from world.wildlands.places import area_problems
 
 from . import ambient, prototypes, regeln
 from .gegnertexte import GEGNER
+from .testhilfe import NeutralTexts
 
 
 class TestTexts(SimpleTestCase):
@@ -129,7 +130,7 @@ class TestMaps(SimpleTestCase):
             self.assertFalse(area["options"]["wildlands"]["outdoor"])
 
 
-class TestAmbient(EvenniaCommandTest):
+class TestAmbient(NeutralTexts, EvenniaCommandTest):
     """Beschreibungen und Raummeldungen an lebenden Gegnern."""
 
     def mob(self, prototype_key):
@@ -160,6 +161,17 @@ class TestAmbient(EvenniaCommandTest):
         with patch.dict(GEGNER["Riesenratte"], {"desc": ""}):
             rat.db.desc = None
             self.assertEqual(rat.get_display_desc(self.char1), rat.default_description)
+
+    def test_description_takes_placeholders(self):
+        soldier = self.mob("RATTENSOLDAT")
+        with patch.dict(GEGNER["Rattensoldat"], {"desc": "{Wer} steht da. Du siehst {wen}."}):
+            self.assertEqual(
+                soldier.get_display_desc(self.char1),
+                "Der Rattensoldat steht da. Du siehst den Rattensoldaten.",
+            )
+            # was ein Builder schreibt, bleibt wörtlich stehen
+            soldier.db.desc = "{Wer} von Hand."
+            self.assertEqual(soldier.get_display_desc(self.char1), "{Wer} von Hand.")
 
     def test_render(self):
         soldier = self.mob("RATTENSOLDAT")

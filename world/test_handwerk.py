@@ -18,9 +18,10 @@ from typeclasses.corpse import Corpse
 from typeclasses.gear import Gear
 
 from . import regeln
+from .testhilfe import NeutralTexts
 
 
-class TestCrafting(EvenniaCommandTest):
+class TestCrafting(NeutralTexts, EvenniaCommandTest):
     """Läuft mit den Einstellungen des Spiels: `char1` ist eine Figur von murias."""
 
     def give(self, prototype_key):

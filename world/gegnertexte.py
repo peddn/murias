@@ -23,6 +23,8 @@ Artikel und Beugung stimmen:
 
 Beispiel: "{Wer} kratzt sich nervös hinter dem Ohr."
 
+Dieselben Platzhalter gelten in `desc`.
+
 Varianten
 ---------
 
@@ -73,34 +75,107 @@ GEGNER = {
     "Ratte": {
         "desc": "Eine flinke, stinkende Ratte. Sie sieht mit ihren scharfen Zähnen nicht ganz"
         " ungefährlich aus.",
-        "ambient": [],
+        "ambient": [
+            "{Wer} stellt sich auf die Hinterbeine und schnuppert interessiert. Hat sie"
+            " vielleicht etwas gewittert?",
+            "{Wer} versucht die Wand hochzuklettern, versagt dabei jedoch kläglich.",
+        ],
+        "variants": [
+            {"adjective": "grau"},
+            {"adjective": "neugierig"},
+            {"adjective": "dick"},
+        ],
     },
     "Fledermaus": {
-        "desc": "(Beschreibung fehlt.)",
-        "ambient": ["{Wer} regt sich."],
+        "desc": "Eine kleine nicht besonders gefährlich aussehende Fledermaus. Bei genauerem"
+        " Hinsehen erkennst du allerdings kleine lange und spitze Eckzähne. Mehreren dieser"
+        " Tiere möchtest du dann doch nicht begegnen.",
+        "ambient": [
+            "{Wer} flattert kurz umher und landet dann wieder kopfüber an der Decke.",
+            "{Wer} öffnet kurz ein Auge und schläft dann ungestört weiter.",
+        ],
+        "variants": [
+            {"adjective": "schläfrig"},
+            {"adjective": "braun"},
+        ],
     },
     "Riesenassel": {
-        "desc": "(Beschreibung fehlt.)",
-        "ambient": ["{Wer} regt sich."],
+        "desc": "Einen Vertreter der Gattung der Isopoden in dieser Größe hast du noch nie"
+        " gesehen. Ihr Chitinpanzer ist tiefschwarz und glänzt, wenn Licht darauf fällt.",
+        "ambient": [
+            "{Wer} kaut mit ihren Fresswerkzeugen genüsslich an auf dem Boden wachsendem Moos.",
+            "{Wer} erschrickt sich vor irgendetwas und rollt sich schnell zusammen.",
+        ],
+        "variants": [
+            {"adjective": "flink"},
+            {"adjective": "gemütlich"},
+            {"adjective": "schimmernd"},
+        ],
     },
     "Riesenratte": {
-        "desc": "(Beschreibung fehlt.)",
-        "ambient": ["{Wer} regt sich."],
+        "desc": "Eine Ratte von enormen Ausmaßen. Sie hat die Größe eines großen Hundes, scharfe"
+        " Schneidezähne und lange, kräftige Krallen.",
+        "ambient": [
+            "{Wer} kratzt sich nervös hinter dem Ohr. Wahrscheinlich hat sie Flöhe.",
+            "{Wer} schaut dich böse an und zischt dabei bedrohlich.",
+        ],
+        "variants": [
+            {"adjective": "schmutzig"},
+            {"adjective": "zerschunden"},
+            {"adjective": "räudig"},
+        ],
     },
     "Riesentausendfüßler": {
-        "desc": "(Beschreibung fehlt.)",
-        "ambient": ["{Wer} regt sich."],
+        "desc": "So einen großen Tausendfüßler hast du noch nie gesehen. Sein Panzer ist glatt"
+        " und scheint das Tier in keinster Weise in seiner Beweglichkeit einzuschränken. Er"
+        " macht mit seinen kräftigen Beißwerkzeugen einen gefährlichen Eindruck.",
+        "ambient": [
+            "{Wer} bewegt sich schnell und geschmeidig an den Wänden entlang.",
+            "Du hörst ein raschelndes Geräusch, als sich {wer} zusammenrollt.",
+        ],
+        "variants": [
+            {"adjective": "feuerrot"},
+            {"adjective": "giftgrün"},
+            {"adjective": "reglos"},
+        ],
     },
     "Rattensoldat": {
-        "desc": "(Beschreibung fehlt.)",
-        "ambient": ["{Wer} regt sich."],
+        "desc": "{Wer} ist mindestens genauso groß wie ein großer Hund und trägt Rüstung und"
+        " Waffe. Du rubbelst dir die Augen und schaust nochmal hin. Die Ratte ist immer noch"
+        " riesig und gerüstet und scheint von irgendeiner Kraft beherrscht zu werden.",
+        "ambient": [
+            "{Wer} prüft die Schärfe der Speerspitze und schneidet sich dabei in die Tatze.",
+            "{Wer} lässt dich keine Sekunde aus den Augen.",
+        ],
+        "variants": [
+            {"adjective": "standhaft"},
+            {"adjective": "hibbelig"},
+            {"adjective": "argwöhnisch"},
+        ],
     },
     "Riesenspinne": {
-        "desc": "(Beschreibung fehlt.)",
-        "ambient": ["{Wer} regt sich."],
+        "desc": "Eine Spinne von enormen Ausmaßen.",
+        "ambient": [
+            "{Wer} fängt an, Stellen des Höhleneingangs mit ihrem Spinnenfaden auszubessern.",
+            "{Wer} bewegt sich keinen Millimeter und scheint auf eine günstige Gelegenheit zu"
+            " lauern.",
+        ],
+        "variants": [
+            {"adjective": "hässlich"},
+            {"adjective": "kräftig"},
+        ],
     },
     "Ork": {
         "desc": "Ein hässlicher, schmutziger und böser Vertreter der geschundenen Rasse der Orks.",
-        "ambient": [],
+        "ambient": [
+            "{Wer} schnieft und spuckt dann auf den Boden.",
+            "{Wer} bohrt in der Nase und ... nein, das vergisst du lieber gleich wieder.",
+            "{Wer} sabbert aus dem Mund, während er dümmlich vor sich hin starrt.",
+        ],
+        "variants": [
+            {"adjective": "dreckig"},
+            {"adjective": "beschmiert"},
+            {"adjective": "lumpig"},
+        ],
     },
 }

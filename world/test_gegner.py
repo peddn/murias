@@ -26,9 +26,10 @@ from typeclasses.mobs import (
 )
 
 from . import kampf, regeln
+from .testhilfe import NeutralTexts
 
 
-class TestMobs(EvenniaCommandTest):
+class TestMobs(NeutralTexts, EvenniaCommandTest):
     """`char1` und `char2` sind Spielerfiguren mit den Startwerten eines Menschen."""
 
     def setUp(self):
