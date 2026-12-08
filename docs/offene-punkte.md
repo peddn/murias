@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 261.
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 262.
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -211,12 +211,15 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     Suche und Kampfmeldungen benutzen das Wort, gleiche Gegner lassen
     sich so unterscheiden (geprüft am Wegwerf-Server mit Testwörtern, die
     nicht im Repository stehen).
-  - **`world/nereid/baumbar.py`** – drei Karten im XYZGrid: `baumbar` (ein
+  - **Karten der Baumbar** – drei Karten im XYZGrid: `baumbar` (ein
     Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
     (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
-    nach unten und oben. Die Anleitung zum Zeichnen steht am Anfang der
-    Datei. Einrichten: `evennia xyzgrid add world.nereid.baumbar`, dann
-    `evennia xyzgrid spawn`, dann `evennia reload`.
+    nach unten und oben. Die Quelle ist `world/nereid/karten/baumbar.json`;
+    bearbeitet wird sie im Karteneditor (`tools/karteneditor.html`), der
+    daraus die Blöcke für `world/nereid/baumbar.py` erzeugt. Anleitung:
+    `docs/karteneditor.md`. Einrichten: `evennia xyzgrid add
+    world.nereid.baumbar`, dann `evennia xyzgrid spawn`, dann
+    `evennia reload`.
   - **`world/prototypes.py`** – Beschreibungen von Edelstein, Rattenfell,
     Fledermausflügel, Chitinplatte und Spinnenseide.
   - **`world/regeln.py`**, `FOLKS` – der Satz je Volk im Menü der
@@ -431,6 +434,17 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   Das Mixin `NeutralTexts` (`world/testhilfe.py`) gibt allen Arten für die
   Dauer eines Tests nichtssagende Texte ohne Varianten. Eine neue
   Testklasse mit Gegnern bekommt es als erste Basisklasse.
+- **Der Karteneditor** (`tools/karteneditor.html`, gebaut am 08.12.2026
+  auf Wunsch des Besitzers) ist eine einzelne HTML-Datei ohne
+  Abhängigkeiten. Er hat keine Tests im Repository; geprüft wurde er mit
+  dem Browser des Containers (Playwright): Bedienung per Klick, und die
+  erzeugten Blöcke liefen durch `black` und durch `XYMap.parse()` des
+  Contribs. Die Skripte dazu lagen außerhalb des Repositorys. Im
+  Repository prüft `test_python_file_matches_the_json_source`, dass
+  `baumbar.py` und `karten/baumbar.json` übereinstimmen. Offen: Die
+  Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) haben
+  keine JSON-Datei; der Editor kennt weder `$state(...)` noch die
+  Angabe `outdoor` je Raum, die dort vorkommen.
 - Die meisten Tests laufen mit Evennias Vorgaben statt mit den
   Einstellungen des Spiels (englische Meldungen). Wer die Einstellungen
   braucht, nimmt `EvenniaCommandTest` statt `BaseEvenniaCommandTest`.

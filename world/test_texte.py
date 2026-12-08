@@ -10,6 +10,8 @@ Geprüft wird die Form, nicht der Wortlaut: Die Texte dürfen sich jederzeit
 
 """
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from django.conf import settings
@@ -80,18 +82,78 @@ class TestTexts(SimpleTestCase):
 class TestMaps(SimpleTestCase):
     """Die Karten der Baumbar, ohne Datenbank."""
 
+    def cells(self, mapstring):
+        """
+        Liest eine Zeichnung so ein wie das Contrib: Die beiden `+` stehen in
+        derselben Spalte, die Karte liegt dazwischen, mit je einer Zeile
+        Abstand; `x = 0` beginnt zwei Zeichen rechts der Marke.
+
+        Returns:
+            dict: `{(gx, gy): zeichen}` auf dem feinen Gitter, in dem ein Raum
+            `(x, y)` auf `(2x, 2y)` liegt.
+
+        """
+        lines = mapstring.split("\n")
+        marks = [index for index, line in enumerate(lines) if "+" in line]
+        top, bottom = marks[0], marks[-1]
+        column = lines[top].index("+")
+        self.assertEqual(
+            lines[bottom].index("+"), column, "Die Eckmarken stehen nicht untereinander"
+        )
+        found = {}
+        for gy, line in enumerate(reversed(lines[top + 2 : bottom - 1])):
+            for gx, char in enumerate(line[column + 2 :]):
+                if char != " ":
+                    found[(gx, gy)] = char
+        return found
+
     def rooms(self, area):
         """Die Koordinaten aller `#` einer Karte, die unterste Zeile ist y = 0."""
-        lines = [line for line in area["map"].split("\n") if line.strip()]
-        body = lines[1:-1]  # ohne die beiden Zeilen mit den x-Koordinaten
-        columns = [index for index, char in enumerate(lines[0]) if char.isdigit()]
         found = set()
-        for row, line in enumerate(reversed(body)):
-            for index, char in enumerate(line):
-                if char == "#":
-                    self.assertEqual(row % 2, 0, "Räume stehen nur in jeder zweiten Zeile")
-                    found.add((columns.index(index), row // 2))
+        for (gx, gy), char in self.cells(area["map"]).items():
+            if char == "#":
+                self.assertEqual(
+                    (gx % 2, gy % 2), (0, 0), "Räume stehen nur auf jedem zweiten Feld"
+                )
+                found.add((gx // 2, gy // 2))
         return found
+
+    def test_python_file_matches_the_json_source(self):
+        # Die JSON-Datei ist die Quelle (bearbeitet mit tools/karteneditor.html);
+        # die Blöcke in baumbar.py sind daraus exportiert. Weichen sie ab, wurde
+        # nach einer Änderung nicht neu exportiert oder von Hand geändert.
+        path = Path(baumbar.__file__).parent / "karten" / "baumbar.json"
+        source = json.loads(path.read_text(encoding="utf-8"))
+        areas = {area["zcoord"]: area for area in baumbar.XYMAP_DATA_LIST}
+        self.assertEqual([entry["zcoord"] for entry in source["maps"]], list(areas))
+        for entry in source["maps"]:
+            area = areas[entry["zcoord"]]
+            with self.subTest(area=entry["zcoord"]):
+                cells = {(2 * room["x"], 2 * room["y"]): "#" for room in entry["rooms"]}
+                cells.update(
+                    {
+                        (2 * node["x"], 2 * node["y"]): node["symbol"]
+                        for node in entry["transitions"]
+                    }
+                )
+                cells.update({(link["gx"], link["gy"]): link["symbol"] for link in entry["links"]})
+                self.assertEqual(self.cells(area["map"]), cells, "Zeichnung")
+                for room in entry["rooms"]:
+                    prototype = area["prototypes"][(room["x"], room["y"])]
+                    details = {
+                        word: detail["text"]
+                        for detail in room["details"]
+                        for word in detail["words"]
+                    }
+                    self.assertEqual(prototype["key"], room["key"])
+                    self.assertEqual(prototype["desc"], room["desc"])
+                    self.assertEqual(dict(prototype.get("attrs", [])).get("details", {}), details)
+                for node in entry["transitions"]:
+                    target = node["target"]
+                    self.assertEqual(
+                        area["legend"][node["symbol"]].target_map_xyz,
+                        (target["x"], target["y"], target["zcoord"]),
+                    )
 
     def test_three_levels(self):
         self.assertEqual(

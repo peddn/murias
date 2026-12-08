@@ -1,18 +1,33 @@
 """
 Die Baumbar und der Keller darunter: Karten für das Contrib `grid/xyzgrid`.
 
-Diese Datei ist ein Gerüst. Karten, Namen und Beschreibungen gehören dem
-Besitzer; was hier steht, sind Platzhalter, die nur zeigen, wie es geht.
-Die Geschichte dazu steht in `docs/welt.md`.
+Karten, Namen und Beschreibungen gehören dem Besitzer. Die Geschichte dazu
+steht in `docs/welt.md`.
 
 Drei Karten, jede eine Ebene:
 
-    baumbar          die Baumbar selbst (bisher ein einziger Raum)
+    baumbar          die Baumbar selbst
     baumbar_keller   Ebene 1: der Vorratskeller
     baumbar_gaenge   Ebene 2: die Gänge der Ratten, am Ende die Höhle
 
-Einrichten oder nach Änderungen an einer Karte aktualisieren (im
-Spielverzeichnis, bei laufendem oder angehaltenem Server):
+Die Quelle ist `karten/baumbar.json`
+------------------------------------
+
+Zeichnung, Räume und Übergänge werden nicht hier von Hand geschrieben,
+sondern im Karteneditor (`tools/karteneditor.html`, im Browser öffnen)
+bearbeitet und in `world/nereid/karten/baumbar.json` gespeichert. Der
+Editor erzeugt daraus die Blöcke dieser Datei:
+
+    Zeichnung    <VORSILBE>_MAP
+    Räume        <VORSILBE>_PROTOTYPES
+    Übergänge    die Klassen unter "Übergänge" und die Zeile "legend" je Karte
+
+Nach einer Änderung im Editor: JSON speichern, die Blöcke hier ersetzen. Ein
+Test (`world/test_texte.py`) vergleicht beide Dateien und schlägt an, wenn
+sie auseinanderlaufen. Die Anleitung steht in `docs/karteneditor.md`.
+
+Ins Spiel bringen (im Spielverzeichnis, bei laufendem oder angehaltenem
+Server):
 
     evennia xyzgrid add world.nereid.baumbar
     evennia xyzgrid spawn
@@ -22,45 +37,6 @@ Spielverzeichnis, bei laufendem oder angehaltenem Server):
 `evennia xyzgrid add` weglassen. Hinkommen als Builder:
 
     tel (0,1,baumbar)
-
-So wird eine Karte gezeichnet
------------------------------
-
-Die Karte ist Text. Am Rand stehen die Koordinaten; `x` zählt nach rechts,
-`y` nach oben. Zwischen zwei Räumen ist immer eine Spalte oder Zeile frei,
-in der die Verbindung steht.
-
-Wichtig: Die Zahlen am Rand sind nur Beschriftung zum Ablesen. Gezählt wird
-von der Karte selbst: Die unterste Zeile ist immer `y = 0`, die Spalte ganz
-links `x = 0`. Die Beschriftung muss dazu passen, sonst stimmen die
-Koordinaten der Einträge nicht, und ein Raum bekommt keinen Text oder ein
-Übergang findet sein Ziel nicht.
-
-    #        ein Raum
-    - |      Verbindung nach Osten/Westen und nach Norden/Süden
-    / \\      schräge Verbindung
-    u d      Verbindung nach oben und nach unten; im Spiel "hoch", "runter"
-    T L      Übergang auf eine andere Karte, siehe unten
-
-Zu jedem `#` gehört weiter unten ein Eintrag unter seiner Koordinate
-`(x, y)` mit Name (`key`) und Beschreibung (`desc`). In `attrs` können
-Einzelheiten stehen, die man mit `schau <wort>` ansieht:
-
-    (1, 1): {
-        "key": "…",
-        "desc": "…",
-        "attrs": [("details", {"fass": "…"})],
-    },
-
-Übergänge zwischen den Karten
------------------------------
-
-Ein `T` oder `L` ist kein Raum, sondern ein Sprung auf eine andere Karte.
-Wohin, steht in den kleinen Klassen gleich unter dieser Erklärung, als
-`(x, y, "name der karte")` des Zielraums. Wer einen Raum verschiebt, zu
-dem ein Übergang führt, muss dort die Koordinate nachziehen. Jeder
-Übergang braucht sein Gegenstück auf der anderen Karte, sonst führt er nur
-in eine Richtung.
 
 Was noch fehlt
 --------------
@@ -81,8 +57,6 @@ from world.wildlands.places import prepare_prototypes
 # Gilt für alle drei Karten: kein Wetter, alles drinnen.
 _AREA = {"world": "world.nereid", "outdoor": False}
 
-MISSING = "(Beschreibung fehlt.)"
-
 
 def _finish(prototypes):
     """Hängt die Eltern-Prototypen von Nereid an die Räume und Ausgänge."""
@@ -90,40 +64,39 @@ def _finish(prototypes):
 
 
 # -------------------------------------------------------------- Übergänge
-# Jede Klasse ist ein Zeichen auf einer Karte und nennt den Raum, in dem
-# man ankommt: (x, y, Karte).
+# Aus dem Karteneditor. Jede Klasse ist ein Zeichen auf einer Karte und nennt
+# den Raum, in dem man ankommt: (x, y, Karte).
 
 
 class BaumbarToKeller(xymap_legend.TransitionMapNode):
-    """Auf der Karte `baumbar`: die Kellertreppe hinunter."""
+    """Auf der Karte `baumbar`: Übergang `T` nach `baumbar_keller`."""
 
     symbol = "T"
     target_map_xyz = (0, 1, "baumbar_keller")
 
 
 class KellerToBaumbar(xymap_legend.TransitionMapNode):
-    """Auf der Karte `baumbar_keller`: die Kellertreppe hinauf."""
+    """Auf der Karte `baumbar_keller`: Übergang `T` nach `baumbar`."""
 
     symbol = "T"
     target_map_xyz = (0, 1, "baumbar")
 
 
 class KellerToGaenge(xymap_legend.TransitionMapNode):
-    """Auf der Karte `baumbar_keller`: durch das Loch hinunter."""
+    """Auf der Karte `baumbar_keller`: Übergang `L` nach `baumbar_gaenge`."""
 
     symbol = "L"
     target_map_xyz = (0, 0, "baumbar_gaenge")
 
 
 class GaengeToKeller(xymap_legend.TransitionMapNode):
-    """Auf der Karte `baumbar_gaenge`: durch das Loch hinauf."""
+    """Auf der Karte `baumbar_gaenge`: Übergang `L` nach `baumbar_keller`."""
 
     symbol = "L"
     target_map_xyz = (2, 1, "baumbar_keller")
 
 
 # ---------------------------------------------------------------- Baumbar
-# Bisher ein einziger Raum als Platzhalter, von dem die Kellertreppe abgeht.
 
 BAUMBAR_MAP = r"""
  + 0
@@ -137,7 +110,10 @@ BAUMBAR_MAP = r"""
 
 BAUMBAR_PROTOTYPES = _finish(
     {
-        (0, 1): {"key": "Baumbar", "desc": MISSING},
+        (0, 1): {
+            "key": "Baumbar",
+            "desc": "(Beschreibung fehlt.)",
+        },
     }
 )
 
@@ -150,7 +126,6 @@ BAUMBAR = {
 }
 
 # ----------------------------------------------------- Ebene 1: der Keller
-# Raum (0,1) liegt am Fuß der Kellertreppe, in Raum (2,1) ist das Loch.
 
 KELLER_MAP = r"""
  + 0 1 2
@@ -166,9 +141,18 @@ KELLER_MAP = r"""
 
 KELLER_PROTOTYPES = _finish(
     {
-        (0, 1): {"key": "Kellerraum 1", "desc": MISSING},
-        (1, 1): {"key": "Kellerraum 2", "desc": MISSING},
-        (2, 1): {"key": "Kellerraum 3", "desc": MISSING},
+        (0, 1): {
+            "key": "Kellerraum 1",
+            "desc": "(Beschreibung fehlt.)",
+        },
+        (1, 1): {
+            "key": "Kellerraum 2",
+            "desc": "(Beschreibung fehlt.)",
+        },
+        (2, 1): {
+            "key": "Kellerraum 3",
+            "desc": "(Beschreibung fehlt.)",
+        },
     }
 )
 
@@ -181,7 +165,6 @@ KELLER = {
 }
 
 # ------------------------------------------------------ Ebene 2: die Gänge
-# Raum (0,0) liegt unter dem Loch, Raum (2,0) ist die Höhle am Ende.
 
 GAENGE_MAP = r"""
  + 0 1 2
@@ -195,9 +178,18 @@ GAENGE_MAP = r"""
 
 GAENGE_PROTOTYPES = _finish(
     {
-        (0, 0): {"key": "Gang 1", "desc": MISSING},
-        (1, 0): {"key": "Gang 2", "desc": MISSING},
-        (2, 0): {"key": "Höhle", "desc": MISSING},
+        (0, 0): {
+            "key": "Gang 1",
+            "desc": "(Beschreibung fehlt.)",
+        },
+        (1, 0): {
+            "key": "Gang 2",
+            "desc": "(Beschreibung fehlt.)",
+        },
+        (2, 0): {
+            "key": "Höhle",
+            "desc": "(Beschreibung fehlt.)",
+        },
     }
 )
 
