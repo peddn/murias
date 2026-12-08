@@ -8,9 +8,12 @@ Eine Art von Gegner ist eine Unterklasse von `Mob`, die nur Zahlen angibt;
 
 """
 
+import random
+
 from evennia.contrib.rpg.dice import roll
 from evennia.prototypes.spawner import spawn
 
+from world.gegnertexte import GEGNER
 
 from .characters import Character
 from .corpse import create_corpse
@@ -56,7 +59,8 @@ class Mob(Character):
         uses_damage_modifier (bool): Ob Stärke und Statur seinen Schaden
             verändern. Bei kleinen Tieren aus, sonst zöge der Abzug für
             Schwache ihren Biss auf fast nichts.
-        desc (str): Die Beschreibung.
+        text_key (str): Unter welchem Namen Beschreibung und Raummeldungen
+            dieser Art in `world/gegnertexte.py` stehen.
 
     `aggressive`, `pack` und `helps_pack` lassen sich am einzelnen Gegner
     überschreiben, etwa mit `set <gegner>/aggressive = False`.
@@ -77,7 +81,7 @@ class Mob(Character):
     loot = ()
     kind = "tier"
     harvest = None
-    desc = ""
+    text_key = ""
 
     def at_object_creation(self):
         """Setzt die Vorgaben der Klasse in Werte und Ausrüstung um."""
@@ -85,9 +89,11 @@ class Mob(Character):
         self.level = self.mob_level
         self.locks.add("attack:all()")
         self.tags.add(self.kind, category="art")
-        self.set_grammar(**self.grammar)
-        if self.desc:
-            self.db.desc = self.desc
+        # Hat die Art Varianten, wird eine ausgelost; ihr Eigenschaftswort
+        # steht von da an im Namen des Gegners
+        variants = GEGNER.get(self.text_key, {}).get("variants")
+        adjective = random.choice(variants)["adjective"] if variants else None
+        self.set_grammar(**{**self.grammar, "adjective": adjective})
         for key, value in self.stats.items():
             self.traits.get(key).base = value
         for key, value in self.skill_values.items():
@@ -98,6 +104,43 @@ class Mob(Character):
             item.location = self
             item.db.ruin_chance = ruin_chance
             self.equip(item)
+
+    def texts(self):
+        """
+        Liest die Texte dieses Gegners aus `world/gegnertexte.py`. Gehört er
+        zu einer Variante seiner Art (erkennbar an seinem Eigenschaftswort),
+        gelten deren Beschreibung und Raummeldungen, soweit sie welche hat;
+        sonst die der Art.
+
+        Returns:
+            dict: `desc` (str) und `ambient` (list); leer, wenn dort nichts
+            für die Art steht.
+
+        """
+        entry = GEGNER.get(self.text_key, {})
+        for variant in entry.get("variants", ()):
+            if variant["adjective"] == self.adjective:
+                return {
+                    "desc": variant.get("desc") or entry.get("desc", ""),
+                    "ambient": variant.get("ambient") or entry.get("ambient", []),
+                }
+        return entry
+
+    def get_display_desc(self, looker, **kwargs):
+        """
+        Evennia ruft das für die Beschreibung bei `schau`. Sie wird jedes
+        Mal frisch aus `world/gegnertexte.py` gelesen; nur eine Beschreibung,
+        die ein Builder diesem einen Gegner gegeben hat, geht vor.
+
+        Args:
+            looker (Object): Wer hinsieht.
+            **kwargs: Was Evennia durchreicht.
+
+        Returns:
+            str: Die Beschreibung.
+
+        """
+        return self.db.desc or self.texts().get("desc") or self.default_description
 
     def is_aggressive(self):
         """
@@ -171,7 +214,7 @@ class Ratte(Mob):
     """Eine Ratte: schwach, flink, bissig."""
 
     grammar = {"gender": "f", "plural": "Ratten"}
-    desc = "Eine flinke, stinkende Ratte. Mit ihren scharfen Zähnen ist sie nicht ungefährlich."
+    text_key = "Ratte"
     stats = {"str": 4, "con": 8, "dex": 16, "siz": 3, "int": 3, "pow": 6, "cha": 3}
     skill_values = {"close": 35, "dodge": 40}
     natural_weapon = ("einem Biss", "1W4")
@@ -186,7 +229,7 @@ class Riesenratte(Mob):
     """
 
     grammar = {"gender": "f", "plural": "Riesenratten"}
-    desc = "Eine Ratte, groß wie ein Hund, mit gelben Zähnen und verfilztem, nassem Fell."
+    text_key = "Riesenratte"
     stats = {"str": 8, "con": 10, "dex": 14, "siz": 10, "int": 3, "pow": 6, "cha": 3}
     skill_values = {"close": 55, "dodge": 45}
     natural_weapon = ("einem Biss", "1W6+1")
@@ -200,7 +243,7 @@ class Fledermaus(Mob):
     """Eine Fledermaus: kaum Trefferpunkte, schwer zu treffen, nie allein."""
 
     grammar = {"gender": "f", "plural": "Fledermäuse"}
-    desc = "Eine große Fledermaus mit ledrigen Flügeln, die dir um den Kopf flattert."
+    text_key = "Fledermaus"
     stats = {"str": 3, "con": 4, "dex": 18, "siz": 3, "int": 3, "pow": 6, "cha": 3}
     skill_values = {"close": 45, "dodge": 65}
     natural_weapon = ("einem Biss", "1W4")
@@ -213,7 +256,7 @@ class Riesenassel(Mob):
     """Eine Riesenassel: langsam, aber gut gepanzert und zäh."""
 
     grammar = {"gender": "f", "plural": "Riesenasseln"}
-    desc = "Eine Assel, so lang wie dein Unterarm. Ihr grauer Panzer glänzt feucht."
+    text_key = "Riesenassel"
     stats = {"str": 8, "con": 10, "dex": 6, "siz": 10, "int": 1, "pow": 4, "cha": 1}
     skill_values = {"close": 45, "dodge": 20}
     natural_weapon = ("einem Biss", "1W6")
@@ -230,10 +273,7 @@ class Riesentausendfuessler(Mob):
     """
 
     grammar = {"gender": "m", "plural": "Riesentausendfüßler"}
-    desc = (
-        "Ein armdicker Tausendfüßler, länger als ein Mensch, mit rostroten Panzergliedern und"
-        " zuckenden Kieferzangen."
-    )
+    text_key = "Riesentausendfüßler"
     stats = {"str": 10, "con": 10, "dex": 17, "siz": 7, "int": 1, "pow": 6, "cha": 1}
     skill_values = {"close": 40, "dodge": 50}
     natural_weapon = ("einem Biss", "1W6")
@@ -253,10 +293,7 @@ class Rattensoldat(Mob):
     """
 
     grammar = {"gender": "m", "plural": "Rattensoldaten", "oblique": "Rattensoldaten"}
-    desc = (
-        "Eine Ratte, groß wie ein Kalb, die aufrecht geht. Sie steckt in einer Lederrüstung,"
-        " hält einen Speer in den Pfoten, und in ihren Augen glimmt es unnatürlich."
-    )
+    text_key = "Rattensoldat"
     stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 5, "pow": 8, "cha": 3}
     skill_values = {"close": 55, "dodge": 45}
     natural_weapon = ("einem Biss", "1W6")
@@ -278,10 +315,7 @@ class Riesenspinne(Mob):
     """
 
     grammar = {"gender": "f", "plural": "Riesenspinnen"}
-    desc = (
-        "Eine Spinne, deren Leib einen Türrahmen füllen würde. Acht Augen mustern dich mit"
-        " unangenehmer Klugheit, und an ihren Kieferklauen glänzt es feucht."
-    )
+    text_key = "Riesenspinne"
     stats = {"str": 16, "con": 14, "dex": 14, "siz": 12, "int": 14, "pow": 16, "cha": 8}
     skill_values = {"close": 75, "dodge": 50}
     natural_weapon = ("einem Biss", "1W8")
@@ -298,7 +332,7 @@ class Ork(Mob):
     """Ein Ork mit Krummschwert, Schild und Lederrüstung."""
 
     grammar = {"gender": "m", "plural": "Orks"}
-    desc = "Ein hässlicher, schmutziger Ork, der dich aus kleinen Augen feindselig mustert."
+    text_key = "Ork"
     stats = {"str": 14, "con": 11, "dex": 14, "siz": 10, "int": 11, "pow": 10, "cha": 7}
     skill_values = {"close": 40, "dodge": 35, "persistence": 35, "resilience": 35}
     gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 98))

@@ -40,7 +40,8 @@ def _values(*numbers):
     return dict(zip(CHARACTERISTICS, numbers))
 
 
-# Die spielbaren Völker. `start` sind die Werte, mit denen die Erschaffung
+# Die spielbaren Völker. `desc` ist der Satz, den das Menü der Erschaffung
+# bei der Wahl zeigt; den Text schreibt der Besitzer. `start` sind die Werte, mit denen die Erschaffung
 # beginnt, `points` die Punkte, die der Spieler darauf verteilt, `minimum`
 # und `maximum` die Grenzen bei der Erschaffung. Menschen beginnen überall
 # niedrig und formen sich frei; Elfen beginnen bei ihren Durchschnittswerten
@@ -49,7 +50,7 @@ FOLKS = {
     "mensch": Folk(
         name="Mensch",
         plural="Menschen",
-        desc="Menschen sind vielseitig: Aus ihnen wird, was immer sie aus sich machen.",
+        desc="(Beschreibung fehlt.)",
         start=_values(8, 8, 8, 8, 8, 8, 8),
         points=40,
         minimum=_values(3, 3, 3, 8, 8, 3, 3),
@@ -58,7 +59,7 @@ FOLKS = {
     "elf": Folk(
         name="Elf",
         plural="Elfen",
-        desc="Elfen sind flink und klug, aber zierlich und weniger kräftig als Menschen.",
+        desc="(Beschreibung fehlt.)",
         start=_values(10, 11, 17, 10, 17, 13, 11),
         points=10,
         minimum=_values(5, 3, 9, 5, 9, 8, 3),

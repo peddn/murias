@@ -9,14 +9,28 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 07.12.2026, abends)
+## 0. Als Nächstes (Übergabe vom 08.12.2026)
 
-Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
-ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 240).
+**Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
+(beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
+Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 260.
 
-**Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
-älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
+**Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
+beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
+Texte der Dinge und Völker), dann das Spiel auf der VM bespielen. Dabei
+braucht er Hilfe beim Schreiben in die richtigen Dateien und bei
+Fehlern, aber keine Inhalte: Beschreibungen und Gestaltung stammen von
+ihm (siehe `CLAUDE.md`). Wo er schreibt, steht unten unter „Das Gerüst
+zum Schreiben“; was im Spiel los ist, in `docs/welt.md`.
+
+**Danach geplant**, in dieser Reihenfolge: Bestände und Nachwachsen
+(Paket 2), Tür und Loch (Paket 3), Vorkommen (Paket 4), Herstellen mit
+Rezepten (Paket 5). Der Plan steht unten unter „Laufendes Vorhaben: der
+erste Dungeon“.
+
+**Das Figurensystem** aus der älteren Fassung des Spiels ist eingebaut;
+die folgenden Punkte beschreiben es Stufe für Stufe.
 
 - **Der alte Code** liegt unverändert auf dem Branch `archiv/alte-fassung`
   im Ordner `alt/` (nicht nach `main` mergen). Nachlesen mit
@@ -172,6 +186,55 @@ Tests; mit dem Figurensystem 240).
   Heilung und schnellere Erholung, damit schafft man Ebene 2; Ebene 2
   liefert Zutaten für Verstärkung (mehr Schaden, mehr Rüstung), damit
   schafft man den Häuptling.
+- **Das Gerüst zum Schreiben ist gebaut** (geprüft, 08.12.2026,
+  Wegwerf-Server). Inhalte schreibt der Besitzer selbst (siehe
+  `CLAUDE.md`); von Claude kommen nur Gerüste mit nichtssagenden
+  Platzhaltern. Wo er schreibt:
+  - **`world/gegnertexte.py`** – je Gegnerart Beschreibung (`desc`) und
+    Raummeldungen (`ambient`). Die Beschreibung wird bei `schau` frisch
+    gelesen, nicht am Gegner gespeichert; nach `evennia reload` gilt ein
+    neuer Text für alle. Was ein Builder einem einzelnen Gegner mit `desc`
+    gibt, geht vor. Ratte und Ork tragen die Sätze aus dem alten Code des
+    Besitzers, alle anderen „(Beschreibung fehlt.)“.
+  - **Raummeldungen** (`world/ambient.py`): ein weltweites Skript
+    (`GLOBAL_SCRIPTS["ambient"]`) sieht alle 20 Sekunden nach und lässt in
+    jedem Raum mit Spielern mit einem Drittel Wahrscheinlichkeit einen
+    Gegner, der nicht kämpft, einen seiner Sätze zeigen; etwa eine Meldung
+    je Minute und Raum. Platzhalter in den Sätzen: `{Wer}`, `{wer}`,
+    `{wen}`, `{wem}`, `{wessen}`.
+  - **Varianten** (`variants` je Gegnerart in `world/gegnertexte.py`):
+    Für jeden neuen Gegner wird eine ausgelost. Sie gibt ihm ein
+    Eigenschaftswort im Namen (das Feld `adjective` des Contribs
+    `german`, gebeugt von selbst: „die graue Riesenratte“) und wahlweise
+    eigene Beschreibung und Raummeldungen; die Werte bleiben die der Art.
+    Suche und Kampfmeldungen benutzen das Wort, gleiche Gegner lassen
+    sich so unterscheiden (geprüft am Wegwerf-Server mit Testwörtern, die
+    nicht im Repository stehen). Bisher hat keine Art Varianten; der
+    Besitzer schreibt sie.
+  - **`world/nereid/baumbar.py`** – drei Karten im XYZGrid: `baumbar` (ein
+    Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
+    (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
+    nach unten und oben. Die Anleitung zum Zeichnen steht am Anfang der
+    Datei. Einrichten: `evennia xyzgrid add world.nereid.baumbar`, dann
+    `evennia xyzgrid spawn`, dann `evennia reload`.
+  - **`world/prototypes.py`** – Beschreibungen von Edelstein, Rattenfell,
+    Fledermausflügel, Chitinplatte und Spinnenseide.
+  - **`world/regeln.py`**, `FOLKS` – der Satz je Volk im Menü der
+    Erschaffung.
+  - **`docs/welt.md`** – die Geschichte.
+- **Noch von Claude formuliert**, falls der Besitzer auch das selbst
+  schreiben will: alle Meldungen der Spielmechanik (Kampf, Menü der
+  Erschaffung, Hilfetexte der Befehle), die Beschreibung eines Rests („Zu
+  nichts mehr zu gebrauchen.“) und der Zusatz an einer verwerteten Leiche.
+  Die Beschreibung der Leiche selbst („Die übel zugerichtete Leiche …“)
+  folgt dem alten Code des Besitzers. Die Texte von Furtheim und dem
+  Wachturm in `world/nereid/places.py` stammen aus früheren Sitzungen;
+  ob er sie behält, ist nicht besprochen.
+- **Reihenfolge ab hier** (mit dem Besitzer abgestimmt, 08.12.2026):
+  Gerüst zum Schreiben (erledigt), dann Bestände und Nachwachsen, dann
+  Tür und Loch. Dabei mit erledigen: der Weg, alte Ausrüstung an
+  ihren Prototyp anzugleichen (`spawn/update` prüfen; alten Stücken
+  fehlen Material, Rest-Wort und beim Dolch die Marke `jagdmesser`).
 - **Paket 1, Gegner, ist gebaut** (geprüft, 08.12.2026, Wegwerf-Server):
   - Neue Klassen in `typeclasses/mobs.py`, als Prototypen `RIESENRATTE`,
     `FLEDERMAUS`, `RIESENASSEL`, `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`,
@@ -239,9 +302,15 @@ Tests; mit dem Figurensystem 240).
     Goblinsoldat und Goblinhäuptling galten; Mehrfachkämpfe gegen die
     verstärkte Riesenratte und Riesenassel sind nicht neu gerechnet.
 - **Aufgefallen, nicht behoben:**
-  - `schau` zählt gleiche Gegner im Raum einzeln auf („Riesenratte und
-    Riesenratte“) statt „zwei Riesenratten“; Dinge fasst das Contrib
-    `german` zusammen, Personen nicht. Gehört ins Contrib.
+  - `schau` zählte gleiche Gegner im Raum einzeln und ohne
+    Eigenschaftswort auf. Behoben im Contrib `german`
+    (`get_display_characters`): „Personen: Anna, eine graue Riesenratte
+    und zwei braune Riesenratten“. Liegt im Fork auf
+    `claude/optimistic-cori-eb65v6` und muss nach `feature/german`; ohne
+    das sieht man Varianten im Raum nicht. 93 Tests im Contrib (geprüft).
+  - Die Auswahlliste bei mehreren Treffern („1. Riesenratte, 2.
+    Riesenratte“) nennt weiter nur den bloßen Namen; das macht Evennias
+    Kern über `get_display_name`.
   - Die Kampfmeldungen unterscheiden gleiche Gegner nicht.
   - Die Riesenspinne kann laut Geschichte sprechen und zaubern; im Spiel
     beißt sie nur. Gift kennt der Kampf noch nicht.
@@ -367,6 +436,21 @@ Tests; mit dem Figurensystem 240).
   `evennia stop`. Befehle mit Rückfrage und Menüs lassen sich so wirklich
   prüfen.
 - Namen deutscher Befehle entscheidet der Besitzer; vorher fragen.
+- Der Arbeits-Branch der Sitzung wird nach jedem Mergen auf `main`
+  zurückgesetzt und neu gepusht; in *murias* wie im Fork (dort auf
+  `feature/german`).
+- Für das Balancing gab es ein Skript, das Kämpfe nach `world/regeln.py`
+  tausendfach durchrechnet. Es lag außerhalb des Repositorys und ist mit
+  der Sitzung verloren; die Ergebnisse stehen oben bei den Gegnern. Wer
+  wieder rechnen will, schreibt es neu (rund 80 Zeilen: zwei Kämpfer mit
+  Trefferpunkten, Angriff, Ausweichen, Parade, Würfeln, Rüstung; Runde
+  für Runde `skill_test`, `best_defence`, `resolve_attack`,
+  `damage_taken`, `max_damage`).
+- Der Besitzer spielt auf der VM `gaming` und meldet, was ihm auffällt.
+  Nach einem Mergen braucht er die Schritte für die VM: `git pull`, dann
+  `evennia reload`, bei geänderten Einstellungen `evennia reboot`, bei
+  geänderten Karten `evennia xyzgrid add …` und `evennia xyzgrid spawn`.
+  Ob Figuren neu erschaffen werden müssen, dazusagen.
 
 **Aufgeschoben, in dieser Reihenfolge besprochen:**
 
@@ -1002,3 +1086,11 @@ README des Contribs nennt sie als Voraussetzung.
   Spinne. Im Keller greift nur die Riesenratte von selbst an, unten der
   Riesentausendfüßler. Der Rattensoldat trägt Lederrüstung und Speer.
   Fledermäuse liefern Leder (Flügel), Riesenasseln Chitin, Ratten Fell.
+- Inhalte schreibt der Besitzer selbst: Beschreibungen, Raummeldungen,
+  Geschichte, Gestaltung. Von Claude nur Gerüste mit möglichst
+  nichtssagenden Platzhaltern (08.12.2026).
+- Die Wirtschaft über dem Keller ist eine Baumbar, nicht das Gasthaus in
+  Furtheim (08.12.2026).
+- Gegner derselben Art können Varianten haben, die nur das Aussehen
+  ändern, nie die Werte; die Eigenschaftswörter kommen aus dem Contrib
+  `german` (08.12.2026).

@@ -133,8 +133,10 @@ class TestCharacters(EvenniaCommandTest):
         self.assertIn(character, self.account.characters)
         text = self.enter("weiter")
         self.assertEqual(character.db.chargen_step, "menunode_folk")
-        self.assertIn("Menschen sind vielseitig", text)
-        self.assertIn("Elfen sind flink", text)
+        # die Auswahl zeigt je Volk seinen Namen und seine Beschreibung
+        for folk in regeln.FOLKS.values():
+            self.assertIn(folk.name.lower(), text)
+            self.assertIn(folk.desc, text)
         # Volk: Die Werte beginnen bei denen des Volks
         text = self.enter("elf")
         self.assertEqual(character.db.chargen_step, "menunode_characteristics")

@@ -22,6 +22,14 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
   (Entscheidung des Besitzers, 06.12.2026). Ausnahmen:
   `rüste <ding> aus` (07.12.2026) und `klettere loch runter` im Dungeon
   (08.12.2026), beide Entscheidungen des Besitzers.
+- **Inhalte schreibt der Besitzer.** Beschreibungen von Räumen, Gegnern,
+  Dingen und Völkern, Raummeldungen, Geschichte und jede Art von
+  Gestaltung (auch ASCII-Art) stammen von ihm, nicht von Claude. Wo ein
+  Gerüst oder eine Vorlage Text braucht, kommt ein möglichst
+  nichtssagender Platzhalter hinein, etwa „(Beschreibung fehlt.)“ oder
+  „Raum 1“. Nichts ausschmücken, nichts dazuerfinden. Ausgenommen sind
+  Meldungen der Spielmechanik („Du triffst …“, Fehlermeldungen,
+  Hilfetexte der Befehle) (Entscheidung des Besitzers, 08.12.2026).
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
   Vor jedem Commit: `evennia test --settings settings.py world`.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst

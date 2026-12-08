@@ -188,7 +188,11 @@ KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
 PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12, ruined="zerbeult")
 
 # ----------------------------------------------------------------------
-# Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen.
+# Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die
+# Beschreibungen (`desc`) hier und im nächsten Abschnitt schreibt der
+# Besitzer; "(Beschreibung fehlt.)" ist ein Platzhalter. Der Zusatz
+# "Rohstoff: …" sollte stehen bleiben, er sagt dem Spieler, wozu das Ding
+# taugt.
 # ----------------------------------------------------------------------
 
 EDELSTEIN = {
@@ -196,7 +200,7 @@ EDELSTEIN = {
     "key": "Edelstein",
     "gender": "m",
     "plural": "Edelsteine",
-    "desc": "Ein kleiner, geschliffener Stein, der das Licht in Farben bricht.",
+    "desc": "(Beschreibung fehlt.)",
 }
 
 # ----------------------------------------------------------------------
@@ -210,7 +214,7 @@ RATTENFELL = {
     "key": "Rattenfell",
     "gender": "n",
     "plural": "Rattenfelle",
-    "desc": "Das Fell einer Ratte, ungegerbt. Rohstoff: Fell.",
+    "desc": "(Beschreibung fehlt.) Rohstoff: Fell.",
     "tags": [("fell", "crafting_material")],
 }
 
@@ -219,7 +223,7 @@ FLEDERMAUSFLUEGEL = {
     "key": "Fledermausflügel",
     "gender": "m",
     "plural": "Fledermausflügel",
-    "desc": "Die dünne, zähe Flughaut einer großen Fledermaus. Rohstoff: Leder.",
+    "desc": "(Beschreibung fehlt.) Rohstoff: Leder.",
     "tags": [("leder", "crafting_material")],
 }
 
@@ -228,7 +232,7 @@ CHITINPLATTE = {
     "key": "Chitinplatte",
     "gender": "f",
     "plural": "Chitinplatten",
-    "desc": "Ein Stück vom Panzer eines Riesenkerbtiers, leicht und hart. Rohstoff: Chitin.",
+    "desc": "(Beschreibung fehlt.) Rohstoff: Chitin.",
     "tags": [("chitin", "crafting_material")],
 }
 
@@ -237,8 +241,7 @@ SPINNENSEIDE = {
     "key": "Spinnenseide",
     "gender": "f",
     "plural": "Spinnenseiden",
-    "desc": "Ein Knäuel zäher, klebriger Fäden aus den Drüsen einer Riesenspinne."
-    " Rohstoff: Seide.",
+    "desc": "(Beschreibung fehlt.) Rohstoff: Seide.",
     "tags": [("seide", "crafting_material")],
 }
 

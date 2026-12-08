@@ -7,13 +7,21 @@ die Erzählung, nicht die Technik; Plan und Stand des Bauens stehen in
 Alles hier stammt vom Besitzer. Was noch nicht im Spiel ist, ist als
 **geplant** markiert.
 
-## Der Keller unter der Wirtschaft
+## Die Baumbar
+
+*Notiert am 08.12.2026. Im Spiel gibt es bisher einen einzigen
+Platzhalter-Raum; der Besitzer beschreibt alles selbst.*
+
+Die Wirtschaft über dem Keller ist eine Baumbar: im Stamm ein Restaurant,
+in der Krone eine Bar mit Tischen auf Plattformen.
+
+## Der Keller unter der Baumbar
 
 *Notiert am 08.12.2026. Der Dungeon ist geplant, die Gegner sind gebaut;
 Wirt, Auftrag und Gespräche gibt es noch nicht.*
 
 Der Wirt hat ein Problem mit seinen Vorräten: Im Keller unter der
-Wirtschaft machen sich Schädlinge breit. Der Spieler soll ihm helfen.
+Baumbar machen sich Schädlinge breit. Der Spieler soll ihm helfen.
 
 **Der Vorratskeller (Ebene 1).** Über eine Kellertreppe und durch eine
 schwere Tür kommt man in die Vorratsräume; das ist noch der Keller der
@@ -36,4 +44,5 @@ Ziel: so mächtig zu werden, dass sie den Wirt angreifen kann.
 
 - Was die Spinne sagt und ob man mit ihr reden kann, statt zu kämpfen.
 - Woher sie ihre Magie hat.
-- Der Wirt selbst: Name, Wirtschaft, Lohn, der Schlüssel zur Kellertür.
+- Der Wirt selbst: Name, Lohn, der Schlüssel zur Kellertür.
+- Wo die Baumbar in der Welt steht.

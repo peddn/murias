@@ -92,7 +92,7 @@ class TestCombat(EvenniaCommandTest):
         self.assertEqual(rat.attack_skill(), "close")
         self.assertEqual(rat.parry_skill(), "close")
         self.assertEqual(rat.attack_phrase(), "einem Biss")
-        self.assertIn("scharfen Zähnen", rat.db.desc)
+        self.assertIn("scharfen Zähnen", rat.get_display_desc(self.char1))
         self.assertTrue(rat.access(self.char1, "attack"))
 
     def test_orc(self):
