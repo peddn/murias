@@ -16,9 +16,16 @@ from evennia.utils.test_resources import EvenniaCommandTest
 from commands.kampf import CmdAttackiere
 from typeclasses.characters import Character
 from typeclasses.corpse import Corpse
-from typeclasses.mobs import Fledermaus, Goblin, Goblinhaeuptling, Goblinsoldat, Riesenratte
+from typeclasses.mobs import (
+    Fledermaus,
+    Rattensoldat,
+    Riesenassel,
+    Riesenratte,
+    Riesenspinne,
+    Riesentausendfuessler,
+)
 
-from . import kampf
+from . import kampf, regeln
 
 
 class TestMobs(EvenniaCommandTest):
@@ -59,14 +66,16 @@ class TestMobs(EvenniaCommandTest):
 
     def test_values(self):
         expected = {
-            # Prototyp: Klasse, Stufe, Trefferpunkte, Nahkampf, Ausweichen, Rüstung, Erfahrung
-            "RIESENRATTE": (Riesenratte, 1, 10, 50, 45, 0, 10),
-            "FLEDERMAUS": (Fledermaus, 1, 4, 45, 65, 0, 4),
-            "GOBLIN": (Goblin, 2, 11, 40, 50, 2, 18),
-            "GOBLINSOLDAT": (Goblinsoldat, 3, 14, 55, 45, 2, 30),
-            "GOBLINHAEUPTLING": (Goblinhaeuptling, 5, 24, 75, 50, 5, 120),
+            # Prototyp: Klasse, Stufe, Trefferpunkte, Nahkampf, Ausweichen, Rüstung, Erfahrung,
+            # angriffslustig
+            "RIESENRATTE": (Riesenratte, 1, 10, 50, 45, 0, 10, False),
+            "FLEDERMAUS": (Fledermaus, 1, 4, 45, 65, 0, 4, False),
+            "RIESENASSEL": (Riesenassel, 1, 8, 35, 20, 2, 6, False),
+            "RIESENTAUSENDFUESSLER": (Riesentausendfuessler, 2, 11, 40, 50, 2, 18, True),
+            "RATTENSOLDAT": (Rattensoldat, 3, 14, 55, 45, 2, 30, False),
+            "RIESENSPINNE": (Riesenspinne, 5, 24, 75, 50, 5, 120, False),
         }
-        for key, (cls, level, hp, close, dodge, armour, xp) in expected.items():
+        for key, (cls, level, hp, close, dodge, armour, xp, aggressive) in expected.items():
             mob = self.mob(key)
             with self.subTest(prototype=key):
                 self.assertIsInstance(mob, cls)
@@ -78,87 +87,108 @@ class TestMobs(EvenniaCommandTest):
                         mob.traits.dodge.value,
                         mob.armour_points,
                         mob.xp_value,
+                        mob.is_aggressive(),
                     ),
-                    (level, hp, close, dodge, armour, xp),
+                    (level, hp, close, dodge, armour, xp, aggressive),
                 )
                 self.assertTrue(mob.is_mob)
-                self.assertTrue(mob.is_aggressive())
+                # Schädlinge: Tiere ohne Ausrüstung
+                self.assertTrue(mob.tags.has("tier", category="art"))
+                self.assertEqual(mob.contents, [])
 
-    def test_small_animals_bite_without_penalty(self):
+    def test_bites(self):
         rat, bat = self.mob("RIESENRATTE"), self.mob("FLEDERMAUS")
         self.assertEqual(rat.damage_modifier, (0, 0))
-        self.assertEqual(bat.damage_modifier, (0, 0))
-        self.assertEqual(rat.max_damage(), 6)
-        self.assertEqual(bat.max_damage(), 4)
-        # der Häuptling ist kräftig: Stärke 16 und Statur 12 geben +1W4
-        self.assertEqual(self.mob("GOBLINHAEUPTLING").damage_modifier, (1, 4))
+        self.assertEqual((rat.max_damage(), bat.max_damage()), (6, 4))
+        self.assertEqual(self.mob("RATTENSOLDAT").max_damage(), 8)
+        # die Spinne ist kräftig: Stärke 16 und Statur 12 geben +1W4
+        spider = self.mob("RIESENSPINNE")
+        self.assertEqual(spider.damage_modifier, (1, 4))
+        self.assertEqual(spider.max_damage(), 12)
+        self.assertEqual(spider.attack_skill(), "close")
 
     def test_names(self):
-        soldier = self.mob("GOBLINSOLDAT")
+        soldier = self.mob("RATTENSOLDAT")
         self.assertEqual(
             soldier.get_numbered_name(1, None, case="akk", return_string=True),
-            "einen Goblinsoldaten",
+            "einen Rattensoldaten",
         )
         self.assertEqual(
-            self.mob("GOBLINHAEUPTLING").get_numbered_name(
+            self.mob("RIESENSPINNE").get_numbered_name(
                 1, None, case="gen", definite=True, return_string=True
             ),
-            "des Goblinhäuptlings",
+            "der Riesenspinne",
         )
         self.assertEqual(
             self.mob("FLEDERMAUS").get_numbered_name(3, None, return_string=True),
             "drei Fledermäuse",
         )
-
-    def test_gear_and_kind(self):
-        goblin, boss = self.mob("GOBLIN"), self.mob("GOBLINHAEUPTLING")
         self.assertEqual(
-            sorted(item.key for item in goblin.contents), ["Kurzspeer", "Lederrüstung", "Schild"]
+            self.mob("RIESENTAUSENDFUESSLER").get_numbered_name(
+                1, None, case="dat", definite=True, return_string=True
+            ),
+            "dem Riesentausendfüßler",
         )
-        self.assertEqual(boss.attack_weapon().key, "Streitaxt")
-        self.assertTrue(goblin.tags.has("humanoid", category="art"))
-        self.assertTrue(self.mob("FLEDERMAUS").tags.has("tier", category="art"))
-        self.assertEqual(self.mob("RIESENRATTE").harvest, ("RATTENFELL", "abgezogen"))
 
-    def test_boss_leaves_his_chain(self):
-        boss = self.mob("GOBLINHAEUPTLING")
-        with patch("typeclasses.mobs.roll", return_value=100):
-            boss.at_defeat(self.char1)
+    def test_what_they_leave_behind(self):
+        expected = {
+            "RIESENRATTE": ("RATTENFELL", "abgezogen"),
+            "RATTENSOLDAT": ("RATTENFELL", "abgezogen"),
+            "RIESENASSEL": ("CHITINPLATTE", "aufgebrochen"),
+            "RIESENTAUSENDFUESSLER": ("CHITINPLATTE", "aufgebrochen"),
+            "RIESENSPINNE": ("SPINNENSEIDE", "ausgeweidet"),
+            "FLEDERMAUS": None,
+        }
+        for key, harvest in expected.items():
+            self.assertEqual(self.mob(key).harvest, harvest, key)
+        for key, material in (("CHITINPLATTE", "chitin"), ("SPINNENSEIDE", "seide")):
+            thing = spawn(key)[0]
+            self.assertTrue(thing.tags.has(material, category="crafting_material"), key)
+            self.assertIn(material, regeln.MATERIALS)
+
+    def test_spider_corpse(self):
+        spider = self.mob("RIESENSPINNE")
+        with patch("typeclasses.mobs.roll", return_value=50):
+            spider.at_defeat(self.char1)
         corpse = [obj for obj in self.room2.contents if isinstance(obj, Corpse)][0]
-        self.assertIn("Zahnkette", [obj.key for obj in corpse.contents])
+        self.assertEqual([obj.key for obj in corpse.contents], ["Edelstein"])
+        self.assertEqual(tuple(corpse.db.harvest), ("SPINNENSEIDE", "ausgeweidet"))
+        self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche einer Riesenspinne.")
 
     # von selbst angreifen
 
     def test_aggressive_mob_attacks_who_enters(self):
-        rat = self.mob("RIESENRATTE")
+        rat = self.mob("RIESENTAUSENDFUESSLER")
         self.enter()
         self.assertEqual(rat.db.combat_target, self.char1)
         # die Figur wehrt sich, und der Raum hat seinen Takt
         self.assertEqual(self.char1.db.combat_target, rat)
         self.assertTrue(self.room2.scripts.get(kampf.MANAGER_KEY))
-        self.assertIn("Die Riesenratte greift dich an!", self.seen)
+        self.assertIn("Der Riesentausendfüßler greift dich an!", self.seen)
 
     def test_the_attack_follows_the_look(self):
-        self.mob("RIESENRATTE")
+        self.mob("RIESENTAUSENDFUESSLER")
         self.enter()
-        attack = self.seen.index("Die Riesenratte greift dich an!")
+        attack = self.seen.index("Der Riesentausendfüßler greift dich an!")
         self.assertTrue(any("Room2" in line for line in self.seen[:attack]))
 
     def test_all_aggressive_mobs_attack_at_once(self):
         bats = [self.mob("FLEDERMAUS") for _count in range(3)]
+        for bat in bats:
+            bat.db.aggressive = True
         self.enter()
         self.assertEqual([bat.db.combat_target for bat in bats], [self.char1] * 3)
         self.assertEqual(self.char1.db.combat_target, bats[0])
 
     def test_peaceful_mobs_stay_calm(self):
-        rat, orc = self.mob("RATTE"), self.mob("ORK")
+        calm = [self.mob(key) for key in ("RATTE", "RIESENRATTE", "FLEDERMAUS", "RIESENASSEL")]
+        calm += [self.mob(key) for key in ("RATTENSOLDAT", "RIESENSPINNE", "ORK")]
         self.enter()
-        self.assertIsNone(rat.db.combat_target)
-        self.assertIsNone(orc.db.combat_target)
+        self.assertEqual([mob.db.combat_target for mob in calm], [None] * len(calm))
         self.assertFalse(self.room2.scripts.get(kampf.MANAGER_KEY))
 
     def test_builder_can_switch_it_per_mob(self):
-        calm, wild = self.mob("RIESENRATTE"), self.mob("RATTE")
+        calm, wild = self.mob("RIESENTAUSENDFUESSLER"), self.mob("RATTE")
         calm.db.aggressive = False
         wild.db.aggressive = True
         self.enter()
@@ -166,20 +196,20 @@ class TestMobs(EvenniaCommandTest):
         self.assertEqual(wild.db.combat_target, self.char1)
 
     def test_busy_mob_keeps_its_target(self):
-        rat = self.mob("RIESENRATTE")
+        rat = self.mob("RIESENTAUSENDFUESSLER")
         self.enter()
         self.enter(self.char2)
         self.assertEqual(rat.db.combat_target, self.char1)
 
     def test_mobs_do_not_provoke_each_other(self):
-        rat = self.mob("RIESENRATTE")
-        other = self.mob("RIESENRATTE", room=self.room1)
+        rat = self.mob("RIESENTAUSENDFUESSLER")
+        other = self.mob("RIESENTAUSENDFUESSLER", room=self.room1)
         other.move_to(self.room2, quiet=True)
         self.assertIsNone(rat.db.combat_target)
         self.assertIsNone(other.db.combat_target)
 
     def test_entering_the_game_provokes_too(self):
-        rat = self.mob("RIESENRATTE", room=self.room1)
+        rat = self.mob("RIESENTAUSENDFUESSLER", room=self.room1)
         self.assertIsNone(rat.db.combat_target)
         self.char1.at_post_puppet()
         self.assertEqual(rat.db.combat_target, self.char1)
@@ -190,7 +220,7 @@ class TestMobs(EvenniaCommandTest):
         )
 
     def test_aggressive_mob_turns_to_the_next_player(self):
-        rat = self.mob("RIESENRATTE")
+        rat = self.mob("RIESENTAUSENDFUESSLER")
         self.enter()
         self.enter(self.char2)
         # der erste entkommt aus dem Raum
@@ -204,34 +234,35 @@ class TestMobs(EvenniaCommandTest):
     # zusammenhalten
 
     def test_soldiers_stand_together(self):
-        first, second = self.mob("GOBLINSOLDAT"), self.mob("GOBLINSOLDAT")
-        for soldier in (first, second):
-            soldier.db.aggressive = False
+        first, second = self.mob("RATTENSOLDAT"), self.mob("RATTENSOLDAT")
         self.enter()
         self.assertIsNone(second.db.combat_target)
         self.assertEqual(kampf.start_attack(self.char1, first), "")
         self.assertEqual(first.db.combat_target, self.char1)
         self.assertEqual(second.db.combat_target, self.char1)
-        self.assertIn("Der Goblinsoldat eilt zu Hilfe und greift dich an!", self.seen)
+        self.assertIn("Der Rattensoldat eilt zu Hilfe und greift dich an!", self.seen)
 
-    def test_the_boss_fights_alone(self):
-        soldier, boss, goblin = (
-            self.mob("GOBLINSOLDAT"),
-            self.mob("GOBLINHAEUPTLING"),
-            self.mob("GOBLIN"),
-        )
-        for mob in (soldier, boss, goblin):
-            mob.db.aggressive = False
+    def test_soldiers_defend_the_spider(self):
+        soldiers = [self.mob("RATTENSOLDAT"), self.mob("RATTENSOLDAT")]
+        spider, other = self.mob("RIESENSPINNE"), self.mob("RIESENRATTE")
+        self.enter()
+        kampf.start_attack(self.char1, spider)
+        self.assertEqual([soldier.db.combat_target for soldier in soldiers], [self.char1] * 2)
+        # eine gewöhnliche Riesenratte gehört nicht zum Trupp
+        self.assertIsNone(other.db.combat_target)
+
+    def test_the_spider_does_not_help_her_soldiers(self):
+        soldier, spider = self.mob("RATTENSOLDAT"), self.mob("RIESENSPINNE")
         self.enter()
         kampf.start_attack(self.char1, soldier)
-        # weder der Häuptling noch ein gewöhnlicher Goblin hilft dem Soldaten
-        self.assertIsNone(boss.db.combat_target)
-        self.assertIsNone(goblin.db.combat_target)
+        self.assertEqual(soldier.db.combat_target, self.char1)
+        self.assertIsNone(spider.db.combat_target)
+        # ein Builder kann es je Gegner ändern
         kampf.stop_attack(self.char1)
         kampf.stop_attack(soldier)
-        # und dem Häuptling hilft niemand
-        kampf.start_attack(self.char1, boss)
-        self.assertIsNone(soldier.db.combat_target)
+        spider.db.helps_pack = True
+        kampf.start_attack(self.char1, soldier)
+        self.assertEqual(spider.db.combat_target, self.char1)
 
     def test_pack_can_be_set_by_hand(self):
         rat, friend = self.mob("RATTE"), self.mob("RATTE")
@@ -256,7 +287,7 @@ class TestMobs(EvenniaCommandTest):
         self.assertEqual(self.char1.db.combat_target, first)
 
     def test_unplayed_characters_are_left_alone(self):
-        rat = self.mob("RIESENRATTE")
+        rat = self.mob("RIESENTAUSENDFUESSLER")
         self.played.stop()
         self.assertFalse(self.char2.has_account)
         self.assertFalse(self.char2.is_prey())
@@ -269,7 +300,7 @@ class TestMobs(EvenniaCommandTest):
     def test_grace_after_death(self):
         from time import time
 
-        rat = self.mob("RIESENRATTE", room=self.room1)
+        rat = self.mob("RIESENTAUSENDFUESSLER", room=self.room1)
         self.char1.home = self.room1
         self.assertTrue(self.char1.is_prey())
         self.char1.at_defeat(rat)

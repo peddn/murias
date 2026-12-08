@@ -48,16 +48,18 @@ class Mob(Character):
             sich die Leiche nicht verwerten, gleich welcher Art sie ist.
         aggressive (bool): Ob der Gegner von selbst angreift, sobald eine
             Spielerfigur seinen Raum betritt.
-        pack (str): Der Name seines Trupps. Gegner desselben Trupps im Raum
-            halten zusammen: Wird einer angegriffen, greifen die anderen
-            mit an. Ohne Angabe kämpft jeder für sich.
+        pack (str): Der Name seines Trupps. Wird ein Gegner angegriffen,
+            greifen die anderen seines Trupps im Raum mit an. Ohne Angabe
+            hilft ihm niemand.
+        helps_pack (bool): Ob er selbst seinem Trupp beisteht. Ein Anführer
+            lässt sich helfen, ohne selbst zu helfen.
         uses_damage_modifier (bool): Ob Stärke und Statur seinen Schaden
             verändern. Bei kleinen Tieren aus, sonst zöge der Abzug für
             Schwache ihren Biss auf fast nichts.
         desc (str): Die Beschreibung.
 
-    `aggressive` und `pack` lassen sich am einzelnen Gegner überschreiben,
-    etwa mit `set <gegner>/aggressive = False`.
+    `aggressive`, `pack` und `helps_pack` lassen sich am einzelnen Gegner
+    überschreiben, etwa mit `set <gegner>/aggressive = False`.
 
     """
 
@@ -65,6 +67,7 @@ class Mob(Character):
     retaliates = True
     aggressive = False
     pack = None
+    helps_pack = True
     uses_damage_modifier = True
     mob_level = 1
     grammar = {}
@@ -116,6 +119,16 @@ class Mob(Character):
 
         """
         return self.attributes.get("pack", default=self.pack)
+
+    def stands_by_pack(self):
+        """
+        Sagt, ob dieser Gegner seinem Trupp beisteht.
+
+        Returns:
+            bool: Der Wert am einzelnen Gegner, sonst der seiner Klasse.
+
+        """
+        return bool(self.attributes.get("helps_pack", default=self.helps_pack))
 
     @property
     def damage_modifier(self):
@@ -175,7 +188,6 @@ class Riesenratte(Mob):
     skill_values = {"close": 50, "dodge": 45}
     natural_weapon = ("einem Biss", "1W6")
     uses_damage_modifier = False
-    aggressive = True
     xp_value = 10
     harvest = ("RATTENFELL", "abgezogen")
 
@@ -189,60 +201,91 @@ class Fledermaus(Mob):
     skill_values = {"close": 45, "dodge": 65}
     natural_weapon = ("einem Biss", "1W4")
     uses_damage_modifier = False
-    aggressive = True
     xp_value = 4
 
 
-class Goblin(Mob):
-    """Ein Goblin mit Kurzspeer, kleinem Schild und Lederrüstung."""
+class Riesenassel(Mob):
+    """Eine Riesenassel: langsam und gepanzert, mit schwachem Biss."""
 
-    grammar = {"gender": "m", "plural": "Goblins"}
-    desc = "Ein kleiner, drahtiger Goblin mit spitzen Ohren und flinken, misstrauischen Augen."
-    stats = {"str": 10, "con": 10, "dex": 17, "siz": 7, "int": 11, "pow": 10, "cha": 7}
+    grammar = {"gender": "f", "plural": "Riesenasseln"}
+    desc = "Eine Assel, so lang wie dein Unterarm. Ihr grauer Panzer glänzt feucht."
+    stats = {"str": 6, "con": 8, "dex": 6, "siz": 8, "int": 1, "pow": 4, "cha": 1}
+    skill_values = {"close": 35, "dodge": 20}
+    natural_weapon = ("einem Biss", "1W4")
+    natural_armour = 2
+    uses_damage_modifier = False
+    xp_value = 6
+    harvest = ("CHITINPLATTE", "aufgebrochen")
+
+
+class Riesentausendfuessler(Mob):
+    """
+    Ein Riesentausendfüßler: flink, gepanzert und der eine Schädling der
+    tieferen Gänge, der von selbst angreift.
+    """
+
+    grammar = {"gender": "m", "plural": "Riesentausendfüßler"}
+    desc = (
+        "Ein armdicker Tausendfüßler, länger als ein Mensch, mit rostroten Panzergliedern und"
+        " zuckenden Kieferzangen."
+    )
+    stats = {"str": 10, "con": 10, "dex": 17, "siz": 7, "int": 1, "pow": 6, "cha": 1}
     skill_values = {"close": 40, "dodge": 50}
-    gear = (("KURZSPEER", 50), ("KLEINER_SCHILD", 50), ("LEDERRUESTUNG", 90))
-    kind = "humanoid"
+    natural_weapon = ("einem Biss", "1W6")
+    natural_armour = 2
+    uses_damage_modifier = False
     aggressive = True
     mob_level = 2
     xp_value = 18
+    harvest = ("CHITINPLATTE", "aufgebrochen")
 
 
-class Goblinsoldat(Mob):
-    """Ein Goblinsoldat: besser bewaffnet, und er steht seinen Kameraden bei."""
+class Rattensoldat(Mob):
+    """
+    Ein Rattensoldat: eine von der Riesenspinne mit Magie vergrößerte und
+    aufgestachelte Ratte, die ihre Herrin und ihre Kameraden verteidigt.
+    """
 
-    grammar = {"gender": "m", "plural": "Goblinsoldaten", "oblique": "Goblinsoldaten"}
-    desc = "Ein kräftiger Goblin in geflicktem Leder, der Schild und Klinge zu führen weiß."
-    stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 11, "pow": 10, "cha": 7}
+    grammar = {"gender": "m", "plural": "Rattensoldaten", "oblique": "Rattensoldaten"}
+    desc = (
+        "Eine Ratte, groß wie ein Kalb, mit struppigem, drahtigem Fell und einem unnatürlichen"
+        " Glimmen in den Augen."
+    )
+    stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 5, "pow": 8, "cha": 3}
     skill_values = {"close": 55, "dodge": 45}
-    gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 90))
-    loot = (("EDELSTEIN", 5),)
-    kind = "humanoid"
-    aggressive = True
-    pack = "goblinsoldaten"
+    natural_weapon = ("einem Biss", "1W8")
+    natural_armour = 2
+    uses_damage_modifier = False
+    pack = "spinnenbrut"
     mob_level = 3
     xp_value = 30
+    harvest = ("RATTENFELL", "abgezogen")
 
 
-class Goblinhaeuptling(Mob):
+class Riesenspinne(Mob):
     """
-    Der Goblinhäuptling: der Endgegner der Goblinhöhlen. Sein Kettenhemd
-    fängt gewöhnliche Treffer weitgehend ab; ohne Vorbereitung ist er kaum
-    zu schaffen. Er kämpft für sich und hilft seinen Soldaten nicht.
+    Die Riesenspinne: der Endgegner unter dem Vorratskeller. Sie kann
+    sprechen, hat die Ratten mit Magie vergrößert und aufgestachelt und will
+    so mächtig werden, dass sie den Wirt angreifen kann. Ihr Panzer fängt
+    gewöhnliche Treffer weitgehend ab; ohne Vorbereitung ist sie kaum zu
+    schaffen. Ihre Rattensoldaten stehen ihr bei, sie ihnen nicht.
     """
 
-    grammar = {"gender": "m", "plural": "Goblinhäuptlinge"}
+    grammar = {"gender": "f", "plural": "Riesenspinnen"}
     desc = (
-        "Ein breiter, narbiger Goblin, einen Kopf größer als die anderen. Über einem"
-        " Kettenhemd trägt er eine Kette aus Zähnen, und seine Axt ist schartig vom Gebrauch."
+        "Eine Spinne, deren Leib einen Türrahmen füllen würde. Acht Augen mustern dich mit"
+        " unangenehmer Klugheit, und an ihren Kieferklauen glänzt es feucht."
     )
-    stats = {"str": 16, "con": 14, "dex": 14, "siz": 12, "int": 12, "pow": 12, "cha": 10}
+    stats = {"str": 16, "con": 14, "dex": 14, "siz": 12, "int": 14, "pow": 16, "cha": 8}
     skill_values = {"close": 75, "dodge": 50}
-    gear = (("STREITAXT", 50), ("GROSSER_SCHILD", 50), ("KETTENHEMD", 75))
-    loot = (("ZAHNKETTE", 100), ("EDELSTEIN", 50))
-    kind = "humanoid"
-    aggressive = True
+    natural_weapon = ("einem Biss", "1W8")
+    natural_armour = 5
+    loot = (("EDELSTEIN", 50),)
+    pack = "spinnenbrut"
+    helps_pack = False
     mob_level = 5
     xp_value = 120
+    harvest = ("SPINNENSEIDE", "ausgeweidet")
 
 
 class Ork(Mob):

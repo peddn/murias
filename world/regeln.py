@@ -123,7 +123,14 @@ RECOVERY_BASE = 60
 # Rohstoffe für das Handwerk: Schlüssel zu Namen. Der Schlüssel ist zugleich
 # die Marke, die ein Rohstoff in der Gruppe MATERIAL_CATEGORY trägt; das ist
 # die Gruppe, in der Evennias Contrib `crafting` Zutaten sucht.
-MATERIALS = {"eisen": "Eisen", "holz": "Holz", "leder": "Leder", "fell": "Fell"}
+MATERIALS = {
+    "eisen": "Eisen",
+    "holz": "Holz",
+    "leder": "Leder",
+    "fell": "Fell",
+    "chitin": "Chitin",
+    "seide": "Seide",
+}
 MATERIAL_CATEGORY = "crafting_material"
 TOOL_CATEGORY = "crafting_tool"
 # Das Wort für ein unbrauchbar gewordenes Stück, wenn sein Prototyp keines nennt.

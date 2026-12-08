@@ -13,7 +13,7 @@ ausprobiert.
 
 Stand: Alles Besprochene ist gemergt, nichts liegt halb fertig. Im Fork
 ist `feature/german` aktuell (92 Tests im Contrib), in *murias* `main` (78
-Tests; mit dem Figurensystem 237).
+Tests; mit dem Figurensystem 238).
 
 **Laufendes Vorhaben:** Figurenerschaffung und Figurensystem aus der
 älteren Fassung des Spiels einbauen, nach den Regeln des OpenQuest-SRD.
@@ -146,10 +146,15 @@ Tests; mit dem Figurensystem 237).
      ein Schlüssel später). Ebene 2 ein von Goblins gegrabenes, teils
      ausgebautes Höhlensystem; man erreicht es durch ein Loch im
      eingebrochenen Boden eines Kellerraums, mit `klettere loch runter`
-     (eigener Befehl, unabhängig vom Klettern der Wildlands). Ebene 1:
-     Riesenratten und Fledermäuse; Ebene 2: Goblins, Goblinsoldaten und am
-     Ende der Goblinhäuptling, bewacht von Soldaten. Auf beiden Ebenen
-     sind die Gegner angriffslustig. Türen baut *murias* selbst auf
+     (eigener Befehl, unabhängig vom Klettern der Wildlands). Die Gegner
+     sind nur Schädlinge (Entscheidung vom 08.12.2026, die Goblins sind
+     gestrichen). Ebene 1: leichte Gegner, keiner greift von selbst an
+     (Ratten, Riesenratten, Fledermäuse, Riesenasseln). Ebene 2: schwerere
+     Gegner, einer davon angriffslustig (Riesentausendfüßler), am Ende die
+     Riesenspinne, bewacht von Rattensoldaten. Ob Ebene 2 weiter ein
+     gegrabenes Höhlensystem ist und wer es gegraben hat, ist seit dem
+     Wegfall der Goblins offen. Die Geschichte dazu steht in
+     `docs/welt.md`. Türen baut *murias* selbst auf
      Evennias `grid/simpledoor` auf, mit `öffne` und `schließe`; nicht im
      Contrib `german`, das nur vom Kern abhängen soll.
   4. **Vorkommen:** Dinge im Raum (Pilze, Moos, später Erz), an denen man
@@ -169,27 +174,40 @@ Tests; mit dem Figurensystem 237).
   schafft man den Häuptling.
 - **Paket 1, Gegner, ist gebaut** (geprüft, 08.12.2026, Wegwerf-Server):
   - Neue Klassen in `typeclasses/mobs.py`, als Prototypen `RIESENRATTE`,
-    `FLEDERMAUS`, `GOBLIN`, `GOBLINSOLDAT`, `GOBLINHAEUPTLING`:
+    `FLEDERMAUS`, `RIESENASSEL`, `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`,
+    `RIESENSPINNE`. Alle sind Tiere mit natürlichen Waffen und ohne
+    Ausrüstung:
 
-    | Gegner | Stufe | TP | Nahkampf | Ausweichen | Rüstung | Erfahrung |
-    |---|---|---|---|---|---|---|
-    | Riesenratte | 1 | 10 | 50 | 45 | 0 | 10 |
-    | Fledermaus | 1 | 4 | 45 | 65 | 0 | 4 |
-    | Goblin | 2 | 11 | 40 | 50 | 2 | 18 |
-    | Goblinsoldat | 3 | 14 | 55 | 45 | 2 | 30 |
-    | Goblinhäuptling | 5 | 24 | 75 | 50 | 5 | 120 |
+    | Gegner | Stufe | TP | Nahkampf | Ausweichen | Rüstung | Erfahrung | greift an | liefert |
+    |---|---|---|---|---|---|---|---|---|
+    | Riesenratte | 1 | 10 | 50 | 45 | 0 | 10 | nein | Rattenfell |
+    | Fledermaus | 1 | 4 | 45 | 65 | 0 | 4 | nein | nichts |
+    | Riesenassel | 1 | 8 | 35 | 20 | 2 | 6 | nein | Chitinplatte |
+    | Riesentausendfüßler | 2 | 11 | 40 | 50 | 2 | 18 | ja | Chitinplatte |
+    | Rattensoldat | 3 | 14 | 55 | 45 | 2 | 30 | nein | Rattenfell |
+    | Riesenspinne | 5 | 24 | 75 | 50 | 5 | 120 | nein | Spinnenseide |
 
-    Die kleine Ratte bleibt als harmloses Tier (Erfahrung jetzt 5).
+    Tausendfüßler, Rattensoldat und Spinne haben die Werte, die zuerst
+    für Goblin, Goblinsoldat und Goblinhäuptling gedacht waren; die
+    Stärke blieb bei der Umstellung gleich. Die kleine Ratte bleibt als
+    harmloses Tier (Erfahrung jetzt 5).
+  - Neue Rohstoffe: Chitin (`CHITINPLATTE`) und Seide (`SPINNENSEIDE`).
+    Eisen, Holz und Leder kommen im Dungeon damit nicht mehr von Gegnern;
+    die Rezepte aus Paket 5 müssen mit Fell, Chitin, Seide und dem
+    auskommen, was die Vorkommen liefern.
   - **Angriffslust** (`aggressive`): Der Gegner greift an, wer seinen
     Raum betritt oder dort das Spiel betritt (`kampf.provoke`, gerufen aus
-    `Character.at_post_move` und `at_post_puppet`). Die fünf neuen sind
-    angriffslustig, Ratte und Ork nicht. Verliert er sein Ziel, sucht er
-    sich die nächste Spielerfigur im Raum.
-  - **Zusammenhalt** (`pack`): Gegner desselben Trupps im Raum greifen
-    mit an, wenn einer angegriffen wird. Nur die Goblinsoldaten haben
-    einen Trupp; der Häuptling kämpft allein.
-  - Beides lässt sich am einzelnen Gegner überschreiben
-    (`set <gegner>/aggressive = False`, `set <gegner>/pack = <name>`).
+    `Character.at_post_move` und `at_post_puppet`). Von sich aus greift
+    nur der Riesentausendfüßler an. Verliert er sein Ziel, sucht er sich
+    die nächste Spielerfigur im Raum.
+  - **Zusammenhalt** (`pack`, `helps_pack`): Wird ein Gegner angegriffen,
+    greifen die anderen seines Trupps im Raum mit an, sofern sie ihrem
+    Trupp beistehen. Rattensoldaten und Riesenspinne bilden den Trupp
+    `spinnenbrut`; die Soldaten helfen einander und der Spinne, die Spinne
+    hilft niemandem.
+  - Alles lässt sich am einzelnen Gegner überschreiben
+    (`set <gegner>/aggressive = True`, `set <gegner>/pack = <name>`,
+    `set <gegner>/helps_pack = True`).
   - **Wen Gegner von selbst angreifen** (`Character.is_prey`): nur
     Figuren, die gerade gespielt werden, und nicht in den 60 Sekunden
     nach einem Tod (`regeln.REVIVE_GRACE`). Gegner dürfen Spielerfiguren
@@ -201,12 +219,14 @@ Tests; mit dem Figurensystem 237).
     noch nicht angreift, statt nachzufragen.
   - **Probekämpfe** (je 6 000, eigenes Skript außerhalb des
     Repositorys, ohne Fernwaffen): Ein Kämpfer der Stufe 1 schlägt eine
-    Riesenratte zu 98 %, zwei zu 81 %, drei Fledermäuse zu 87 %, einen
-    Goblin zu 98 %, einen Soldaten zu 79 %, zwei Soldaten zu 26 %, den
-    Häuptling zu 7 %. Den Häuptling schafft ein Kämpfer der Stufe 3 zu
-    23 %, der Stufe 5 zu 55 %; mit angenommener Verstärkung (+3 Schaden,
-    +2 Rüstung) 52 % und 80 %. Eine Figur ohne Kampfpunkte schlägt eine
-    Riesenratte zu 58 %.
+    Riesenratte zu 98 %, zwei zu 81 %, drei Fledermäuse zu 87 %, eine
+    Riesenassel zu 100 %, einen Riesentausendfüßler zu 98 %, einen
+    Rattensoldaten zu 79 %, zwei zu 26 %, die Riesenspinne zu 7 %. Die
+    Spinne schafft ein Kämpfer der Stufe 3 zu 23 %, der Stufe 5 zu 55 %;
+    mit angenommener Verstärkung (+3 Schaden, +2 Rüstung) 52 % und 80 %.
+    Eine Figur ohne Kampfpunkte schlägt eine Riesenratte zu 58 %, eine
+    Riesenassel zu 95 %. Die Zahlen für die Spinne sind ohne ihre Wachen
+    gerechnet.
 - **Aufgefallen, nicht behoben:**
   - `schau` zählt gleiche Gegner im Raum einzeln auf („Riesenratte und
     Riesenratte“) statt „zwei Riesenratten“; Dinge fasst das Contrib
@@ -214,6 +234,8 @@ Tests; mit dem Figurensystem 237).
   - Die Kampfmeldungen unterscheiden gleiche Gegner nicht.
   - Fledermäuse lassen sich nicht verwerten; eine Verwendung (Flügel für
     die Alchemie) ist offen.
+  - Die Riesenspinne kann laut Geschichte sprechen und zaubern; im Spiel
+    beißt sie nur. Gift kennt der Kampf noch nicht.
 - **Handwerk ist begonnen** (geprüft, 07.12.2026, Wegwerf-Server):
   - **Rohstoffe:** Jeder Prototyp für Ausrüstung nennt sein `material`
     (Eisen, Holz, Leder; `regeln.MATERIALS`) und das Wort für seinen Rest
@@ -964,3 +986,7 @@ README des Contribs nennt sie als Voraussetzung.
   `klettere loch runter` für das Loch (zweite Ausnahme vom Schema ohne
   nachgestelltes Wort). Türen entstehen in *murias*, nicht im Contrib.
   Im Dungeon folgen Gegner nicht; die Leiche zerfällt dort wie überall.
+- Gegner im Dungeon sind nur Schädlinge, keine Goblins; der Endgegner ist
+  eine sprechende Riesenspinne mit Rattensoldaten, die ihr beistehen
+  (08.12.2026, ersetzt den Goblinhäuptling). Ebene 1 ohne Angriffslust,
+  Ebene 2 mit einem angriffslustigen Gegner. Die Stärke der Stufen bleibt.

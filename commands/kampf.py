@@ -27,7 +27,7 @@ class CmdAttackiere(Command):
     nachdem, was du besser kannst. Mit "aufgeben" lässt du vom Gegner ab.
 
     Stehen mehrere gleiche Gegner da, trifft es den ersten, den du noch
-    nicht angreifst; mit "attackiere 2. Goblin" wählst du einen bestimmten.
+    nicht angreifst; mit "attackiere 2. Riesenratte" wählst du einen bestimmten.
     """
 
     key = "attackiere"
@@ -46,7 +46,7 @@ class CmdAttackiere(Command):
             self.msg("Hier gibt es niemanden, den du angreifen könntest.")
             return
         # Stehen mehrere da, die so heißen, soll niemand erst wählen müssen:
-        # Gemeint ist der erste, den man noch nicht angreift. Mit "2. Goblin"
+        # Gemeint ist der erste, den man noch nicht angreift. Mit "2. Riesenratte"
         # lässt sich weiterhin ein bestimmter nennen.
         matches = caller.search(name, location=caller.location, quiet=True)
         fresh = [obj for obj in matches if obj != caller.db.combat_target]

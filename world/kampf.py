@@ -135,7 +135,8 @@ def provoke(character):
 def _rally(victim, attacker, room):
     """
     Ruft den Trupp eines angegriffenen Gegners zu Hilfe: Wer im Raum zum
-    selben Trupp gehört und niemanden angreift, greift den Angreifer an.
+    selben Trupp gehört, seinem Trupp beisteht und niemanden angreift,
+    greift den Angreifer an.
     """
     pack = victim.get_pack() if getattr(victim, "is_mob", False) else None
     if not pack:
@@ -145,6 +146,7 @@ def _rally(victim, attacker, room):
             mob != victim
             and getattr(mob, "is_mob", False)
             and mob.get_pack() == pack
+            and mob.stands_by_pack()
             and not mob.db.combat_target
         ):
             mob.db.combat_target = attacker

@@ -199,15 +199,6 @@ EDELSTEIN = {
     "desc": "Ein kleiner, geschliffener Stein, der das Licht in Farben bricht.",
 }
 
-ZAHNKETTE = {
-    "typeclass": "typeclasses.objects.Object",
-    "key": "Zahnkette",
-    "gender": "f",
-    "plural": "Zahnketten",
-    "desc": "Eine Kette aus den Zähnen von Tieren und Feinden: das Zeichen eines"
-    " Goblinhäuptlings.",
-}
-
 # ----------------------------------------------------------------------
 # Was sich aus Leichen gewinnen lässt (`verwerte`). Je nach Ausgang der
 # Probe bekommt das Stück noch ein Eigenschaftswort davor ("makellos",
@@ -223,6 +214,25 @@ RATTENFELL = {
     "tags": [("fell", "crafting_material")],
 }
 
+CHITINPLATTE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Chitinplatte",
+    "gender": "f",
+    "plural": "Chitinplatten",
+    "desc": "Ein Stück vom Panzer eines Riesenkerbtiers, leicht und hart. Rohstoff: Chitin.",
+    "tags": [("chitin", "crafting_material")],
+}
+
+SPINNENSEIDE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Spinnenseide",
+    "gender": "f",
+    "plural": "Spinnenseiden",
+    "desc": "Ein Knäuel zäher, klebriger Fäden aus den Drüsen einer Riesenspinne."
+    " Rohstoff: Seide.",
+    "tags": [("seide", "crafting_material")],
+}
+
 # ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
 # ----------------------------------------------------------------------
@@ -230,7 +240,11 @@ RATTENFELL = {
 RATTE = {"typeclass": "typeclasses.mobs.Ratte", "key": "Ratte"}
 RIESENRATTE = {"typeclass": "typeclasses.mobs.Riesenratte", "key": "Riesenratte"}
 FLEDERMAUS = {"typeclass": "typeclasses.mobs.Fledermaus", "key": "Fledermaus"}
-GOBLIN = {"typeclass": "typeclasses.mobs.Goblin", "key": "Goblin"}
-GOBLINSOLDAT = {"typeclass": "typeclasses.mobs.Goblinsoldat", "key": "Goblinsoldat"}
-GOBLINHAEUPTLING = {"typeclass": "typeclasses.mobs.Goblinhaeuptling", "key": "Goblinhäuptling"}
+RIESENASSEL = {"typeclass": "typeclasses.mobs.Riesenassel", "key": "Riesenassel"}
+RIESENTAUSENDFUESSLER = {
+    "typeclass": "typeclasses.mobs.Riesentausendfuessler",
+    "key": "Riesentausendfüßler",
+}
+RATTENSOLDAT = {"typeclass": "typeclasses.mobs.Rattensoldat", "key": "Rattensoldat"}
+RIESENSPINNE = {"typeclass": "typeclasses.mobs.Riesenspinne", "key": "Riesenspinne"}
 ORK = {"typeclass": "typeclasses.mobs.Ork", "key": "Ork"}
