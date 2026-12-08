@@ -100,6 +100,10 @@ erklären, besprechen, Fragen beantworten.
 - `docs/wildlands.md` beschreibt das Wildlands-System und wächst mit dem
   gemeinsamen Durchgehen; Plan und Stand stehen dort am Anfang. Nach jedem
   besprochenen Teil den Abschnitt schreiben und den Stand nachziehen.
+- `docs/karteneditor.md` beschreibt den Karteneditor
+  (`tools/karteneditor.html`). Karten mit einer JSON-Datei unter
+  `world/nereid/karten/` werden dort geändert und die Blöcke der
+  Python-Datei daraus exportiert, nie nur in der Python-Datei.
 - `docs/welt.md` hält Welt und Hintergrundgeschichte fest: Orte, Figuren,
   Erzählung, so wie der Besitzer sie vorgibt. Was er dazu sagt, dort
   notieren; nichts dazuerfinden, Offenes als offen kennzeichnen.

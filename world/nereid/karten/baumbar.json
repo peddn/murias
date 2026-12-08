@@ -1,0 +1,165 @@
+{
+  "format": "murias-karten",
+  "version": 1,
+  "maps": [
+    {
+      "zcoord": "baumbar",
+      "variable": "BAUMBAR",
+      "rooms": [
+        {
+          "x": 0,
+          "y": 1,
+          "key": "Baumbar",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        }
+      ],
+      "transitions": [
+        {
+          "x": 0,
+          "y": 0,
+          "symbol": "T",
+          "target": {
+            "zcoord": "baumbar_keller",
+            "x": 0,
+            "y": 1
+          }
+        }
+      ],
+      "links": [
+        {
+          "gx": 0,
+          "gy": 1,
+          "symbol": "d"
+        }
+      ]
+    },
+    {
+      "zcoord": "baumbar_keller",
+      "variable": "KELLER",
+      "rooms": [
+        {
+          "x": 0,
+          "y": 1,
+          "key": "Kellerraum 1",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "key": "Kellerraum 2",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "key": "Kellerraum 3",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        }
+      ],
+      "transitions": [
+        {
+          "x": 0,
+          "y": 2,
+          "symbol": "T",
+          "target": {
+            "zcoord": "baumbar",
+            "x": 0,
+            "y": 1
+          }
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "symbol": "L",
+          "target": {
+            "zcoord": "baumbar_gaenge",
+            "x": 0,
+            "y": 0
+          }
+        }
+      ],
+      "links": [
+        {
+          "gx": 0,
+          "gy": 3,
+          "symbol": "u"
+        },
+        {
+          "gx": 1,
+          "gy": 2,
+          "symbol": "-"
+        },
+        {
+          "gx": 3,
+          "gy": 2,
+          "symbol": "-"
+        },
+        {
+          "gx": 4,
+          "gy": 1,
+          "symbol": "d"
+        }
+      ]
+    },
+    {
+      "zcoord": "baumbar_gaenge",
+      "variable": "GAENGE",
+      "rooms": [
+        {
+          "x": 0,
+          "y": 0,
+          "key": "Gang 1",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "key": "Gang 2",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "key": "Höhle",
+          "desc": "(Beschreibung fehlt.)",
+          "details": []
+        }
+      ],
+      "transitions": [
+        {
+          "x": 0,
+          "y": 1,
+          "symbol": "L",
+          "target": {
+            "zcoord": "baumbar_keller",
+            "x": 2,
+            "y": 1
+          }
+        }
+      ],
+      "links": [
+        {
+          "gx": 0,
+          "gy": 1,
+          "symbol": "u"
+        },
+        {
+          "gx": 1,
+          "gy": 0,
+          "symbol": "-"
+        },
+        {
+          "gx": 3,
+          "gy": 0,
+          "symbol": "-"
+        }
+      ]
+    }
+  ]
+}

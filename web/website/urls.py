@@ -10,10 +10,12 @@ from django.urls import path
 
 from evennia.web.website.urls import urlpatterns as evennia_website_urlpatterns
 
+from web.website.views.karteneditor import karteneditor
+
 # add patterns here
 urlpatterns = [
-    # path("url-pattern", imported_python_view),
-    # path("url-pattern", imported_python_view),
+    # der Karteneditor für das XYZGrid, nur für Builder (docs/karteneditor.md)
+    path("karteneditor/", karteneditor, name="karteneditor"),
 ]
 
 # read by Django
