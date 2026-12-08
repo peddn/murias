@@ -214,9 +214,46 @@ RATTENFELL = {
     "tags": [("fell", "crafting_material")],
 }
 
+FLEDERMAUSFLUEGEL = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Fledermausflügel",
+    "gender": "m",
+    "plural": "Fledermausflügel",
+    "desc": "Die dünne, zähe Flughaut einer großen Fledermaus. Rohstoff: Leder.",
+    "tags": [("leder", "crafting_material")],
+}
+
+CHITINPLATTE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Chitinplatte",
+    "gender": "f",
+    "plural": "Chitinplatten",
+    "desc": "Ein Stück vom Panzer eines Riesenkerbtiers, leicht und hart. Rohstoff: Chitin.",
+    "tags": [("chitin", "crafting_material")],
+}
+
+SPINNENSEIDE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Spinnenseide",
+    "gender": "f",
+    "plural": "Spinnenseiden",
+    "desc": "Ein Knäuel zäher, klebriger Fäden aus den Drüsen einer Riesenspinne."
+    " Rohstoff: Seide.",
+    "tags": [("seide", "crafting_material")],
+}
+
 # ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
 # ----------------------------------------------------------------------
 
 RATTE = {"typeclass": "typeclasses.mobs.Ratte", "key": "Ratte"}
+RIESENRATTE = {"typeclass": "typeclasses.mobs.Riesenratte", "key": "Riesenratte"}
+FLEDERMAUS = {"typeclass": "typeclasses.mobs.Fledermaus", "key": "Fledermaus"}
+RIESENASSEL = {"typeclass": "typeclasses.mobs.Riesenassel", "key": "Riesenassel"}
+RIESENTAUSENDFUESSLER = {
+    "typeclass": "typeclasses.mobs.Riesentausendfuessler",
+    "key": "Riesentausendfüßler",
+}
+RATTENSOLDAT = {"typeclass": "typeclasses.mobs.Rattensoldat", "key": "Rattensoldat"}
+RIESENSPINNE = {"typeclass": "typeclasses.mobs.Riesenspinne", "key": "Riesenspinne"}
 ORK = {"typeclass": "typeclasses.mobs.Ork", "key": "Ork"}

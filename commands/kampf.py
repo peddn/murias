@@ -25,6 +25,9 @@ class CmdAttackiere(Command):
     paar Sekunden ein Angriff mit dem, was du in der Hand führst, sonst mit
     der Faust. Angriffe auf dich parierst du oder weichst ihnen aus, je
     nachdem, was du besser kannst. Mit "aufgeben" lässt du vom Gegner ab.
+
+    Stehen mehrere gleiche Gegner da, trifft es den ersten, den du noch
+    nicht angreifst; mit "attackiere 2. Riesenratte" wählst du einen bestimmten.
     """
 
     key = "attackiere"
@@ -42,7 +45,15 @@ class CmdAttackiere(Command):
         if not caller.location:
             self.msg("Hier gibt es niemanden, den du angreifen könntest.")
             return
-        victim = caller.search(name, location=caller.location)
+        # Stehen mehrere da, die so heißen, soll niemand erst wählen müssen:
+        # Gemeint ist der erste, den man noch nicht angreift. Mit "2. Riesenratte"
+        # lässt sich weiterhin ein bestimmter nennen.
+        matches = caller.search(name, location=caller.location, quiet=True)
+        fresh = [obj for obj in matches if obj != caller.db.combat_target]
+        if len(matches) > 1 and fresh:
+            victim = fresh[0]
+        else:
+            victim = caller.search(name, location=caller.location)
         if not victim:
             return
         if problem := kampf.start_attack(caller, victim):

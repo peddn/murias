@@ -103,6 +103,10 @@ DEFENCE_PENALTY = 20
 # Wer waffenlos kämpft, schlägt mit der Faust.
 UNARMED_DAMAGE = "1W4"
 
+# Wer gestorben und zurückgekehrt ist, wird so viele Sekunden lang von
+# keinem Gegner von selbst angegriffen.
+REVIVE_GRACE = 60
+
 # Die Ausgänge eines Angriffs.
 MISS = "verfehlt"
 BLOCKED = "abgewehrt"
@@ -119,7 +123,14 @@ RECOVERY_BASE = 60
 # Rohstoffe für das Handwerk: Schlüssel zu Namen. Der Schlüssel ist zugleich
 # die Marke, die ein Rohstoff in der Gruppe MATERIAL_CATEGORY trägt; das ist
 # die Gruppe, in der Evennias Contrib `crafting` Zutaten sucht.
-MATERIALS = {"eisen": "Eisen", "holz": "Holz", "leder": "Leder", "fell": "Fell"}
+MATERIALS = {
+    "eisen": "Eisen",
+    "holz": "Holz",
+    "leder": "Leder",
+    "fell": "Fell",
+    "chitin": "Chitin",
+    "seide": "Seide",
+}
 MATERIAL_CATEGORY = "crafting_material"
 TOOL_CATEGORY = "crafting_tool"
 # Das Wort für ein unbrauchbar gewordenes Stück, wenn sein Prototyp keines nennt.

@@ -8,13 +8,15 @@ creation commands.
 
 """
 
+from time import time
+
 from evennia import TICKER_HANDLER, AttributeProperty
 from evennia.contrib.rpg.dice import roll
 from evennia.contrib.rpg.traits import TraitHandler
 from evennia.objects.objects import DefaultCharacter
 from evennia.utils import lazy_property
 
-from world import regeln
+from world import kampf, regeln
 
 from .corpse import create_corpse
 from .gear import Armour, Shield, Weapon
@@ -44,6 +46,8 @@ class Character(ObjectParent, DefaultCharacter):
     natural_armour = 0
     # Ob das Wesen von selbst zurückschlägt, wenn es im Kampf getroffen wird.
     retaliates = False
+    # Ob es ein Gegner ist (`typeclasses/mobs.py`) statt einer Spielerfigur.
+    is_mob = False
 
     # Wie viel Erfahrung ein Sieg über dieses Wesen wert ist. Spielerfiguren
     # sind nichts wert; Gegner setzen das in ihrer Klasse.
@@ -338,6 +342,7 @@ class Character(ObjectParent, DefaultCharacter):
             item.move_to(corpse, quiet=True, move_type="drop")
         lost = regeln.xp_loss(self.xp)
         self.xp -= lost
+        self.db.safe_until = time() + regeln.REVIVE_GRACE
         self.traits.hp.current = 1
         self.start_recovery("hp")
         self.msg("|rDu stirbst.|n")
@@ -487,6 +492,18 @@ class Character(ObjectParent, DefaultCharacter):
     # je Vorrat: die Charakteristik, die das Tempo bestimmt, und die Meldung
     _RECOVERY = {"hp": ("con", "|gTP +1|n"), "mp": ("pow", "|cMP +1|n")}
 
+    def is_prey(self):
+        """
+        Sagt, ob angriffslustige Gegner diese Figur von selbst angreifen:
+        nur, wenn gerade jemand sie spielt, und nicht in der Schonfrist
+        nach einem Tod. Wer selbst angreift, wird trotzdem bekämpft.
+
+        Returns:
+            bool: Wahr, wenn sie ein Ziel ist.
+
+        """
+        return bool(self.has_account) and time() >= (self.db.safe_until or 0)
+
     def in_combat(self):
         """
         Sagt, ob die Figur gerade kämpft.
@@ -565,6 +582,21 @@ class Character(ObjectParent, DefaultCharacter):
         super().at_post_puppet(**kwargs)
         for key in self._RECOVERY:
             self.start_recovery(key)
+        kampf.provoke(self)
+
+    def at_post_move(self, source_location, move_type="move", **kwargs):
+        """
+        Evennia ruft das, nachdem die Figur einen Raum betreten und ihn
+        sich angesehen hat. Angriffslustige Gegner dort greifen sie an.
+
+        Args:
+            source_location (Object): Woher sie kommt.
+            move_type (str): Die Art der Bewegung.
+            **kwargs: Was Evennia durchreicht.
+
+        """
+        super().at_post_move(source_location, move_type=move_type, **kwargs)
+        kampf.provoke(self)
 
     def at_object_delete(self):
         """

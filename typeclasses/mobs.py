@@ -46,11 +46,29 @@ class Mob(Character):
             lässt: der Name eines Prototyps und das Wort für die verwertete
             Leiche, etwa `("RATTENFELL", "abgezogen")`. Ohne Angabe lässt
             sich die Leiche nicht verwerten, gleich welcher Art sie ist.
+        aggressive (bool): Ob der Gegner von selbst angreift, sobald eine
+            Spielerfigur seinen Raum betritt.
+        pack (str): Der Name seines Trupps. Wird ein Gegner angegriffen,
+            greifen die anderen seines Trupps im Raum mit an. Ohne Angabe
+            hilft ihm niemand.
+        helps_pack (bool): Ob er selbst seinem Trupp beisteht. Ein Anführer
+            lässt sich helfen, ohne selbst zu helfen.
+        uses_damage_modifier (bool): Ob Stärke und Statur seinen Schaden
+            verändern. Bei kleinen Tieren aus, sonst zöge der Abzug für
+            Schwache ihren Biss auf fast nichts.
         desc (str): Die Beschreibung.
+
+    `aggressive`, `pack` und `helps_pack` lassen sich am einzelnen Gegner
+    überschreiben, etwa mit `set <gegner>/aggressive = False`.
 
     """
 
+    is_mob = True
     retaliates = True
+    aggressive = False
+    pack = None
+    helps_pack = True
+    uses_damage_modifier = True
     mob_level = 1
     grammar = {}
     stats = {}
@@ -80,6 +98,49 @@ class Mob(Character):
             item.location = self
             item.db.ruin_chance = ruin_chance
             self.equip(item)
+
+    def is_aggressive(self):
+        """
+        Sagt, ob dieser Gegner von selbst angreift.
+
+        Returns:
+            bool: Der Wert am einzelnen Gegner, sonst der seiner Klasse.
+
+        """
+        return bool(self.attributes.get("aggressive", default=self.aggressive))
+
+    def get_pack(self):
+        """
+        Nennt den Trupp dieses Gegners.
+
+        Returns:
+            str or None: Der Wert am einzelnen Gegner, sonst der seiner
+            Klasse.
+
+        """
+        return self.attributes.get("pack", default=self.pack)
+
+    def stands_by_pack(self):
+        """
+        Sagt, ob dieser Gegner seinem Trupp beisteht.
+
+        Returns:
+            bool: Der Wert am einzelnen Gegner, sonst der seiner Klasse.
+
+        """
+        return bool(self.attributes.get("helps_pack", default=self.helps_pack))
+
+    @property
+    def damage_modifier(self):
+        """
+        Der Schadensbonus aus Stärke und Statur; `(0, 0)`, wenn er für
+        diesen Gegner nicht zählt.
+
+        Returns:
+            tuple: Anzahl und Seitenzahl der Würfel.
+
+        """
+        return super().damage_modifier if self.uses_damage_modifier else (0, 0)
 
     def at_defeat(self, attacker):
         """
@@ -114,8 +175,123 @@ class Ratte(Mob):
     stats = {"str": 4, "con": 8, "dex": 16, "siz": 3, "int": 3, "pow": 6, "cha": 3}
     skill_values = {"close": 35, "dodge": 40}
     natural_weapon = ("einem Biss", "1W4")
-    xp_value = 10
+    xp_value = 5
     harvest = ("RATTENFELL", "abgezogen")
+
+
+class Riesenratte(Mob):
+    """
+    Eine Riesenratte: der gefährlichste Schädling des Kellers und der
+    einzige dort, der von selbst angreift.
+    """
+
+    grammar = {"gender": "f", "plural": "Riesenratten"}
+    desc = "Eine Ratte, groß wie ein Hund, mit gelben Zähnen und verfilztem, nassem Fell."
+    stats = {"str": 8, "con": 10, "dex": 14, "siz": 10, "int": 3, "pow": 6, "cha": 3}
+    skill_values = {"close": 55, "dodge": 45}
+    natural_weapon = ("einem Biss", "1W6+1")
+    uses_damage_modifier = False
+    aggressive = True
+    xp_value = 12
+    harvest = ("RATTENFELL", "abgezogen")
+
+
+class Fledermaus(Mob):
+    """Eine Fledermaus: kaum Trefferpunkte, schwer zu treffen, nie allein."""
+
+    grammar = {"gender": "f", "plural": "Fledermäuse"}
+    desc = "Eine große Fledermaus mit ledrigen Flügeln, die dir um den Kopf flattert."
+    stats = {"str": 3, "con": 4, "dex": 18, "siz": 3, "int": 3, "pow": 6, "cha": 3}
+    skill_values = {"close": 45, "dodge": 65}
+    natural_weapon = ("einem Biss", "1W4")
+    uses_damage_modifier = False
+    xp_value = 4
+    harvest = ("FLEDERMAUSFLUEGEL", "zerlegt")
+
+
+class Riesenassel(Mob):
+    """Eine Riesenassel: langsam, aber gut gepanzert und zäh."""
+
+    grammar = {"gender": "f", "plural": "Riesenasseln"}
+    desc = "Eine Assel, so lang wie dein Unterarm. Ihr grauer Panzer glänzt feucht."
+    stats = {"str": 8, "con": 10, "dex": 6, "siz": 10, "int": 1, "pow": 4, "cha": 1}
+    skill_values = {"close": 45, "dodge": 20}
+    natural_weapon = ("einem Biss", "1W6")
+    natural_armour = 3
+    uses_damage_modifier = False
+    xp_value = 8
+    harvest = ("CHITINPLATTE", "aufgebrochen")
+
+
+class Riesentausendfuessler(Mob):
+    """
+    Ein Riesentausendfüßler: flink, gepanzert und der eine Schädling der
+    tieferen Gänge, der von selbst angreift.
+    """
+
+    grammar = {"gender": "m", "plural": "Riesentausendfüßler"}
+    desc = (
+        "Ein armdicker Tausendfüßler, länger als ein Mensch, mit rostroten Panzergliedern und"
+        " zuckenden Kieferzangen."
+    )
+    stats = {"str": 10, "con": 10, "dex": 17, "siz": 7, "int": 1, "pow": 6, "cha": 1}
+    skill_values = {"close": 40, "dodge": 50}
+    natural_weapon = ("einem Biss", "1W6")
+    natural_armour = 2
+    uses_damage_modifier = False
+    aggressive = True
+    mob_level = 2
+    xp_value = 18
+    harvest = ("CHITINPLATTE", "aufgebrochen")
+
+
+class Rattensoldat(Mob):
+    """
+    Ein Rattensoldat: eine von der Riesenspinne mit Magie vergrößerte und
+    aufgestachelte Ratte, die ihre Herrin und ihre Kameraden verteidigt. Er
+    trägt eine Lederrüstung und führt einen Speer.
+    """
+
+    grammar = {"gender": "m", "plural": "Rattensoldaten", "oblique": "Rattensoldaten"}
+    desc = (
+        "Eine Ratte, groß wie ein Kalb, die aufrecht geht. Sie steckt in einer Lederrüstung,"
+        " hält einen Speer in den Pfoten, und in ihren Augen glimmt es unnatürlich."
+    )
+    stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 5, "pow": 8, "cha": 3}
+    skill_values = {"close": 55, "dodge": 45}
+    natural_weapon = ("einem Biss", "1W6")
+    gear = (("LANGSPEER", 50), ("LEDERRUESTUNG", 90))
+    uses_damage_modifier = False
+    pack = "spinnenbrut"
+    mob_level = 3
+    xp_value = 30
+    harvest = ("RATTENFELL", "abgezogen")
+
+
+class Riesenspinne(Mob):
+    """
+    Die Riesenspinne: der Endgegner unter dem Vorratskeller. Sie kann
+    sprechen, hat die Ratten mit Magie vergrößert und aufgestachelt und will
+    so mächtig werden, dass sie den Wirt angreifen kann. Ihr Panzer fängt
+    gewöhnliche Treffer weitgehend ab; ohne Vorbereitung ist sie kaum zu
+    schaffen. Ihre Rattensoldaten stehen ihr bei, sie ihnen nicht.
+    """
+
+    grammar = {"gender": "f", "plural": "Riesenspinnen"}
+    desc = (
+        "Eine Spinne, deren Leib einen Türrahmen füllen würde. Acht Augen mustern dich mit"
+        " unangenehmer Klugheit, und an ihren Kieferklauen glänzt es feucht."
+    )
+    stats = {"str": 16, "con": 14, "dex": 14, "siz": 12, "int": 14, "pow": 16, "cha": 8}
+    skill_values = {"close": 75, "dodge": 50}
+    natural_weapon = ("einem Biss", "1W8")
+    natural_armour = 5
+    loot = (("EDELSTEIN", 50),)
+    pack = "spinnenbrut"
+    helps_pack = False
+    mob_level = 5
+    xp_value = 120
+    harvest = ("SPINNENSEIDE", "ausgeweidet")
 
 
 class Ork(Mob):
