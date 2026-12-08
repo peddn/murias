@@ -16,6 +16,7 @@ from commands.figuren import CmdErschaffe, CmdSpiele
 from typeclasses.characters import Character
 
 from . import chargen, regeln
+from .testhilfe import NeutralTexts
 
 
 class TestNames(SimpleTestCase):
@@ -36,7 +37,7 @@ class TestNames(SimpleTestCase):
             self.assertEqual(chargen.name_problem(bad), "Ein Name hat 3 bis 20 Buchstaben.", bad)
 
 
-class TestCharacters(EvenniaCommandTest):
+class TestCharacters(NeutralTexts, EvenniaCommandTest):
     """Läuft mit den Einstellungen des Spiels, nicht mit Evennias Vorgaben."""
 
     def menu(self):

@@ -427,6 +427,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   ../evennia evennia test --settings settings.py world` (vorher einmal
   `secret_settings.py` erzeugen und `evennia migrate`, siehe
   `docs/entwicklungsumgebung.md`).
+- Tests, die Gegner erzeugen, hängen nicht an den Texten des Besitzers:
+  Das Mixin `NeutralTexts` (`world/testhilfe.py`) gibt allen Arten für die
+  Dauer eines Tests nichtssagende Texte ohne Varianten. Eine neue
+  Testklasse mit Gegnern bekommt es als erste Basisklasse.
 - Die meisten Tests laufen mit Evennias Vorgaben statt mit den
   Einstellungen des Spiels (englische Meldungen). Wer die Einstellungen
   braucht, nimmt `EvenniaCommandTest` statt `BaseEvenniaCommandTest`.

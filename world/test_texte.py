@@ -24,6 +24,7 @@ from world.wildlands.places import area_problems
 
 from . import ambient, prototypes, regeln
 from .gegnertexte import GEGNER
+from .testhilfe import NeutralTexts
 
 
 class TestTexts(SimpleTestCase):
@@ -129,7 +130,7 @@ class TestMaps(SimpleTestCase):
             self.assertFalse(area["options"]["wildlands"]["outdoor"])
 
 
-class TestAmbient(EvenniaCommandTest):
+class TestAmbient(NeutralTexts, EvenniaCommandTest):
     """Beschreibungen und Raummeldungen an lebenden Gegnern."""
 
     def mob(self, prototype_key):

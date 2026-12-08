@@ -23,9 +23,10 @@ from typeclasses.gear import Gear
 from typeclasses.mobs import Mob, Ork, Ratte
 
 from . import kampf, regeln
+from .testhilfe import NeutralTexts
 
 
-class TestCombat(EvenniaCommandTest):
+class TestCombat(NeutralTexts, EvenniaCommandTest):
     """
     `char1` und `char2` sind Menschen mit den Startwerten: alle
     Charakteristiken 8, Trefferpunkte 8, Ausweichen 18, die Kampffertigkeiten
@@ -92,7 +93,7 @@ class TestCombat(EvenniaCommandTest):
         self.assertEqual(rat.attack_skill(), "close")
         self.assertEqual(rat.parry_skill(), "close")
         self.assertEqual(rat.attack_phrase(), "einem Biss")
-        self.assertIn("scharfen Zähnen", rat.get_display_desc(self.char1))
+        self.assertEqual(rat.get_display_desc(self.char1), "(Probetext.)")
         self.assertTrue(rat.access(self.char1, "attack"))
 
     def test_orc(self):

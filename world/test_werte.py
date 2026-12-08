@@ -21,9 +21,10 @@ from commands.werte import (
 )
 
 from . import regeln
+from .testhilfe import NeutralTexts
 
 
-class TestValues(EvenniaCommandTest):
+class TestValues(NeutralTexts, EvenniaCommandTest):
     """Läuft mit den Einstellungen des Spiels: `char1` ist eine Figur von murias."""
 
     def set_values(self, **values):

@@ -73,7 +73,16 @@ GEGNER = {
     "Ratte": {
         "desc": "Eine flinke, stinkende Ratte. Sie sieht mit ihren scharfen Zähnen nicht ganz"
         " ungefährlich aus.",
-        "ambient": [],
+        "ambient": [
+            "{Wer} stellt sich auf die Hinterbeine und Schnuppert interessiert. Hat sie"
+            " vielleicht etwas gewittert?",
+            "{Wer} versucht die Wand hochzuklettern, versagt dabei jedoch kläglich.",
+        ],
+        "variants": [
+            {"adjective": "grau"},
+            {"adjective": "neugierig"},
+            {"adjective": "dick"},
+        ],
     },
     "Fledermaus": {
         "desc": "(Beschreibung fehlt.)",
