@@ -530,7 +530,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         rat.db.combat_target = self.char1
         self.round(20, 50, 2, 4)
         self.assertEqual(self.char1.traits.hp.value, 6)
-        self.assertEqual(dict(self.char1.db.recovery), {"hp": 30})  # Konstitution 8
+        self.assertEqual(dict(self.char1.db.recovery), {"hp": 100})  # Konstitution 8
         self.text(self.char1)
         # solange die Ratte angreift, tut der Zeitgeber nichts
         self.assertTrue(self.char1.in_combat())
@@ -555,7 +555,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.char1.start_recovery("mp")
         self.char1.start_recovery("mp")  # ein zweites Mal ändert nichts
         self.char1.start_recovery("hp")  # voll: nichts zu tun
-        self.assertEqual(dict(self.char1.db.recovery), {"mp": 15})
+        self.assertEqual(dict(self.char1.db.recovery), {"mp": 50})
         self.char1.recover("mp")
         self.assertEqual(self.text(self.char1), "|cMP +1|n (13 von 14)")
         self.char1.stop_recovery("mp")
@@ -577,19 +577,19 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.char1.traits.hp.current = 5
         self.assertIsNone(self.char1.db.recovery)
         self.char1.at_post_puppet()
-        self.assertEqual(dict(self.char1.db.recovery), {"hp": 30})
+        self.assertEqual(dict(self.char1.db.recovery), {"hp": 100})
 
     def test_dead_mob_leaves_no_timer(self):
         rat = self.mob()
         rat.traits.hp.current = 3
         rat.start_recovery("hp")
-        self.assertEqual(len(TICKER_HANDLER.all(30)[30]), 1)  # Konstitution 8: alle 30 s
+        self.assertEqual(len(TICKER_HANDLER.all(100)[100]), 1)  # Konstitution 8: alle 100 s
         self.char1.db.combat_target = rat
         self.give("LANGSCHWERT")
         self.char1.traits.close.points = 30
         self.round(10, 80, 6)
         self.assertIsNone(rat.pk)
-        self.assertEqual((TICKER_HANDLER.all(30) or {30: {}})[30], {})
+        self.assertEqual((TICKER_HANDLER.all(100) or {100: {}})[100], {})
 
     def test_mob_is_a_character_with_values(self):
         self.assertTrue(issubclass(Mob, type(self.char1)))
