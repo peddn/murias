@@ -353,26 +353,19 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   - Die Plätze sollen benannt sein: Haupthand, Nebenhand und für
     Rüstungsteile Arme, Beine, Torso, Kopf. Bisher gibt es `haupthand`,
     `nebenhand` und einen Platz `körper` für die ganze Rüstung.
-    Entschieden ist Weg a: Jedes Teil hat den Wert seines Materials und
-    ein Gewicht je Platz; der Rüstungswert der Figur ist die gewichtete
-    Summe, eine volle Rüstung aus einem Material ergibt genau den Wert
-    des SRD. Mit Gewichten entstünden Bruchteile; der Besitzer wollte
-    stattdessen eine Tabelle mit ganzen Punkten je Teil (09.12.2026).
-    Vorschlag von Claude, vom Besitzer noch nicht bestätigt; jede Zeile
-    ergibt den Wert des SRD:
-
-    | Material | Torso | Beine | Arme | Kopf | Summe |
-    |---|---|---|---|---|---|
-    | Leder | 1 | 1 | 0 | 0 | 2 |
-    | Ringpanzer | 1 | 1 | 1 | 0 | 3 |
-    | Schuppenpanzer | 1 | 1 | 1 | 1 | 4 |
-    | Kettenhemd | 2 | 1 | 1 | 1 | 5 |
-    | Plattenpanzer | 2 | 2 | 1 | 1 | 6 |
-
-    Schwächen: Teile mit 0 schützen nicht (weglassen oder nur zur Zierde);
-    viele Teile eines Platzes sind gleich gut und unterscheiden sich erst
-    durch die Last; gemischt kommt man mit leichteren Teilen auf den Wert
-    einer vollen Rüstung. Mit umzubauen: Prototypen (aus fünf Rüstungen werden bis zu
+    Stand des Gesprächs (09.12.2026), noch nicht entschieden: Der
+    Besitzer will, dass man Teile frei mischen kann (Lederhose und
+    Eisenhelm) und jedes Teil mindestens 1 schützt. Vier Zonen: Arme,
+    Beine, Torso, Kopf; je Teil 1 bis 6 (oder bis 10). Eine Tabelle von
+    Claude mit ganzen Punkten, die sich zum Wert des SRD summieren (Teile
+    mit 0), hat er verworfen. Claudes Antwort: Die Summe aller Teile (4
+    bis 24) taugt nicht als Abzug je Treffer, weil Waffen 1W4 bis 2W8
+    Schaden machen. Empfohlen: Jeder Treffer würfelt eine Zone aus, nur
+    das Teil dort schützt, mit seinem vollen Wert; die Zone wählt nur die
+    Rüstung, eigene Trefferpunkte je Zone gibt es nicht. Dann bleiben
+    Schaden, Trefferpunkte und die Skala 1 bis 6 des SRD, wie sie sind.
+    Alternative: Durchschnitt der vier Zonen, mit Bruchteilen.
+    Mit umzubauen: Prototypen (aus fünf Rüstungen werden bis zu
     zwanzig Teile), Startausrüstung, Beute von Rattensoldat und Ork,
     vorhandene Figuren, die Last.
 - **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
@@ -1104,9 +1097,10 @@ README des Contribs nennt sie als Voraussetzung.
 - Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), keine Erholung im
   Kampf (07.12.2026). `RECOVERY_BASE` ist 200 statt 60, weil die Erholung
   beim Spielen viel zu schnell war (09.12.2026).
-- Rüstungsteile: Plätze Haupthand, Nebenhand, Arme, Beine, Torso, Kopf.
-  Die Teile zählen anteilig zu einem einzigen Rüstungswert (Weg a); keine
-  Trefferzonen (09.12.2026). Noch nicht gebaut, siehe Abschnitt 0.
+- Rüstungsteile: Plätze Haupthand, Nebenhand, Arme, Beine, Torso, Kopf;
+  Teile lassen sich frei mischen, jedes schützt mindestens 1
+  (09.12.2026). Wie die Teile im Kampf zählen, ist offen, siehe
+  Abschnitt 0. Noch nicht gebaut.
 - `rüste` soll mehrere Gegenstände in einem Befehl anlegen können, etwa
   `rüste schwert und schild aus` (09.12.2026). Noch nicht gebaut.
 - Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
