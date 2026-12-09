@@ -38,8 +38,9 @@ class CmdSpielstand(Command):
         caller = self.caller
         hp, mp = caller.traits.hp, caller.traits.mp
 
-        def listed(slot_type):
-            names = numbered_names(caller.equipped(slot_type), caller, case="nom")
+        def listed(*slot_types):
+            items = [item for slot_type in slot_types for item in caller.equipped(slot_type)]
+            names = numbered_names(items, caller, case="nom")
             return iter_to_str(names, endsep=" und") or "nichts"
 
         lines = [
@@ -48,7 +49,7 @@ class CmdSpielstand(Command):
             f"   Wachstumspunkte: {caller.growth_points}",
             f"  Trefferpunkte: {hp.value} von {hp.max}   Magiepunkte: {mp.value} von {mp.max}",
             f"  In den Händen: {listed('hand')}",
-            f"  Am Körper:     {listed('body')}",
+            f"  Am Körper:     {listed(*regeln.ZONES)}",
         ]
         target = caller.db.combat_target
         if target and target.location == caller.location:

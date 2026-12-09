@@ -86,7 +86,8 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
                         mob.traits.hp.max,
                         mob.traits.close.value,
                         mob.traits.dodge.value,
-                        mob.armour_points,
+                        # von Natur aus oder als Rüstung, in jeder Zone gleich
+                        mob.armour_at("torso"),
                         mob.xp_value,
                         mob.is_aggressive(),
                     ),
@@ -109,12 +110,16 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
     def test_rat_soldier_carries_spear_and_leather(self):
         soldier = self.mob("RATTENSOLDAT")
         self.assertEqual(
-            {name: slot["item"] and slot["item"].key for name, slot in soldier.db.slots.items()},
-            {"haupthand": "Langspeer", "nebenhand": "Langspeer", "körper": "Lederrüstung"},
+            [soldier.db.slots[name]["item"].key for name in ("haupthand", "nebenhand")],
+            ["Langspeer", "Langspeer"],
         )
         self.assertEqual(soldier.attack_phrase(), "dem Langspeer")
         self.assertEqual(soldier.max_damage(), 8)
-        self.assertEqual(soldier.armour_points, 2)
+        # Leder in jeder Zone, und die Meldungen nennen bei ihm die Zone
+        self.assertEqual([soldier.armour_at(zone) for zone in regeln.ZONES], [2, 2, 2, 2])
+        self.assertEqual(len(soldier.contents), 5)
+        self.assertTrue(soldier.has_zones)
+        self.assertFalse(self.mob("RIESENRATTE").has_zones)
         # die anderen Schädlinge tragen nichts
         for key in ("RIESENRATTE", "FLEDERMAUS", "RIESENASSEL", "RIESENTAUSENDFUESSLER"):
             self.assertEqual(self.mob(key).contents, [], key)
@@ -122,9 +127,10 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         with patch("typeclasses.mobs.roll", return_value=60):
             soldier.at_defeat(self.char1)
         corpse = [obj for obj in self.room2.contents if isinstance(obj, Corpse)][0]
+        # der Speer blieb heil, die vier Teile aus Leder sind zerfetzt
         self.assertEqual(
-            sorted(obj.get_numbered_name(1, None, return_string=True) for obj in corpse.contents),
-            ["ein Langspeer", "eine zerfetzte Lederrüstung"],
+            sorted(obj.adjective or obj.key for obj in corpse.contents),
+            ["Langspeer", "zerfetzt", "zerfetzt", "zerfetzt", "zerfetzt"],
         )
 
     def test_names(self):

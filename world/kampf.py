@@ -21,6 +21,7 @@ parieren. Wer den Raum verlässt, ist dem Kampf entkommen.
 """
 
 from evennia.contrib.base_systems.german.german import named
+from evennia.contrib.rpg.dice import roll
 
 from typeclasses.scripts import Script
 
@@ -254,30 +255,36 @@ def _attack(attacker, victim, room, defences):
         victim.msg(f"{a_seen} greift dich an, doch {mine}.")
         room.msg_contents(f"{a_any} greift {v_any} an, doch der Angriff {how}.", exclude=others)
     else:
+        # Jeder Treffer landet in einer Zone; nur die Rüstung dort schützt.
+        # Genannt wird die Zone nur bei Wesen, die Rüstungsteile tragen.
+        zone = regeln.hit_zone(roll(1, 100))
+        where = f" {regeln.ZONE_PHRASES[zone]}" if victim.has_zones else ""
         if result == regeln.HIT_MAX:
             damage, mark = attacker.max_damage(), "|rVolltreffer!|n "
         else:
-            damage, mark = regeln.damage_taken(*attacker.roll_damage(), victim.armour_points), ""
+            damage = regeln.damage_taken(*attacker.roll_damage(), victim.armour_at(zone))
+            mark = ""
         victim.traits.hp.current -= damage
         victim.start_recovery("hp")
         if damage:
             attacker.msg(
-                f"{mark}Du triffst {v_own} mit {attacker.attack_phrase(attacker)}: "
+                f"{mark}Du triffst {v_own} mit {attacker.attack_phrase(attacker)}{where}: "
                 f"{damage} Schaden."
             )
             victim.msg(
-                f"{mark}{a_seen} trifft dich mit {attacker.attack_phrase(victim)}: "
+                f"{mark}{a_seen} trifft dich mit {attacker.attack_phrase(victim)}{where}: "
                 f"{damage} Schaden."
             )
             room.msg_contents(
-                f"{mark}{a_any} trifft {v_any} mit {attacker.attack_phrase(None)}.",
+                f"{mark}{a_any} trifft {v_any} mit {attacker.attack_phrase(None)}{where}.",
                 exclude=others,
             )
         else:
-            attacker.msg(f"Du triffst {v_own}, doch die Rüstung fängt den Treffer ab.")
-            victim.msg(f"{a_seen} trifft dich, doch deine Rüstung fängt den Treffer ab.")
+            attacker.msg(f"Du triffst {v_own}{where}, doch die Rüstung fängt den Treffer ab.")
+            victim.msg(f"{a_seen} trifft dich{where}, doch deine Rüstung fängt den Treffer ab.")
             room.msg_contents(
-                f"{a_any} trifft {v_any}, doch die Rüstung fängt den Treffer ab.", exclude=others
+                f"{a_any} trifft {v_any}{where}, doch die Rüstung fängt den Treffer ab.",
+                exclude=others,
             )
 
     for fumbler, fumbles in ((attacker, attacker_fumbles), (victim, victim_fumbles)):

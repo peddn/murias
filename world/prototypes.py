@@ -100,6 +100,9 @@ See the `spawn` command and `evennia.prototypes.spawner.spawn` for more info.
 # ----------------------------------------------------------------------
 
 
+from world import regeln
+
+
 def _weapon(key, gender, plural, damage, hands=1, enc=1, skill="close", material="eisen", **more):
     """Baut den Prototyp einer Waffe."""
     return {
@@ -132,8 +135,8 @@ def _shield(adjective, damage, enc):
     )
 
 
-def _armour(key, gender, plural, points, enc, material="eisen", ruined="zerrissen"):
-    """Baut den Prototyp einer Rüstung."""
+def _armour(key, gender, plural, zone, points, enc, material="eisen", ruined="zerrissen"):
+    """Baut den Prototyp eines Rüstungsteils für eine Zone."""
     return {
         "material": material,
         "ruined_adjective": ruined,
@@ -141,6 +144,7 @@ def _armour(key, gender, plural, points, enc, material="eisen", ruined="zerrisse
         "key": key,
         "gender": gender,
         "plural": plural,
+        "slot_type": zone,
         "armour_points": points,
         "encumbrance": enc,
     }
@@ -180,12 +184,67 @@ KLEINER_SCHILD = _shield("klein", "1W4", 1)
 MITTLERER_SCHILD = _shield("mittler", "1W6", 2)
 GROSSER_SCHILD = _shield("groß", "1W8", 3)
 
-# Rüstungen
-LEDERRUESTUNG = _armour("Lederrüstung", "f", "Lederrüstungen", 2, 3, "leder", "zerfetzt")
-RINGPANZER = _armour("Ringpanzer", "m", "Ringpanzer", 3, 5)
-SCHUPPENPANZER = _armour("Schuppenpanzer", "m", "Schuppenpanzer", 4, 7)
-KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
-PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12, ruined="zerbeult")
+# ----------------------------------------------------------------------
+# Rüstungsteile: je Stufe (`regeln.ARMOUR_GRADES`) eines für jede Zone
+# (`regeln.ZONES`). Der Prototyp heißt <STUFE>_<ZONE>, etwa LEDER_BEINE;
+# ein Builder erzeugt ihn mit `spawn LEDER_BEINE`.
+#
+# Die Namen schreibt der Besitzer. Was hier steht, sind Platzhalter nach
+# einem Schema ("Lederbeinschutz"); je Teil Name, Geschlecht (m, f, n) und
+# Mehrzahl. Ein Teil, das es nicht geben soll, einfach streichen.
+# ----------------------------------------------------------------------
+
+_ARMOUR_NAMES = {
+    ("STOFF", "kopf"): ("Stoffkopfschutz", "m", "Stoffkopfschutze"),
+    ("STOFF", "torso"): ("Stofftorsoschutz", "m", "Stofftorsoschutze"),
+    ("STOFF", "arme"): ("Stoffarmschutz", "m", "Stoffarmschutze"),
+    ("STOFF", "beine"): ("Stoffbeinschutz", "m", "Stoffbeinschutze"),
+    ("LEDER", "kopf"): ("Lederkopfschutz", "m", "Lederkopfschutze"),
+    ("LEDER", "torso"): ("Ledertorsoschutz", "m", "Ledertorsoschutze"),
+    ("LEDER", "arme"): ("Lederarmschutz", "m", "Lederarmschutze"),
+    ("LEDER", "beine"): ("Lederbeinschutz", "m", "Lederbeinschutze"),
+    ("RING", "kopf"): ("Ringkopfschutz", "m", "Ringkopfschutze"),
+    ("RING", "torso"): ("Ringtorsoschutz", "m", "Ringtorsoschutze"),
+    ("RING", "arme"): ("Ringarmschutz", "m", "Ringarmschutze"),
+    ("RING", "beine"): ("Ringbeinschutz", "m", "Ringbeinschutze"),
+    ("SCHUPPEN", "kopf"): ("Schuppenkopfschutz", "m", "Schuppenkopfschutze"),
+    ("SCHUPPEN", "torso"): ("Schuppentorsoschutz", "m", "Schuppentorsoschutze"),
+    ("SCHUPPEN", "arme"): ("Schuppenarmschutz", "m", "Schuppenarmschutze"),
+    ("SCHUPPEN", "beine"): ("Schuppenbeinschutz", "m", "Schuppenbeinschutze"),
+    ("KETTEN", "kopf"): ("Kettenkopfschutz", "m", "Kettenkopfschutze"),
+    ("KETTEN", "torso"): ("Kettentorsoschutz", "m", "Kettentorsoschutze"),
+    ("KETTEN", "arme"): ("Kettenarmschutz", "m", "Kettenarmschutze"),
+    ("KETTEN", "beine"): ("Kettenbeinschutz", "m", "Kettenbeinschutze"),
+    ("PLATTEN", "kopf"): ("Plattenkopfschutz", "m", "Plattenkopfschutze"),
+    ("PLATTEN", "torso"): ("Plattentorsoschutz", "m", "Plattentorsoschutze"),
+    ("PLATTEN", "arme"): ("Plattenarmschutz", "m", "Plattenarmschutze"),
+    ("PLATTEN", "beine"): ("Plattenbeinschutz", "m", "Plattenbeinschutze"),
+}
+
+# Je Stufe: Rohstoff, das Wort für den unbrauchbaren Rest und die Last der
+# vollen Rüstung nach dem Regelwerk. Die Last eines Teils ist sein Anteil
+# daran nach der Größe seiner Zone; sie wird noch nicht ausgewertet.
+_ARMOUR_GRADES = {
+    "STOFF": ("stoff", "zerrissen", 1),
+    "LEDER": ("leder", "zerfetzt", 3),
+    "RING": ("eisen", "zerrissen", 5),
+    "SCHUPPEN": ("eisen", "zerrissen", 7),
+    "KETTEN": ("eisen", "zerrissen", 8),
+    "PLATTEN": ("eisen", "zerbeult", 12),
+}
+
+for (_grade, _zone), (_key, _gender, _plural) in _ARMOUR_NAMES.items():
+    _material, _ruined, _enc = _ARMOUR_GRADES[_grade]
+    globals()[f"{_grade}_{_zone.upper()}"] = _armour(
+        _key,
+        _gender,
+        _plural,
+        _zone,
+        regeln.ARMOUR_GRADES[_grade],
+        round(_enc * dict(regeln.ZONE_CHANCES)[_zone] / 100),
+        _material,
+        _ruined,
+    )
 
 # ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die

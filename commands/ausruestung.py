@@ -13,11 +13,15 @@ import re
 from evennia import CmdSet
 from evennia.contrib.base_systems.german.german import named
 
-from typeclasses.gear import Gear
+from typeclasses.gear import Armour, Gear
 
 from .command import Command
 
-_RUESTE_USAGE = "Verwendung: rüste <Gegenstand> aus, oder: rüste <Gegenstand> in <Platz> aus"
+_RUESTE_USAGE = (
+    "Verwendung: rüste <Gegenstand> aus, rüste <Gegenstand> und <Gegenstand> aus,"
+    " oder: rüste <Gegenstand> in <Platz> aus"
+)
+_AND = r"\s+und\s+|\s*,\s*"
 
 
 def parse_rueste(args):
@@ -25,25 +29,30 @@ def parse_rueste(args):
     Zerlegt, was hinter `rüste` steht.
 
     Args:
-        args (str): Etwa "das Schwert aus" oder "den Zweihänder in
-            haupthand und nebenhand aus".
+        args (str): Etwa "das Schwert aus", "das Schwert und den Schild
+            aus" oder "den Zweihänder in haupthand und nebenhand aus".
 
     Returns:
-        tuple: Der Name des Gegenstands und die Liste der genannten Plätze
-        (leer, wenn keine genannt sind). `None`, wenn die Eingabe nicht
-        die Form des Befehls hat.
+        tuple: Die Liste der Namen der Gegenstände und die Liste der
+        genannten Plätze (leer, wenn keine genannt sind). Vor "in" trennt
+        "und" Gegenstände, danach Plätze; Plätze lassen sich nur für einen
+        einzelnen Gegenstand nennen. `None`, wenn die Eingabe nicht die
+        Form des Befehls hat.
 
     """
     match = re.fullmatch(r"\s*(.+?)\s+aus\s*", args, re.IGNORECASE)
     if not match:
         return None
-    item, slots = match.group(1), []
-    if placed := re.fullmatch(r"(.+?)\s+in(\s+.*)?", item, re.IGNORECASE):
-        item, places = placed.group(1), placed.group(2) or ""
-        slots = [name.lower() for name in re.split(r"\s+und\s+|\s*,\s*", places.strip()) if name]
+    items, slots = match.group(1), []
+    if placed := re.fullmatch(r"(.+?)\s+in(\s+.*)?", items, re.IGNORECASE):
+        items, places = placed.group(1), placed.group(2) or ""
+        slots = [name.lower() for name in re.split(_AND, places.strip()) if name]
         if not slots:
             return None
-    return item.strip(), slots
+    names = [name.strip() for name in re.split(_AND, items.strip(), flags=re.IGNORECASE) if name]
+    if not names or (slots and len(names) > 1):
+        return None
+    return names, slots
 
 
 class CmdRueste(Command):
@@ -52,15 +61,19 @@ class CmdRueste(Command):
 
     Verwendung:
       rüste <Gegenstand> aus
+      rüste <Gegenstand> und <Gegenstand> aus
       rüste <Gegenstand> in <Platz> aus
       rüste <Gegenstand> in <Platz> und <Platz> aus
 
-    Nimmt eine Waffe oder einen Schild in die Hand oder legt eine Rüstung
-    an. Ohne Angabe eines Platzes kommt das Stück in die erste freie Hand;
-    eine zweihändige Waffe braucht beide. Deine Plätze zeigt "ausrüstung".
+    Nimmt eine Waffe oder einen Schild in die Hand oder legt ein
+    Rüstungsteil an. Ohne Angabe eines Platzes kommt eine Waffe in die
+    erste freie Hand; eine zweihändige braucht beide. Ein Rüstungsteil
+    gehört an Kopf, Torso, Arme oder Beine. Mehrere Stücke auf einmal
+    trennst du mit "und" oder Komma. Deine Plätze zeigt "ausrüstung".
 
     Beispiele:
       rüste das Kurzschwert aus
+      rüste das Kurzschwert und den Schild aus
       rüste den Schild in nebenhand aus
     """
 
@@ -70,13 +83,26 @@ class CmdRueste(Command):
     help_category = "Ausrüstung"
 
     def func(self):
-        """Sucht das Stück im Besitz und legt es an."""
-        caller = self.caller
+        """Sucht die Stücke im Besitz und legt sie der Reihe nach an."""
         parsed = parse_rueste(self.args)
         if not parsed:
             self.msg(_RUESTE_USAGE)
             return
-        name, slots = parsed
+        names, slots = parsed
+        for name in names:
+            self.equip(name, slots)
+
+    def equip(self, name, slots):
+        """
+        Legt ein Stück an und meldet es.
+
+        Args:
+            name (str): Wie der Spieler das Stück genannt hat.
+            slots (list): Die genannten Plätze; leer, wenn keine genannt
+                sind.
+
+        """
+        caller = self.caller
         item = caller.search(
             name,
             location=caller,
@@ -150,6 +176,8 @@ class CmdAusruestung(Command):
       ausrüstung
 
     Zeigt deine Plätze für Ausrüstung und was du dort führst oder trägst.
+    Ein Rüstungsteil schützt nur die Stelle, an der du es trägst; die Zahl
+    dahinter ist der Schaden, den es von einem Treffer dort abzieht.
     Alles, was du bei dir hast, zeigt "besitz".
     """
 
@@ -161,10 +189,13 @@ class CmdAusruestung(Command):
     def func(self):
         """Gibt die Plätze mit ihrem Inhalt aus."""
         caller = self.caller
+        caller.ensure_slots()
         lines = ["|wDeine Ausrüstung:|n"]
         for name, slot in caller.db.slots.items():
             item = slot["item"]
             what = named(item, caller, definite=False) if item else "nichts"
+            if isinstance(item, Armour):
+                what += f" (Rüstung {item.armour_points})"
             lines.append(f"  {name.capitalize() + ':':<11}{what}")
         self.msg("\n".join(lines))
 
