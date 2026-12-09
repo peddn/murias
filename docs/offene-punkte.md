@@ -356,10 +356,23 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     Entschieden ist Weg a: Jedes Teil hat den Wert seines Materials und
     ein Gewicht je Platz; der Rüstungswert der Figur ist die gewichtete
     Summe, eine volle Rüstung aus einem Material ergibt genau den Wert
-    des SRD. Dabei entstehen Bruchteile. Vorschlag von Claude, vom
-    Besitzer noch nicht bestätigt: genau rechnen und erst am Ende auf
-    eine ganze Zahl runden, weil Schaden und Trefferpunkte ganze Zahlen
-    sind. Mit umzubauen: Prototypen (aus fünf Rüstungen werden bis zu
+    des SRD. Mit Gewichten entstünden Bruchteile; der Besitzer wollte
+    stattdessen eine Tabelle mit ganzen Punkten je Teil (09.12.2026).
+    Vorschlag von Claude, vom Besitzer noch nicht bestätigt; jede Zeile
+    ergibt den Wert des SRD:
+
+    | Material | Torso | Beine | Arme | Kopf | Summe |
+    |---|---|---|---|---|---|
+    | Leder | 1 | 1 | 0 | 0 | 2 |
+    | Ringpanzer | 1 | 1 | 1 | 0 | 3 |
+    | Schuppenpanzer | 1 | 1 | 1 | 1 | 4 |
+    | Kettenhemd | 2 | 1 | 1 | 1 | 5 |
+    | Plattenpanzer | 2 | 2 | 1 | 1 | 6 |
+
+    Schwächen: Teile mit 0 schützen nicht (weglassen oder nur zur Zierde);
+    viele Teile eines Platzes sind gleich gut und unterscheiden sich erst
+    durch die Last; gemischt kommt man mit leichteren Teilen auf den Wert
+    einer vollen Rüstung. Mit umzubauen: Prototypen (aus fünf Rüstungen werden bis zu
     zwanzig Teile), Startausrüstung, Beute von Rattensoldat und Ork,
     vorhandene Figuren, die Last.
 - **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
