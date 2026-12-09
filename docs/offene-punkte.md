@@ -353,18 +353,21 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   - Die Plätze sollen benannt sein: Haupthand, Nebenhand und für
     Rüstungsteile Arme, Beine, Torso, Kopf. Bisher gibt es `haupthand`,
     `nebenhand` und einen Platz `körper` für die ganze Rüstung.
-    Stand des Gesprächs (09.12.2026), noch nicht entschieden: Der
-    Besitzer will, dass man Teile frei mischen kann (Lederhose und
-    Eisenhelm) und jedes Teil mindestens 1 schützt. Vier Zonen: Arme,
-    Beine, Torso, Kopf; je Teil 1 bis 6 (oder bis 10). Eine Tabelle von
-    Claude mit ganzen Punkten, die sich zum Wert des SRD summieren (Teile
-    mit 0), hat er verworfen. Claudes Antwort: Die Summe aller Teile (4
-    bis 24) taugt nicht als Abzug je Treffer, weil Waffen 1W4 bis 2W8
-    Schaden machen. Empfohlen: Jeder Treffer würfelt eine Zone aus, nur
-    das Teil dort schützt, mit seinem vollen Wert; die Zone wählt nur die
-    Rüstung, eigene Trefferpunkte je Zone gibt es nicht. Dann bleiben
-    Schaden, Trefferpunkte und die Skala 1 bis 6 des SRD, wie sie sind.
-    Alternative: Durchschnitt der vier Zonen, mit Bruchteilen.
+    Entschieden vom Besitzer (09.12.2026):
+    - Teile lassen sich frei mischen (Lederhose und Eisenhelm).
+    - Vier Zonen: Arme, Beine, Torso, Kopf. Jeder Treffer würfelt eine
+      Zone aus; nur das Teil dort schützt, mit seinem vollen Wert. Die
+      Zone wählt nur die Rüstung; eigene Trefferpunkte je Zone gibt es
+      nicht. Schaden und Trefferpunkte bleiben, wie sie sind.
+    - Ein Teil schützt mit 1 bis 6; die Skala bleibt nach oben offen für
+      später.
+    - Sechs Stufen: Stoff 1 (neu), Leder 2, Ringpanzer 3, Schuppenpanzer
+      4, Kettenhemd 5, Plattenpanzer 6.
+
+    Noch offen: wie oft welche Zone getroffen wird (Vorschlag von Claude:
+    Torso 40 %, Beine 30 %, Arme 20 %, Kopf 10 %); die Namen der Teile
+    (sie stammen vom Besitzer); ob eine Meldung die Zone nennt; die
+    Last je Teil. Tiere behalten einen natürlichen Wert für alle Zonen.
     Mit umzubauen: Prototypen (aus fünf Rüstungen werden bis zu
     zwanzig Teile), Startausrüstung, Beute von Rattensoldat und Ork,
     vorhandene Figuren, die Last.
@@ -1098,9 +1101,11 @@ README des Contribs nennt sie als Voraussetzung.
   Kampf (07.12.2026). `RECOVERY_BASE` ist 200 statt 60, weil die Erholung
   beim Spielen viel zu schnell war (09.12.2026).
 - Rüstungsteile: Plätze Haupthand, Nebenhand, Arme, Beine, Torso, Kopf;
-  Teile lassen sich frei mischen, jedes schützt mindestens 1
-  (09.12.2026). Wie die Teile im Kampf zählen, ist offen, siehe
-  Abschnitt 0. Noch nicht gebaut.
+  Teile lassen sich frei mischen. Jeder Treffer würfelt eine der vier
+  Zonen aus, nur das Teil dort schützt. Ein Teil schützt mit 1 bis 6
+  (nach oben offen): Stoff 1, Leder 2, Ringpanzer 3, Schuppenpanzer 4,
+  Kettenhemd 5, Plattenpanzer 6 (09.12.2026). Noch nicht gebaut;
+  Einzelheiten in Abschnitt 0.
 - `rüste` soll mehrere Gegenstände in einem Befehl anlegen können, etwa
   `rüste schwert und schild aus` (09.12.2026). Noch nicht gebaut.
 - Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
