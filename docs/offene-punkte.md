@@ -344,6 +344,20 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     kritisch 3, Patzer 0); ein Prozent kostet 1, je volle 10 % des Werts
     1 mehr, also 150 bis 50 % und 550 bis 100 %. Stand in
     `db.crafts` der Figur, Anzeige unter `fertigkeiten`.
+- **Beim Spielen aufgefallen** (Besitzer, 09.12.2026; später bearbeiten):
+  - `rüste … aus` nimmt nur einen Gegenstand je Befehl.
+  - Die Plätze sollen benannt sein: Haupthand, Nebenhand und für
+    Rüstungsteile Arme, Beine, Torso, Kopf. Bisher gibt es `haupthand`,
+    `nebenhand` und einen Platz `körper` für die ganze Rüstung. Offen ist,
+    wie Rüstungsteile zum Regelwerk passen, das eine Rüstung mit einem
+    Wert für den ganzen Körper kennt und keine Trefferzonen. Besprochene
+    Wege: (a) die Teile zählen anteilig zu einem Gesamtwert, (b)
+    Trefferzonen mit eigenem Wert je Zone. Noch nicht entschieden.
+  - Die Erholung der Trefferpunkte ist viel zu schnell („nach gefühlt
+    einer Minute wieder fit“). Stellschraube: `regeln.RECOVERY_BASE`
+    (60); eine Figur mit Konstitution 12 bekommt damit alle 20 Sekunden
+    einen Punkt. Das untergräbt den Leitgedanken des Dungeons (Abnutzung
+    macht das Handwerk nötig).
 - **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
   - Lehrmeister, bei denen man steigert, statt jederzeit.
   - Fertigkeiten über 100; der Überschuss könnte die Abwehr des Gegners
