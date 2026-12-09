@@ -132,10 +132,10 @@ HIT_MAX = "Volltreffer"
 # von selbst zurück, immer ein Punkt auf einmal. RECOVERY_BASE geteilt durch
 # ein Viertel der Charakteristik (Konstitution oder Seelenkraft) ergibt die
 # Sekunden bis zum nächsten Punkt.
-# Mit 150 wartet eine Figur mit Konstitution 12 genau 50 Sekunden je Punkt
-# und ist von null nach etwa zehn Minuten wieder voll (Entscheidung des
+# Mit 120 wartet eine Figur mit Konstitution 12 genau 40 Sekunden je Punkt
+# und ist von null nach etwa acht Minuten wieder voll (Entscheidung des
 # Besitzers, 09.12.2026; vorher 60, das war beim Spielen viel zu schnell).
-RECOVERY_BASE = 150
+RECOVERY_BASE = 120
 
 # Rohstoffe für das Handwerk: Schlüssel zu Namen. Der Schlüssel ist zugleich
 # die Marke, die ein Rohstoff in der Gruppe MATERIAL_CATEGORY trägt; das ist

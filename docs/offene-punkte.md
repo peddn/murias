@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 273.
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 274.
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -93,10 +93,18 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     `PLATTEN_KOPF` (Stufen STOFF, LEDER, RING, SCHUPPEN, KETTEN, PLATTEN;
     Zonen KOPF, TORSO, ARME, BEINE). Die alten fünf Rüstungen
     (`LEDERRUESTUNG` bis `PLATTENPANZER`) gibt es nicht mehr.
-  - **Die Namen der Teile sind Platzhalter** nach einem Schema
-    („Lederbeinschutz“); der Besitzer schreibt sie in `_ARMOUR_NAMES` in
-    `world/prototypes.py` (Name, Geschlecht, Mehrzahl). Die Tests hängen
-    nicht an den Namen.
+  - **Eigene Stücke:** Die Teile stehen in `_ARMOUR_PIECES` in
+    `world/prototypes.py`, je Zeile Prototyp, Stufe, Zone, Name,
+    Geschlecht, Mehrzahl, Beschreibung. Die Werte kommen aus Stufe und
+    Zone; es kann beliebig viele Stücke mit denselben Werten und anderem
+    Namen und anderer Beschreibung geben (eine weitere Zeile mit eigenem
+    Prototyp, etwa `REITHOSE`). Das gewöhnliche Stück je Stufe und Zone
+    heißt `<STUFE>_<ZONE>` und muss bleiben. Die Tests hängen nicht an
+    den Namen.
+  - **Namen und Beschreibungen der 24 Teile hat Claude geschrieben**,
+    ausnahmsweise und mit Erlaubnis des Besitzers (09.12.2026), etwa
+    „Lederhose“, „Eisenhelm“, „Kettenhemd“. Die Regel in `CLAUDE.md`
+    (Inhalte schreibt der Besitzer) gilt sonst weiter.
   - **Kampfmeldungen nennen die Zone** („trifft dich mit einem Biss am
     Arm“), aber nur bei Wesen mit `has_zones`: Spielerfiguren, Ork,
     Rattensoldat. Tiere haben ihren natürlichen Wert in jeder Zone.
@@ -140,10 +148,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 - **Erholung** (geprüft, 07.12.2026, Wegwerf-Server, auch über einen
   `reload`): Wer verletzt ist, bekommt außerhalb eines Kampfs alle paar
   Sekunden einen Punkt zurück und liest `TP +1 (10 von 13)`; ebenso
-  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (150 Sekunden, seit dem
+  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (120 Sekunden, seit dem
   09.12.2026; vorher 60) geteilt durch ein Viertel der Konstitution bzw.
-  Seelenkraft: mit Konstitution 12 genau 50 Sekunden je Punkt, von null
-  auf voll etwa zehn Minuten. Gebaut mit Evennias
+  Seelenkraft: mit Konstitution 12 genau 40 Sekunden je Punkt, von null
+  auf voll etwa acht Minuten. Gebaut mit Evennias
   `TickerHandler`: Die Figur meldet sich an, wenn sie Schaden nimmt oder
   betreten wird, und ab, wenn sie voll ist (`start_recovery`,
   `recover`, `stop_recovery` in `typeclasses/characters.py`). Die Rate
@@ -1115,7 +1123,7 @@ README des Contribs nennt sie als Voraussetzung.
   und den Gegner auf einen Blick; `attribute` bleibt daneben
   (07.12.2026).
 - Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), keine Erholung im
-  Kampf (07.12.2026). `RECOVERY_BASE` ist 150 statt 60, weil die Erholung
+  Kampf (07.12.2026). `RECOVERY_BASE` ist 120 statt 60, weil die Erholung
   beim Spielen viel zu schnell war (09.12.2026).
 - Rüstungsteile: Plätze Haupthand, Nebenhand, Arme, Beine, Torso, Kopf;
   Teile lassen sich frei mischen. Jeder Treffer würfelt eine der vier

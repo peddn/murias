@@ -423,11 +423,11 @@ class TestCombat(SimpleTestCase):
         self.assertEqual(regeln.damage_taken(3, 0, 6), 0)
 
     def test_recovery_interval(self):
-        expected = {1: 150, 4: 150, 5: 75, 8: 75, 9: 50, 12: 50, 14: 38, 16: 38, 18: 30, 24: 25}
+        expected = {1: 120, 4: 120, 5: 60, 8: 60, 9: 40, 12: 40, 14: 30, 16: 30, 18: 24, 24: 20}
         for characteristic, seconds in expected.items():
             with self.subTest(characteristic=characteristic):
                 self.assertEqual(regeln.recovery_interval(characteristic), seconds)
-        self.assertEqual(regeln.recovery_interval(0), 150)
+        self.assertEqual(regeln.recovery_interval(0), 120)
         self.assertEqual(regeln.recovery_interval(4000), 1)
 
 

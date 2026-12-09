@@ -78,21 +78,34 @@ class TestPrototypes(SimpleTestCase):
                 self.assertIn(prototype["gender"], ("m", "f", "n"))
                 self.assertTrue(prototype["plural"])
                 if prototype["typeclass"].endswith("Armour"):
-                    # der Name des Prototyps nennt Stufe und Zone
-                    grade, zone = name.rsplit("_", 1)
-                    self.assertEqual(prototype["slot_type"], zone.lower())
                     self.assertIn(prototype["slot_type"], regeln.ZONES)
-                    self.assertEqual(prototype["armour_points"], regeln.ARMOUR_GRADES[grade])
+                    self.assertIn(prototype["armour_points"], regeln.ARMOUR_GRADES.values())
                     self.assertIn(prototype["material"], regeln.MATERIALS)
+                    self.assertTrue(prototype["desc"])
                 else:
                     regeln.parse_dice(prototype["damage"])
                     self.assertIn(prototype["slots_needed"], (1, 2))
                     self.assertIn(prototype["skill"], regeln.SKILLS)
 
-    def test_starting_armour_exists(self):
-        # die Startausrüstung und die Gegner verlassen sich auf volle Ledersätze
-        for key in regeln.armour_set("LEDER"):
-            self.assertIn(key, self.gear())
+    def test_every_grade_has_its_ordinary_piece_for_every_zone(self):
+        # Startausrüstung und Gegner verlassen sich auf <STUFE>_<ZONE>; daneben
+        # darf es beliebig viele Stücke mit denselben Werten geben
+        gear = self.gear()
+        for grade, points in regeln.ARMOUR_GRADES.items():
+            for key, zone in zip(regeln.armour_set(grade), regeln.ZONES):
+                with self.subTest(prototype=key):
+                    self.assertEqual(
+                        (gear[key]["slot_type"], gear[key]["armour_points"]), (zone, points)
+                    )
+
+    def test_pieces_with_the_same_values_can_differ_in_name_and_description(self):
+        extra = prototypes._armour_piece(
+            "LEDER", "beine", "Reithose", "f", "Reithosen", "Ein Probetext."
+        )
+        ordinary = self.gear()["LEDER_BEINE"]
+        self.assertEqual((extra["key"], extra["desc"]), ("Reithose", "Ein Probetext."))
+        for field in ("slot_type", "armour_points", "material", "ruined_adjective", "typeclass"):
+            self.assertEqual(extra[field], ordinary[field], field)
 
 
 class TestGear(NeutralTexts, EvenniaCommandTest):
@@ -294,6 +307,10 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         text = self.call(CmdRueste(), "Besen und den mittleren Schild aus")
         self.assertIn("Du trägst nichts bei dir, das 'Besen' heißt.", text)
         self.assertEqual(self.char1.slots_of(shield), ["nebenhand"])
+        # eine Absage nennt dann das Stück
+        text = self.call(CmdRueste(), "Kurzschwert und Schild aus")
+        self.assertIn("Das Kurzschwert: Das hast du schon angelegt.", text)
+        self.assertIn("Der mittlere Schild: Das hast du schon angelegt.", text)
         self.call(
             CmdRueste(), "Kurzschwert und Schild in haupthand aus", "Verwendung: rüste <Gegenstand>"
         )

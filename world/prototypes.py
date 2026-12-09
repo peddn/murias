@@ -185,40 +185,240 @@ MITTLERER_SCHILD = _shield("mittler", "1W6", 2)
 GROSSER_SCHILD = _shield("groß", "1W8", 3)
 
 # ----------------------------------------------------------------------
-# Rüstungsteile: je Stufe (`regeln.ARMOUR_GRADES`) eines für jede Zone
-# (`regeln.ZONES`). Der Prototyp heißt <STUFE>_<ZONE>, etwa LEDER_BEINE;
-# ein Builder erzeugt ihn mit `spawn LEDER_BEINE`.
+# Rüstungsteile. Ein Teil gehört zu einer Stufe (`regeln.ARMOUR_GRADES`:
+# STOFF 1, LEDER 2, RING 3, SCHUPPEN 4, KETTEN 5, PLATTEN 6) und schützt
+# eine Zone (`regeln.ZONES`: kopf, torso, arme, beine). Stufe und Zone
+# bestimmen die Werte; Name und Beschreibung sind frei.
 #
-# Die Namen schreibt der Besitzer. Was hier steht, sind Platzhalter nach
-# einem Schema ("Lederbeinschutz"); je Teil Name, Geschlecht (m, f, n) und
-# Mehrzahl. Ein Teil, das es nicht geben soll, einfach streichen.
+# Je Stufe und Zone gibt es das gewöhnliche Stück, dessen Prototyp
+# <STUFE>_<ZONE> heißt, etwa LEDER_BEINE. Das tragen die Startausrüstung
+# und die Gegner; diese 24 müssen bleiben.
+#
+# Weitere Stücke mit denselben Werten bekommen einen eigenen Namen für den
+# Prototyp (Großbuchstaben, Ziffern, Unterstrich) und stehen einfach als
+# weitere Zeile da:
+#
+#     "REITHOSE": ("LEDER", "beine", "Reithose", "f", "Reithosen", "…"),
+#
+# Je Zeile: Prototyp, dann Stufe, Zone, Name, Geschlecht (m, f, n),
+# Mehrzahl und Beschreibung. Ein Builder erzeugt ein Stück mit
+# `spawn REITHOSE`.
+#
+# Namen und Beschreibungen hier hat Claude geschrieben, ausnahmsweise und
+# mit Erlaubnis des Besitzers (09.12.2026); er kann sie jederzeit ersetzen.
 # ----------------------------------------------------------------------
 
-_ARMOUR_NAMES = {
-    ("STOFF", "kopf"): ("Stoffkopfschutz", "m", "Stoffkopfschutze"),
-    ("STOFF", "torso"): ("Stofftorsoschutz", "m", "Stofftorsoschutze"),
-    ("STOFF", "arme"): ("Stoffarmschutz", "m", "Stoffarmschutze"),
-    ("STOFF", "beine"): ("Stoffbeinschutz", "m", "Stoffbeinschutze"),
-    ("LEDER", "kopf"): ("Lederkopfschutz", "m", "Lederkopfschutze"),
-    ("LEDER", "torso"): ("Ledertorsoschutz", "m", "Ledertorsoschutze"),
-    ("LEDER", "arme"): ("Lederarmschutz", "m", "Lederarmschutze"),
-    ("LEDER", "beine"): ("Lederbeinschutz", "m", "Lederbeinschutze"),
-    ("RING", "kopf"): ("Ringkopfschutz", "m", "Ringkopfschutze"),
-    ("RING", "torso"): ("Ringtorsoschutz", "m", "Ringtorsoschutze"),
-    ("RING", "arme"): ("Ringarmschutz", "m", "Ringarmschutze"),
-    ("RING", "beine"): ("Ringbeinschutz", "m", "Ringbeinschutze"),
-    ("SCHUPPEN", "kopf"): ("Schuppenkopfschutz", "m", "Schuppenkopfschutze"),
-    ("SCHUPPEN", "torso"): ("Schuppentorsoschutz", "m", "Schuppentorsoschutze"),
-    ("SCHUPPEN", "arme"): ("Schuppenarmschutz", "m", "Schuppenarmschutze"),
-    ("SCHUPPEN", "beine"): ("Schuppenbeinschutz", "m", "Schuppenbeinschutze"),
-    ("KETTEN", "kopf"): ("Kettenkopfschutz", "m", "Kettenkopfschutze"),
-    ("KETTEN", "torso"): ("Kettentorsoschutz", "m", "Kettentorsoschutze"),
-    ("KETTEN", "arme"): ("Kettenarmschutz", "m", "Kettenarmschutze"),
-    ("KETTEN", "beine"): ("Kettenbeinschutz", "m", "Kettenbeinschutze"),
-    ("PLATTEN", "kopf"): ("Plattenkopfschutz", "m", "Plattenkopfschutze"),
-    ("PLATTEN", "torso"): ("Plattentorsoschutz", "m", "Plattentorsoschutze"),
-    ("PLATTEN", "arme"): ("Plattenarmschutz", "m", "Plattenarmschutze"),
-    ("PLATTEN", "beine"): ("Plattenbeinschutz", "m", "Plattenbeinschutze"),
+_ARMOUR_PIECES = {
+    # Stoff
+    "STOFF_KOPF": (
+        "STOFF",
+        "kopf",
+        "Stoffkappe",
+        "f",
+        "Stoffkappen",
+        "Eine schlichte Kappe aus dickem, gestepptem Stoff. Sie hält die Ohren warm und"
+        " dämpft einen leichten Schlag.",
+    ),
+    "STOFF_TORSO": (
+        "STOFF",
+        "torso",
+        "Wams",
+        "n",
+        "Wämser",
+        "Ein Wams aus mehreren Lagen grobem Leinen, an den Schultern verstärkt und vorn"
+        " geschnürt.",
+    ),
+    "STOFF_ARME": (
+        "STOFF",
+        "arme",
+        "Armwickel",
+        "m",
+        "Armwickel",
+        "Lange Stoffbahnen, fest um die Unterarme gewickelt und am Handgelenk verknotet.",
+    ),
+    "STOFF_BEINE": (
+        "STOFF",
+        "beine",
+        "Stoffhose",
+        "f",
+        "Stoffhosen",
+        "Eine weite Hose aus derbem Tuch, an den Knien mit aufgenähten Flicken gepolstert.",
+    ),
+    # Leder
+    "LEDER_KOPF": (
+        "LEDER",
+        "kopf",
+        "Lederkappe",
+        "f",
+        "Lederkappen",
+        "Eine eng anliegende Kappe aus gehärtetem Leder mit einem Riemen unter dem Kinn.",
+    ),
+    "LEDER_TORSO": (
+        "LEDER",
+        "torso",
+        "Lederwams",
+        "n",
+        "Lederwämser",
+        "Ein Wams aus dickem, dunklem Leder. Die Nähte sind doppelt gesetzt, an den Seiten"
+        " wird es mit Riemen geschlossen.",
+    ),
+    "LEDER_ARME": (
+        "LEDER",
+        "arme",
+        "Lederarmzeug",
+        "n",
+        "Lederarmzeuge",
+        "Zwei Röhren aus steifem Leder, die vom Handgelenk bis über den Ellbogen reichen"
+        " und geschnürt werden.",
+    ),
+    "LEDER_BEINE": (
+        "LEDER",
+        "beine",
+        "Lederhose",
+        "f",
+        "Lederhosen",
+        "Eine Hose aus zähem Leder, an den Oberschenkeln doppelt gelegt. Sie knarzt bei"
+        " jedem Schritt.",
+    ),
+    # Ringpanzer
+    "RING_KOPF": (
+        "RING",
+        "kopf",
+        "Ringhaube",
+        "f",
+        "Ringhauben",
+        "Eine Haube aus Leder, dicht mit flachen Eisenringen benäht. Sie fällt bis auf die"
+        " Schultern.",
+    ),
+    "RING_TORSO": (
+        "RING",
+        "torso",
+        "Ringpanzer",
+        "m",
+        "Ringpanzer",
+        "Ein Lederkoller, auf den Reihe um Reihe eiserne Ringe genäht sind. Er ist schwerer,"
+        " als er aussieht.",
+    ),
+    "RING_ARME": (
+        "RING",
+        "arme",
+        "Ringarmzeug",
+        "n",
+        "Ringarmzeuge",
+        "Lederne Ärmel mit aufgenähten Eisenringen, die Arm und Ellbogen decken.",
+    ),
+    "RING_BEINE": (
+        "RING",
+        "beine",
+        "Ringhose",
+        "f",
+        "Ringhosen",
+        "Eine Lederhose, vorn und an den Seiten mit Eisenringen besetzt. Hinten ist sie"
+        " schlicht, damit man darin sitzen kann.",
+    ),
+    # Schuppenpanzer
+    "SCHUPPEN_KOPF": (
+        "SCHUPPEN",
+        "kopf",
+        "Schuppenhaube",
+        "f",
+        "Schuppenhauben",
+        "Eine Haube aus überlappenden Eisenschuppen, die wie Dachziegel übereinanderliegen.",
+    ),
+    "SCHUPPEN_TORSO": (
+        "SCHUPPEN",
+        "torso",
+        "Schuppenpanzer",
+        "m",
+        "Schuppenpanzer",
+        "Ein Panzer aus handtellergroßen Eisenschuppen auf einem ledernen Untergrund. Bei"
+        " jeder Bewegung klappern die Schuppen leise.",
+    ),
+    "SCHUPPEN_ARME": (
+        "SCHUPPEN",
+        "arme",
+        "Schuppenarmzeug",
+        "n",
+        "Schuppenarmzeuge",
+        "Armschützer aus kleinen, dicht gesetzten Eisenschuppen, mit Riemen am Oberarm"
+        " befestigt.",
+    ),
+    "SCHUPPEN_BEINE": (
+        "SCHUPPEN",
+        "beine",
+        "Schuppenschurz",
+        "m",
+        "Schuppenschurze",
+        "Ein langer, geschlitzter Schurz aus Eisenschuppen, der Hüfte und Oberschenkel" " bedeckt.",
+    ),
+    # Kettenhemd
+    "KETTEN_KOPF": (
+        "KETTEN",
+        "kopf",
+        "Kettenhaube",
+        "f",
+        "Kettenhauben",
+        "Eine Haube aus feinem Kettengeflecht, die Kopf, Hals und Nacken umschließt.",
+    ),
+    "KETTEN_TORSO": (
+        "KETTEN",
+        "torso",
+        "Kettenhemd",
+        "n",
+        "Kettenhemden",
+        "Ein Hemd aus tausenden ineinandergreifender Eisenringe. Es liegt kühl und schwer"
+        " auf den Schultern.",
+    ),
+    "KETTEN_ARME": (
+        "KETTEN",
+        "arme",
+        "Kettenarmzeug",
+        "n",
+        "Kettenarmzeuge",
+        "Ärmel aus Kettengeflecht, die an den Handgelenken eng zulaufen.",
+    ),
+    "KETTEN_BEINE": (
+        "KETTEN",
+        "beine",
+        "Kettenhose",
+        "f",
+        "Kettenhosen",
+        "Beinlinge aus Kettengeflecht, an einem breiten Gürtel aufgehängt.",
+    ),
+    # Plattenpanzer
+    "PLATTEN_KOPF": (
+        "PLATTEN",
+        "kopf",
+        "Eisenhelm",
+        "m",
+        "Eisenhelme",
+        "Ein Helm, aus einem Stück Eisen getrieben, mit Nasenschutz und gepolstertem Rand.",
+    ),
+    "PLATTEN_TORSO": (
+        "PLATTEN",
+        "torso",
+        "Brustplatte",
+        "f",
+        "Brustplatten",
+        "Eine gewölbte Platte aus geschmiedetem Eisen für Brust und Rücken, an den Seiten"
+        " verschnallt.",
+    ),
+    "PLATTEN_ARME": (
+        "PLATTEN",
+        "arme",
+        "Plattenarmzeug",
+        "n",
+        "Plattenarmzeuge",
+        "Eiserne Schienen für Ober- und Unterarm, am Ellbogen durch ein Gelenk verbunden.",
+    ),
+    "PLATTEN_BEINE": (
+        "PLATTEN",
+        "beine",
+        "Plattenbeinzeug",
+        "n",
+        "Plattenbeinzeuge",
+        "Eiserne Schienen für Schenkel und Schienbein mit einer Kachel vor dem Knie.",
+    ),
 }
 
 # Je Stufe: Rohstoff, das Wort für den unbrauchbaren Rest und die Last der
@@ -233,18 +433,30 @@ _ARMOUR_GRADES = {
     "PLATTEN": ("eisen", "zerbeult", 12),
 }
 
-for (_grade, _zone), (_key, _gender, _plural) in _ARMOUR_NAMES.items():
-    _material, _ruined, _enc = _ARMOUR_GRADES[_grade]
-    globals()[f"{_grade}_{_zone.upper()}"] = _armour(
-        _key,
-        _gender,
-        _plural,
-        _zone,
-        regeln.ARMOUR_GRADES[_grade],
-        round(_enc * dict(regeln.ZONE_CHANCES)[_zone] / 100),
-        _material,
-        _ruined,
+
+def _armour_piece(grade, zone, key, gender, plural, desc):
+    """
+    Baut den Prototyp eines Rüstungsteils aus einer Zeile von
+    `_ARMOUR_PIECES`. Die Werte kommen aus Stufe und Zone, Name und
+    Beschreibung aus der Zeile.
+    """
+    material, ruined, enc = _ARMOUR_GRADES[grade]
+    share = dict(regeln.ZONE_CHANCES)[zone]
+    prototype = _armour(
+        key,
+        gender,
+        plural,
+        zone,
+        regeln.ARMOUR_GRADES[grade],
+        round(enc * share / 100),
+        material,
+        ruined,
     )
+    return {**prototype, "desc": desc}
+
+
+for _name, _piece in _ARMOUR_PIECES.items():
+    globals()[_name] = _armour_piece(*_piece)
 
 # ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die

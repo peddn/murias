@@ -90,9 +90,9 @@ class CmdRueste(Command):
             return
         names, slots = parsed
         for name in names:
-            self.equip(name, slots)
+            self.equip(name, slots, several=len(names) > 1)
 
-    def equip(self, name, slots):
+    def equip(self, name, slots, several=False):
         """
         Legt ein Stück an und meldet es.
 
@@ -100,6 +100,8 @@ class CmdRueste(Command):
             name (str): Wie der Spieler das Stück genannt hat.
             slots (list): Die genannten Plätze; leer, wenn keine genannt
                 sind.
+            several (bool): Ob der Befehl mehrere Stücke nennt. Dann sagt
+                eine Absage dazu, welches Stück gemeint ist.
 
         """
         caller = self.caller
@@ -115,7 +117,8 @@ class CmdRueste(Command):
             self.msg(f"{name[:1].upper()}{name[1:]} lässt sich nicht anlegen.")
             return
         if problem := caller.equip(item, slots):
-            self.msg(problem)
+            which = named(item, caller)
+            self.msg(f"{which[:1].upper()}{which[1:]}: {problem}" if several else problem)
             return
         if item.slot_type == "hand":
             where = "in beide Hände" if item.slots_needed > 1 else "in die Hand"
