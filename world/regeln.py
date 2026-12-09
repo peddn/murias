@@ -117,9 +117,11 @@ HIT_MAX = "Volltreffer"
 # Erholung. Außerhalb eines Kampfs kehren Trefferpunkte und Magiepunkte
 # von selbst zurück, immer ein Punkt auf einmal. RECOVERY_BASE geteilt durch
 # ein Viertel der Charakteristik (Konstitution oder Seelenkraft) ergibt die
-# Sekunden bis zum nächsten Punkt. Mit 60 ist eine Figur nach drei bis vier
-# Minuten wieder voll.
-RECOVERY_BASE = 60
+# Sekunden bis zum nächsten Punkt. Mit 200 wartet eine Figur mit
+# Konstitution 12 rund 67 Sekunden je Punkt und ist von null nach etwa einer
+# Viertelstunde wieder voll (Entscheidung des Besitzers, 09.12.2026; vorher
+# 60, das war beim Spielen viel zu schnell).
+RECOVERY_BASE = 200
 
 # Rohstoffe für das Handwerk: Schlüssel zu Namen. Der Schlüssel ist zugleich
 # die Marke, die ein Rohstoff in der Gruppe MATERIAL_CATEGORY trägt; das ist

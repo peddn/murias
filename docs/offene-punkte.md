@@ -97,9 +97,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 - **Erholung** (geprüft, 07.12.2026, Wegwerf-Server, auch über einen
   `reload`): Wer verletzt ist, bekommt außerhalb eines Kampfs alle paar
   Sekunden einen Punkt zurück und liest `TP +1 (10 von 13)`; ebenso
-  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (60 Sekunden) geteilt
-  durch ein Viertel der Konstitution bzw. Seelenkraft, so dass eine Figur
-  nach drei bis vier Minuten voll ist. Gebaut mit Evennias
+  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (200 Sekunden, seit dem
+  09.12.2026; vorher 60) geteilt durch ein Viertel der Konstitution bzw.
+  Seelenkraft: mit Konstitution 12 rund 67 Sekunden je Punkt, von null
+  auf voll etwa eine Viertelstunde. Gebaut mit Evennias
   `TickerHandler`: Die Figur meldet sich an, wenn sie Schaden nimmt oder
   betreten wird, und ab, wenn sie voll ist (`start_recovery`,
   `recover`, `stop_recovery` in `typeclasses/characters.py`). Die Rate
@@ -345,19 +346,22 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     1 mehr, also 150 bis 50 % und 550 bis 100 %. Stand in
     `db.crafts` der Figur, Anzeige unter `fertigkeiten`.
 - **Beim Spielen aufgefallen** (Besitzer, 09.12.2026; später bearbeiten):
-  - `rüste … aus` nimmt nur einen Gegenstand je Befehl.
+  - `rüste … aus` nimmt nur einen Gegenstand je Befehl. Gewünscht:
+    mehrere, etwa `rüste schwert und schild aus`. Zu klären beim Bauen:
+    `und` trennt schon die Plätze in `rüste zweihänder in haupthand und
+    nebenhand aus`.
   - Die Plätze sollen benannt sein: Haupthand, Nebenhand und für
     Rüstungsteile Arme, Beine, Torso, Kopf. Bisher gibt es `haupthand`,
-    `nebenhand` und einen Platz `körper` für die ganze Rüstung. Offen ist,
-    wie Rüstungsteile zum Regelwerk passen, das eine Rüstung mit einem
-    Wert für den ganzen Körper kennt und keine Trefferzonen. Besprochene
-    Wege: (a) die Teile zählen anteilig zu einem Gesamtwert, (b)
-    Trefferzonen mit eigenem Wert je Zone. Noch nicht entschieden.
-  - Die Erholung der Trefferpunkte ist viel zu schnell („nach gefühlt
-    einer Minute wieder fit“). Stellschraube: `regeln.RECOVERY_BASE`
-    (60); eine Figur mit Konstitution 12 bekommt damit alle 20 Sekunden
-    einen Punkt. Das untergräbt den Leitgedanken des Dungeons (Abnutzung
-    macht das Handwerk nötig).
+    `nebenhand` und einen Platz `körper` für die ganze Rüstung.
+    Entschieden ist Weg a: Jedes Teil hat den Wert seines Materials und
+    ein Gewicht je Platz; der Rüstungswert der Figur ist die gewichtete
+    Summe, eine volle Rüstung aus einem Material ergibt genau den Wert
+    des SRD. Dabei entstehen Bruchteile. Vorschlag von Claude, vom
+    Besitzer noch nicht bestätigt: genau rechnen und erst am Ende auf
+    eine ganze Zahl runden, weil Schaden und Trefferpunkte ganze Zahlen
+    sind. Mit umzubauen: Prototypen (aus fünf Rüstungen werden bis zu
+    zwanzig Teile), Startausrüstung, Beute von Rattensoldat und Ork,
+    vorhandene Figuren, die Last.
 - **Für später notiert** (Wünsche des Besitzers, 07.12.2026):
   - Lehrmeister, bei denen man steigert, statt jederzeit.
   - Fertigkeiten über 100; der Überschuss könnte die Abwehr des Gegners
@@ -1084,8 +1088,14 @@ README des Contribs nennt sie als Voraussetzung.
 - `spielstand` (kurz `sp`) zeigt Trefferpunkte, Magiepunkte, Angelegtes
   und den Gegner auf einen Blick; `attribute` bleibt daneben
   (07.12.2026).
-- Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), voll nach drei
-  bis vier Minuten, keine Erholung im Kampf (07.12.2026).
+- Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), keine Erholung im
+  Kampf (07.12.2026). `RECOVERY_BASE` ist 200 statt 60, weil die Erholung
+  beim Spielen viel zu schnell war (09.12.2026).
+- Rüstungsteile: Plätze Haupthand, Nebenhand, Arme, Beine, Torso, Kopf.
+  Die Teile zählen anteilig zu einem einzigen Rüstungswert (Weg a); keine
+  Trefferzonen (09.12.2026). Noch nicht gebaut, siehe Abschnitt 0.
+- `rüste` soll mehrere Gegenstände in einem Befehl anlegen können, etwa
+  `rüste schwert und schild aus` (09.12.2026). Noch nicht gebaut.
 - Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
   (`regeln.COMBAT_ROUND`, 07.12.2026).
 - Besserwerden im klassischen MUD-Stil statt nach dem SRD (07.12.2026):
