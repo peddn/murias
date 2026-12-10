@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 330 Tests, dazu 104 im
+nichts liegt halb fertig. In *murias* hat `main` 349 Tests, dazu 107 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -39,6 +39,9 @@ diesem Abschnitt):
 - Bestände und Nachwachsen: der Verwalter im Spiel (`world/bestaende.py`),
   Regeln in der Kartendatei, im Editor zu bearbeiten (Reviere malen,
   Bestände, feste Gegner); in `baumbar.json` noch keine Regeln.
+- Türen und Durchgänge (Paket 3): im Editor als Zusatz an einem Weg; im
+  Spiel `öffne`, `schließe`, `schließe … ab/auf` mit Schlüssel, und die
+  frei gewählten Eingaben der Durchgänge.
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -333,6 +336,51 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      `docs/welt.md`. Türen baut *murias* selbst auf
      Evennias `grid/simpledoor` auf, mit `öffne` und `schließe`; nicht im
      Contrib `german`, das nur vom Kern abhängen soll.
+     **Türen und Durchgänge sind gebaut** (10.12.2026; Entscheidungen
+     des Besitzers: eine Tür ist am Anfang geschlossen, Gegner kommen nicht
+     durch eine geschlossene Tür; statt fester Löcher allgemeine
+     Durchgänge mit frei gewählten Eingaben, nur über diese Eingaben und
+     nicht über die Richtung, Gegner je Durchgang erlaubt oder nicht;
+     `öffne`/`schließe` bleiben, das Wort der Tür ist frei; abschließen mit
+     `schließe tür ab`/`auf` und einem passenden Schlüssel; Klettern
+     vorerst ohne Probe):
+     - Kartendatei Version 4: ein Weg trägt `feature`. `door` mit `noun`,
+       `gender`, `closed`, `key`, `locked`; `passage` mit `commands`,
+       `mobs`, `text_self`, `text_others`, `text_arrive`. `karten.exits`
+       macht daraus Prototypen für die Ausgänge an den Enden des Wegs,
+       `(x, y, richtung)` mit der Himmelsrichtung vom Raum zum Weg, wie
+       das XYZGrid sie benennt (auch bei `u` und `d`). Alle Angaben stehen
+       immer im Prototyp, auch leer, sonst ließe `spawn` alte stehen.
+     - `typeclasses/exits.py`: `DoorExit` (Zustand in `db.closed` und
+       `db.locked`, ohne ihn gilt der Anfang aus der Datei; Gegenseite über
+       das Ziel; hält jeden auf, auch Superuser, anders als die Sperren
+       von `simpledoor`; Artikel und „geschlossen“ nach dem Geschlecht des
+       Worts). `PassageExit` (nicht unter „Ausgänge“, `hidden`; bringt
+       keinen Befehl für die Richtung mit, `create_exit_cmdset`; Texte mit
+       `{Wer}` über `world/ambient.render`). Schlüssel tragen die Kennung
+       als Marke in der Gruppe `schluessel` (`_schluessel` in
+       `world/prototypes.py`).
+     - Die Eingaben der Durchgänge erkennt `commands/parser.py`, eingestellt
+       als `COMMAND_PARSER`: Gehört eine Eingabe zu einem Durchgang im
+       Raum, ist sie `CmdPassage`, sonst entscheidet Evennias eigene
+       Zuordnung. Das Modul lädt alles erst beim Aufruf, weil Evennia es
+       beim Start seiner Befehlsverarbeitung lädt (sonst ein Kreis).
+     - Wird aus einem vorhandenen Ausgang eine Tür oder ein Durchgang,
+       schreibt Evennias `spawn` nur den Namen der Klasse.
+       `PlaceExit.at_object_post_spawn` tauscht sie sofort aus
+       (`swap_typeclass`) und gleicht die Stichwörter ab
+       (`feature_words`, gemerkt in `db.feature_words`). Ein erster Versuch
+       über `at_init` scheiterte: Dort darf beim Laden nichts geschrieben
+       werden.
+     - Am Wegwerf-Server wie auf der VM ausprobiert: Karten erst ohne
+       Zusätze im Spiel, dann im Editor eine Tür mit Schlüssel und zwei
+       Durchgänge gesetzt und ins Spiel gebracht; per Telnet ab- und
+       aufgeschlossen, durchgegangen, beide Eingaben eines Durchgangs und
+       andere Schreibweise.
+     - Offen: der Wirt; eine Probe beim Klettern; was Gegner an Türen und
+       Durchgängen tun, sobald sie umherlaufen. `runter` an einem
+       Durchgang ergibt Evennias „Der Befehl 'runter' ist nicht
+       verfügbar“, mit Vorschlägen.
   4. **Vorkommen:** Dinge im Raum (Pilze, Moos, später Erz), an denen man
      mit einem Befehl wie `sammle` abbaut; gleich für alle Raumarten,
      Nachwachsen über die Bestände, derselbe Kern wie `verwerte`.
@@ -609,7 +657,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 104 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 107 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1439,3 +1487,11 @@ README des Contribs nennt sie als Voraussetzung.
   Wiederbetreten eines Feldes dieselben sind; kein Entstehen nach Nähe.
   Bestände haben dort feste Zahlen; die Wildnis bekommt `preserve_items`
   an, ein Raum je belegtem Feld ist in Ordnung (10.12.2026).
+- Türen und Durchgänge: Eine Tür ist am Anfang geschlossen, Gegner kommen
+  nicht durch eine geschlossene Tür. Durchgänge haben frei gewählte
+  Eingaben (feste Sätze, eine Liste), nur über diese und nicht über die
+  Richtung; ob Gegner hindurchdürfen, ist je Durchgang einstellbar.
+  `öffne`/`schließe` bleiben, das Wort der Tür ist frei. Abschließen mit
+  `schließe <tür> ab` und `schließe <tür> auf` (eine Ausnahme vom
+  Schema „Befehlswort, dann Argumente“) und einem passenden Schlüssel.
+  Klettern vorerst ohne Probe (10.12.2026).

@@ -517,6 +517,43 @@ SPINNENSEIDE = {
 }
 
 # ----------------------------------------------------------------------
+# Schlüssel. Ein Schlüssel öffnet jede Tür, die im Karteneditor seine
+# Kennung als „Schlüssel“ trägt (`fits`); im Spiel steht die Kennung als
+# Marke in der Gruppe `schluessel` an ihm. Name und Beschreibung schreibt
+# der Besitzer; "(Beschreibung fehlt.)" ist ein Platzhalter.
+# ----------------------------------------------------------------------
+
+
+def _schluessel(
+    fits, key="Schlüssel", gender="m", plural="Schlüssel", desc="(Beschreibung fehlt.)"
+):
+    """
+    Ein Schlüssel, der zu den Türen mit der Kennung `fits` passt.
+
+    Args:
+        fits (str): Die Kennung, wie sie im Karteneditor an der Tür steht.
+        key, gender, plural (str): Name und Grammatik des Schlüssels.
+        desc (str): Seine Beschreibung.
+
+    Returns:
+        dict: Der Prototyp.
+
+    """
+    return {
+        "typeclass": "typeclasses.objects.Object",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "desc": desc,
+        "tags": [(fits, "schluessel")],
+    }
+
+
+# Der Schlüssel zur Tür zwischen Baumbar und Keller, wenn sie im Editor die
+# Kennung „kellertuer“ bekommt.
+KELLERSCHLUESSEL = _schluessel("kellertuer")
+
+# ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
 # ----------------------------------------------------------------------
 

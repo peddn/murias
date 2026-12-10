@@ -84,6 +84,9 @@ def exits_line(room, looker, order, **kwargs):
     """
     order = list(order)
     exits = room.filter_visible(room.contents_get(content_type="exit"), looker, **kwargs)
+    # ein Ausgang, der nur über eigene Eingaben zu benutzen ist (ein Durchgang),
+    # steht nicht in der Zeile, auch nicht für Superuser
+    exits = [exit_obj for exit_obj in exits if not getattr(exit_obj, "hidden", False)]
     exits = sorted(exits, key=lambda ex: order.index(ex.key) if ex.key in order else len(order))
     names = iter_to_str(
         (exit_obj.get_display_name(looker, **kwargs) for exit_obj in exits), endsep=" und"

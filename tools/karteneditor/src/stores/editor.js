@@ -132,6 +132,12 @@ export const useEditorStore = defineStore("editor", {
       if (!selected || selected.kind !== "room") return null;
       return this.map.rooms.find((room) => room.x === selected.x && room.y === selected.y) ?? null;
     },
+    /** Der gewählte Weg, wenn einer gewählt ist. */
+    selectedLink() {
+      const selected = this.selected;
+      if (!selected || selected.kind !== "link") return null;
+      return this.map.links.find((entry) => entry.gx === selected.gx && entry.gy === selected.gy) ?? null;
+    },
     selectedTemplate() {
       const selected = this.selected;
       if (!selected || selected.kind !== "template") return null;
@@ -505,7 +511,7 @@ export const useEditorStore = defineStore("editor", {
         return;
       }
       if (tool === "select") {
-        this.selected = null;
+        this.selected = link ? { kind: "link", gx, gy } : null;
         return;
       }
       if (tool === "room" || tool === "transition") {
@@ -822,6 +828,38 @@ export const useEditorStore = defineStore("editor", {
       this.pending = "step";
       room.fixed.splice(index, 1);
       if (!room.fixed.length) delete room.fixed;
+    },
+
+    /**
+     * Gibt einem Weg einen Zusatz ("door", "passage"), oder mit `null`
+     * keinen. Die Angaben eines früheren Zusatzes fallen weg.
+     */
+    setFeature(link, feature) {
+      this.pending = "step";
+      for (const field of Object.keys(link)) {
+        if (!["gx", "gy", "symbol"].includes(field)) delete link[field];
+      }
+      if (feature) link.feature = feature;
+      if (feature === "passage") link.commands = [];
+    },
+
+    /**
+     * Setzt eine Ja-Nein-Angabe eines Wegs: `closed` (Vorgabe ja), `locked`
+     * und `mobs` (Vorgabe nein). Die Vorgabe steht nicht in der Datei.
+     */
+    setLinkFlag(link, field, value) {
+      this.pending = "step";
+      const fallback = field === "closed";
+      if (value === fallback) delete link[field];
+      else link[field] = value;
+    },
+
+    /** Setzt die Eingaben eines Durchgangs aus einem Text, eine je Zeile. */
+    setCommands(link, text) {
+      link.commands = text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
     },
 
     /** Setzt das Ziel eines Übergangs: Nummer der Karte und Raum, oder nichts. */

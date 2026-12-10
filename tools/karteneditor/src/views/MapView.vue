@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import MapGrid from "../components/MapGrid.vue";
 import MapSettings from "../components/MapSettings.vue";
 import MapTabs from "../components/MapTabs.vue";
+import LinkForm from "../components/LinkForm.vue";
 import ProblemList from "../components/ProblemList.vue";
 import RoomForm from "../components/RoomForm.vue";
 import StockList from "../components/StockList.vue";
@@ -54,9 +55,10 @@ watch(
       <RoomForm v-if="store.selectedRoom" :room="store.selectedRoom" />
       <TransitionForm v-else-if="store.selectedTransition" :transition="store.selectedTransition" />
       <TemplateForm v-else-if="store.selectedTemplate" :template="store.selectedTemplate" />
+      <LinkForm v-else-if="store.selectedLink" :link="store.selectedLink" />
       <section v-else class="panel" data-test="nothing-selected">
         <h2 class="panel-title">Nichts ausgewählt</h2>
-        <p class="text-sm text-neutral-400">Einen Raum, einen Übergang oder eine Vorlage anklicken, um sie zu bearbeiten.</p>
+        <p class="text-sm text-neutral-400">Einen Raum, einen Übergang, einen Weg oder eine Vorlage anklicken, um sie zu bearbeiten.</p>
       </section>
       <TemplateList />
       <StockList />

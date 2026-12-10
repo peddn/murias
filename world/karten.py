@@ -8,11 +8,11 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 3)
+Das Format (Version 4)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 3,
+      "format": "murias-karten", "version": 4,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
       "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -25,7 +25,9 @@ Das Format (Version 3)
                    "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
-        "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
+        "links": [{"gx": 1, "gy": 2, "symbol": "-"},
+                  {"gx": 4, "gy": 1, "symbol": "d", "feature": "passage",
+                   "commands": ["klettere loch runter"]}]
       }]
     }
 
@@ -47,7 +49,20 @@ steht in genau einem Raum und kommt nach seiner Wartezeit dorthin zurück.
 Der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln über
 `rules` aus der Datei.
 
-Versionen 1 (ohne Vorlagen) und 2 (ohne Bestände) werden weiter gelesen.
+Ein Weg kann einen Zusatz haben (`feature`), der die Ausgänge an seinen
+Enden verändert:
+
+- `"door"`: eine Tür (`typeclasses.exits.DoorExit`). Wahlweise `noun` (das
+  Wort, Vorgabe „Tür“) und `gender` (`m`, `f`, `n`), `closed` (am Anfang
+  geschlossen, Vorgabe `true`), `key` (welcher Schlüssel passt) und
+  `locked` (am Anfang abgeschlossen).
+- `"passage"`: ein Durchgang (`PassageExit`), durch den man nur mit einer
+  seiner Eingaben kommt (`commands`, etwa „klettere loch runter“), nicht
+  über die Richtung. Wahlweise `mobs` (Gegner dürfen hindurch) und die
+  Texte `text_self`, `text_others`, `text_arrive`.
+
+Versionen 1 (ohne Vorlagen), 2 (ohne Bestände) und 3 (ohne Zusätze an
+Wegen) werden weiter gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -61,9 +76,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 3
+VERSION = 4
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2, 3)
+VERSIONS = (1, 2, 3, 4)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -73,6 +88,40 @@ LINKS = ("-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">")
 TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
 
 _NAME = re.compile(r"[a-z0-9_]+")
+# Zusätze an Wegen und die Klassen der Ausgänge, die sie ergeben.
+DOOR_EXIT = "typeclasses.exits.DoorExit"
+PASSAGE_EXIT = "typeclasses.exits.PassageExit"
+FEATURES = {"door": DOOR_EXIT, "passage": PASSAGE_EXIT}
+# Was zu welchem Zusatz gehört.
+_DOOR_FIELDS = ("closed", "locked", "noun", "gender", "key")
+_PASSAGE_FIELDS = ("commands", "mobs", "text_self", "text_others", "text_arrive")
+GENDERS = ("m", "f", "n")
+# Himmelsrichtung von einem Raum zu einem Feld neben ihm, wie das XYZGrid
+# sie für die Prototypen der Ausgänge benutzt: (x, y, richtung).
+_DIRECTIONS = {
+    (0, 1): "n",
+    (1, 1): "ne",
+    (1, 0): "e",
+    (1, -1): "se",
+    (0, -1): "s",
+    (-1, -1): "sw",
+    (-1, 0): "w",
+    (-1, 1): "nw",
+}
+# Wo ein Weg Räume verbindet, vom Weg aus gesehen. Hoch und runter können in
+# jeder Richtung neben dem Raum liegen; Kreuzungen tragen keinen Zusatz.
+_LINK_ENDS = {
+    "-": ((-1, 0), (1, 0)),
+    "<": ((-1, 0), (1, 0)),
+    ">": ((-1, 0), (1, 0)),
+    "|": ((0, -1), (0, 1)),
+    "v": ((0, -1), (0, 1)),
+    "^": ((0, -1), (0, 1)),
+    "/": ((-1, -1), (1, 1)),
+    "\\": ((-1, 1), (1, -1)),
+    "u": tuple(_DIRECTIONS),
+    "d": tuple(_DIRECTIONS),
+}
 # So heißen die Klassen der Übergänge: Transition_<karte>_<zeichen>.
 _TRANSITION = "Transition_"
 # Der Name einer Klasse, im Unterschied zu einer Konstanten wie XYMAP_DATA:
@@ -123,6 +172,54 @@ def _count(value, at):
     """Prüft eine Zahl, die nicht negativ sein darf (Sollzahl, Wartezeit)."""
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
         raise MapError(f"{at} muss eine ganze Zahl ab 0 sein, nicht {value!r}.")
+
+
+def normalize_command(text):
+    """Eine Eingabe in der Form, in der das Spiel vergleicht: klein, einfache Leerzeichen."""
+    return " ".join(text.lower().split())
+
+
+def _check_feature(link, at):
+    """Prüft den Zusatz eines Wegs: Tür oder Durchgang mit ihren Angaben."""
+    feature = link.get("feature")
+    if feature is None:
+        fields = [field for field in (*_DOOR_FIELDS, *_PASSAGE_FIELDS) if field in link]
+        if fields:
+            raise MapError(f"{at}: „{fields[0]}“ gibt es nur bei einer Tür oder einem Durchgang.")
+        return
+    if feature not in FEATURES:
+        raise MapError(f"{at}: {feature!r} ist kein Zusatz (door, passage).")
+    if link["symbol"] not in _LINK_ENDS:
+        raise MapError(f"{at}: Auf einer Kreuzung kann keine Tür und kein Durchgang sein.")
+    wrong = _PASSAGE_FIELDS if feature == "door" else _DOOR_FIELDS
+    for field in wrong:
+        if field in link:
+            which = "einem Durchgang" if feature == "door" else "einer Tür"
+            raise MapError(f"{at}: „{field}“ gibt es nur bei {which}.")
+    if feature == "door":
+        for field in ("closed", "locked"):
+            if field in link and not isinstance(link[field], bool):
+                raise MapError(
+                    f"{at}: „{field}“ (geschlossen, abgeschlossen) muss true oder false sein."
+                )
+        if link.get("locked") and link.get("closed") is False:
+            raise MapError(f"{at}: Abgeschlossen sein kann nur eine geschlossene Tür.")
+        if "noun" in link and (not isinstance(link["noun"], str) or not link["noun"].strip()):
+            raise MapError(f"{at}: Das Wort der Tür muss ein Text sein, nicht leer.")
+        if "gender" in link and link["gender"] not in GENDERS:
+            raise MapError(f"{at}: Das Geschlecht des Worts ist m, f oder n.")
+        if "key" in link and not isinstance(link["key"], str):
+            raise MapError(f"{at}: Der Schlüssel muss ein Text sein.")
+        return
+    commands = link.get("commands")
+    if not isinstance(commands, list) or not all(isinstance(text, str) for text in commands):
+        raise MapError(f"{at}: Die Eingaben eines Durchgangs sind eine Liste von Texten.")
+    if not [text for text in commands if text.strip()]:
+        raise MapError(f"{at}: Ein Durchgang braucht mindestens eine Eingabe.")
+    if "mobs" in link and not isinstance(link["mobs"], bool):
+        raise MapError(f"{at}: „mobs“ (Gegner dürfen hindurch) muss true oder false sein.")
+    for field in ("text_self", "text_others", "text_arrive"):
+        _text(link.get(field, ""), f"{at}: „{field}“")
 
 
 def _check_texts(holder, at):
@@ -245,6 +342,7 @@ def check(data):
             claim((gx, gy), "Weg")
             if link.get("symbol") not in LINKS:
                 raise MapError(f"{where}: {link.get('symbol')!r} ist kein Zeichen für einen Weg.")
+            _check_feature(link, f"{where}, Weg bei ({gx / 2:g}, {gy / 2:g})")
     # die Ziele der Übergänge: erst jetzt sind alle Karten bekannt
     for entry in maps:
         for transition in entry.get("transitions", []):
@@ -367,6 +465,59 @@ def prototypes(entry, templates=()):
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype
+    return found
+
+
+def exits(entry):
+    """
+    Baut die Prototypen der Ausgänge, die ein Zusatz an einem Weg verändert:
+    Türen und Durchgänge.
+
+    Ein Zusatz gilt für die Ausgänge der Räume, die der Weg an seinen Enden
+    berührt; ein Ausgang heißt beim XYZGrid nach dem Raum, aus dem er führt,
+    und der Himmelsrichtung, in der der Weg von dort ausgeht.
+
+    Args:
+        entry (dict): Eine Karte aus der Datei.
+
+    Returns:
+        dict: `{(x, y, richtung): {"typeclass": …, …}}`. Eine Tür dazu mit
+        `closed_at_start`, `locked_at_start` (ihr Zustand beim ersten Mal im
+        Spiel), `door_noun`, `door_gender` und `door_key`; ein Durchgang mit
+        `commands` (in der Form, in der das Spiel vergleicht), `mobs` und
+        seinen Texten. Alle Angaben stehen immer da, auch leer: Beim
+        Aktualisieren ließe Evennia sonst einen alten Wert stehen.
+
+    """
+    rooms = {(2 * room["x"], 2 * room["y"]) for room in entry.get("rooms", [])}
+    found = {}
+    for link in entry.get("links", []):
+        feature = link.get("feature")
+        if feature not in FEATURES:
+            continue
+        if feature == "door":
+            prototype = {
+                "typeclass": DOOR_EXIT,
+                "closed_at_start": link.get("closed", True),
+                "locked_at_start": link.get("locked", False),
+                "door_noun": link.get("noun", "Tür"),
+                "door_gender": link.get("gender", "f"),
+                "door_key": link.get("key", ""),
+            }
+        else:
+            prototype = {
+                "typeclass": PASSAGE_EXIT,
+                "commands": [normalize_command(text) for text in link["commands"] if text.strip()],
+                "mobs": link.get("mobs", False),
+                "text_self": link.get("text_self", ""),
+                "text_others": link.get("text_others", ""),
+                "text_arrive": link.get("text_arrive", ""),
+            }
+        for dx, dy in _LINK_ENDS.get(link["symbol"], ()):
+            node = (link["gx"] + dx, link["gy"] + dy)
+            if node in rooms:
+                direction = _DIRECTIONS[(-dx, -dy)]
+                found[(node[0] // 2, node[1] // 2, direction)] = dict(prototype)
     return found
 
 
@@ -539,7 +690,7 @@ def build(data, module, finish=None, options=None):
     built = []
     templates = data.get("templates", [])
     for entry in data["maps"]:
-        rooms = prototypes(entry, templates)
+        rooms = {**prototypes(entry, templates), **exits(entry)}
         area = {
             "zcoord": entry["zcoord"],
             "map": map_text(entry),

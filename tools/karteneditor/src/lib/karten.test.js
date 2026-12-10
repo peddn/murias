@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 4, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 5, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -158,6 +158,43 @@ describe("Bestände in der Datei", () => {
         "Bestand „leer/“: Der Prototyp fehlt.",
       ]),
     );
+  });
+});
+
+describe("Türen und Durchgänge", () => {
+  it("behält die Angaben einer Tür und eines Durchgangs", () => {
+    const door = { gx: 1, gy: 0, symbol: "-", feature: "door", closed: false, noun: "Gitter", gender: "n", key: "k", locked: false };
+    const passage = {
+      gx: 3,
+      gy: 0,
+      symbol: "-",
+      feature: "passage",
+      commands: ["zwänge durch spalt", ""],
+      mobs: true,
+      text_self: "Du.",
+      text_others: "{Wer}.",
+      text_arrive: "",
+    };
+    const data = project({ zcoord: "a", links: [door, passage, { gx: 5, gy: 0, symbol: "-", feature: "" }] });
+    const links = karten.normalize(data).maps[0].links;
+    expect(links[0]).toEqual(door);
+    // leere Eingaben und leere Texte fallen weg
+    expect(links[1]).toEqual({ gx: 3, gy: 0, symbol: "-", feature: "passage", commands: ["zwänge durch spalt"], mobs: true, text_self: "Du.", text_others: "{Wer}." });
+    expect(links[2]).toEqual({ gx: 5, gy: 0, symbol: "-" });
+  });
+
+  it("meldet, was an Türen und Durchgängen nicht stimmt", () => {
+    const a = karten.emptyMap("a");
+    a.links.push(
+      { gx: 1, gy: 1, symbol: "x", feature: "door" },
+      { gx: 3, gy: 0, symbol: "-", feature: "passage", commands: [] },
+      { gx: 5, gy: 0, symbol: "-", feature: "door", closed: false, locked: true, key: "k" },
+    );
+    expect(karten.problems(project(a))).toEqual([
+      "a, Weg bei (0.5, 0.5): Auf einer Kreuzung kann keine Tür und kein Durchgang sein.",
+      "a, Weg bei (1.5, 0): Ein Durchgang braucht mindestens eine Eingabe.",
+      "a, Weg bei (2.5, 0): Abgeschlossen sein kann nur eine geschlossene Tür.",
+    ]);
   });
 });
 
