@@ -79,8 +79,11 @@ class DoorExit(PlaceExit):
         """Das Wort der Tür, etwa „Tür“ oder „Gitter“."""
         return self.db.door_noun or "Tür"
 
-    def gender(self):
-        """Das Geschlecht des Worts: „m“, „f“ oder „n“."""
+    def noun_gender(self):
+        """
+        Das Geschlecht des Worts: „m“, „f“ oder „n“. Heißt nicht `gender`:
+        Das ist im Contrib `german` die Grammatik des Namens („Osten“).
+        """
         return self.db.door_gender if self.db.door_gender in _ARTICLES else "f"
 
     def the(self, case="nom", capital=False):
@@ -92,7 +95,7 @@ class DoorExit(PlaceExit):
             capital (bool): Den Artikel großschreiben, am Satzanfang.
 
         """
-        article = _ARTICLES[self.gender()][0 if case == "nom" else 1]
+        article = _ARTICLES[self.noun_gender()][0 if case == "nom" else 1]
         text = f"{article} {self.noun()}"
         return text[:1].upper() + text[1:] if capital else text
 
@@ -164,7 +167,7 @@ class DoorExit(PlaceExit):
     def get_display_name(self, looker=None, **kwargs):
         """Die Richtung mit der Tür und ihrem Zustand: „Unten (geschlossene Tür)“."""
         direction = super().get_display_name(looker, **kwargs)
-        closed = f"{_CLOSED[self.gender()]} " if self.is_closed() else ""
+        closed = f"{_CLOSED[self.noun_gender()]} " if self.is_closed() else ""
         return f"{direction} ({closed}{self.noun()})"
 
     def get_display_desc(self, looker, **kwargs):

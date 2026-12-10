@@ -236,6 +236,11 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.down.partner(), self.up)
         self.assertEqual(self.down.get_display_name(self.char1), "Unten (geschlossene Tür)")
 
+    def test_searching_beside_a_door(self):
+        # das Contrib german liest `gender` als Grammatik des Namens; die Tür
+        # darf es nicht mit einer Methode überdecken
+        self.assertEqual(self.char1.search("Holztür", quiet=True), [])
+
     def test_a_closed_door_stops_everyone(self):
         self.down.at_traverse(self.char1, self.unten)
         self.assertEqual(self.char1.location, self.oben)
