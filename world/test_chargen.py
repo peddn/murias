@@ -15,7 +15,7 @@ from commands.default_cmdsets import AccountCmdSet, UnloggedinCmdSet
 from commands.figuren import CmdErschaffe, CmdSpiele
 from typeclasses.characters import Character
 
-from . import chargen, regeln
+from . import chargen, prototypes, regeln
 from .testhilfe import NeutralTexts
 
 
@@ -230,14 +230,20 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(character.traits.dodge.value, 61)
         self.assertEqual(character.traits.hp.value, character.traits.hp.max)
         # die Startausrüstung ist da, Rüstung, Waffe und Schild sind angelegt
+        leather = [vars(prototypes)[key]["key"] for key in regeln.armour_set("LEDER")]
         self.assertEqual(
             sorted(item.key for item in character.contents),
-            ["Dolch", "Kurzbogen", "Langschwert", "Lederrüstung", "Schild"],
+            sorted(["Dolch", "Kurzbogen", "Langschwert", "Schild", *leather]),
         )
         self.assertEqual(
             {name: slot["item"].key for name, slot in character.db.slots.items()},
-            {"haupthand": "Langschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
+            {
+                "haupthand": "Langschwert",
+                "nebenhand": "Schild",
+                **dict(zip(regeln.ZONES, leather)),
+            },
         )
+        self.assertEqual([character.armour_at(zone) for zone in regeln.ZONES], [2, 2, 2, 2])
         self.assertIsNone(character.db.chargen_gear)
         # der Contrib betritt danach mit der Figur das Spiel
         self.assertEqual(self.account.get_puppet(self.session), character)

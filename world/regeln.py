@@ -90,11 +90,25 @@ SKILLS = {
 
 SKILL_MAX = 100
 
+# Die Zonen des Körpers. Jede ist ein Platz für ein Rüstungsteil, und jeder
+# Treffer landet in genau einer: Nur das Teil dort schützt (Entscheidung des
+# Besitzers, 09.12.2026). Das Regelwerk kennt keine Zonen, nur eine Rüstung
+# für den ganzen Körper; die Werte eines Teils liegen auf derselben Skala.
+ZONES = {"kopf": "Kopf", "torso": "Torso", "arme": "Arme", "beine": "Beine"}
+# Wie oft ein Treffer in welcher Zone landet, in Prozent; zusammen 100.
+ZONE_CHANCES = (("torso", 40), ("beine", 30), ("arme", 20), ("kopf", 10))
+# Wie eine Kampfmeldung die Zone nennt: "trifft dich am Arm".
+ZONE_PHRASES = {"kopf": "am Kopf", "torso": "am Torso", "arme": "am Arm", "beine": "am Bein"}
+# Die Stufen der Rüstung: Vorsilbe der Prototypen zu dem Wert, mit dem ein
+# Teil dieser Stufe schützt. Bisher 1 bis 6, nach oben offen. Die Werte ab
+# Leder sind die des Regelwerks für die ganze Rüstung; Stoff ist neu.
+ARMOUR_GRADES = {"STOFF": 1, "LEDER": 2, "RING": 3, "SCHUPPEN": 4, "KETTEN": 5, "PLATTEN": 6}
+
 # Wo eine Figur Ausrüstung führt oder trägt: Name des Platzes zu seiner Art.
 # Eine Waffe oder ein Schild braucht einen oder zwei Plätze der Art "hand",
-# eine Rüstung den Platz der Art "body".
-SLOT_TYPES = {"hand": "Hand", "body": "Körper"}
-DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
+# ein Rüstungsteil den Platz seiner Zone.
+SLOT_TYPES = {"hand": "Hand", **ZONES}
+DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", **{zone: zone for zone in ZONES}}
 
 # Kampf. Eine Kampfrunde dauert COMBAT_ROUND Sekunden (das Regelwerk nennt
 # fünf; drei spielen sich flüssiger). Jede weitere Abwehr in derselben
@@ -117,9 +131,11 @@ HIT_MAX = "Volltreffer"
 # Erholung. Außerhalb eines Kampfs kehren Trefferpunkte und Magiepunkte
 # von selbst zurück, immer ein Punkt auf einmal. RECOVERY_BASE geteilt durch
 # ein Viertel der Charakteristik (Konstitution oder Seelenkraft) ergibt die
-# Sekunden bis zum nächsten Punkt. Mit 60 ist eine Figur nach drei bis vier
-# Minuten wieder voll.
-RECOVERY_BASE = 60
+# Sekunden bis zum nächsten Punkt.
+# Mit 120 wartet eine Figur mit Konstitution 12 genau 40 Sekunden je Punkt
+# und ist von null nach etwa acht Minuten wieder voll (Entscheidung des
+# Besitzers, 09.12.2026; vorher 60, das war beim Spielen viel zu schnell).
+RECOVERY_BASE = 120
 
 # Rohstoffe für das Handwerk: Schlüssel zu Namen. Der Schlüssel ist zugleich
 # die Marke, die ein Rohstoff in der Gruppe MATERIAL_CATEGORY trägt; das ist
@@ -128,6 +144,7 @@ MATERIALS = {
     "eisen": "Eisen",
     "holz": "Holz",
     "leder": "Leder",
+    "stoff": "Stoff",
     "fell": "Fell",
     "chitin": "Chitin",
     "seide": "Seide",
@@ -492,7 +509,7 @@ def choose_slots(slots, slot_type, needed, wanted=None):
         Liste leer und der Text sagt, warum; sonst ist der Text leer.
 
     """
-    kind = SLOT_TYPES[slot_type]
+    kind = SLOT_TYPES.get(slot_type, slot_type)
     fitting = [name for name, (type_, _used) in slots.items() if type_ == slot_type]
     if len(fitting) < needed:
         return [], "Dafür fehlt dir der passende Platz am Körper."
@@ -515,6 +532,41 @@ def choose_slots(slots, slot_type, needed, wanted=None):
     if needed > 1:
         return [], "Dafür brauchst du beide Hände frei."
     return [], "Du hast keine Hand frei."
+
+
+def armour_set(grade):
+    """
+    Nennt die Prototypen einer vollen Rüstung einer Stufe, ein Teil je Zone.
+
+    Args:
+        grade (str): Die Stufe, ein Schlüssel von `ARMOUR_GRADES`.
+
+    Returns:
+        tuple: Die Namen der Prototypen in `world/prototypes.py`, etwa
+        `("LEDER_KOPF", "LEDER_TORSO", "LEDER_ARME", "LEDER_BEINE")`.
+
+    """
+    return tuple(f"{grade}_{zone.upper()}" for zone in ZONES)
+
+
+def hit_zone(rolled):
+    """
+    Bestimmt, in welcher Zone ein Treffer landet.
+
+    Args:
+        rolled (int): Ein Wurf mit dem W100.
+
+    Returns:
+        str: Die Zone, ein Schlüssel von `ZONES`, nach den Häufigkeiten in
+        `ZONE_CHANCES`.
+
+    """
+    limit = 0
+    for zone, chance in ZONE_CHANCES:
+        limit += chance
+        if rolled <= limit:
+            return zone
+    return ZONE_CHANCES[-1][0]
 
 
 def recovery_interval(characteristic):

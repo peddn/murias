@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 265.
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 274.
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -57,18 +57,69 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   ausprobiert (geprüft, 07.12.2026, Wegwerf-Server):
   - `typeclasses/gear.py` – `Gear`, `Weapon`, `Shield`, `Armour`; die
     Werte stehen in Attributen mit Vorgaben.
-  - `world/prototypes.py` – 21 Stücke nach dem SRD (13 Waffen, 3 Schilde,
-    5 Rüstungen), mit Grammatik. Ein Builder erzeugt sie mit
-    `spawn KURZSCHWERT`.
+  - `world/prototypes.py` – 13 Waffen und 3 Schilde nach dem SRD, dazu
+    die Rüstungsteile (siehe unten), mit Grammatik. Ein Builder erzeugt
+    sie mit `spawn KURZSCHWERT`.
   - `typeclasses/characters.py` – Plätze `haupthand`, `nebenhand`,
-    `körper` in `db.slots`; `equip`, `unequip`, `equipped`. Was die Figur
-    weggibt oder fallen lässt, ist nicht mehr angelegt.
+    `kopf`, `torso`, `arme`, `beine` in `db.slots`; `equip`, `unequip`,
+    `equipped`. Was die Figur weggibt oder fallen lässt, ist nicht mehr
+    angelegt.
   - `commands/ausruestung.py` – `rüste <ding> aus` (auch mit
-    `in <platz> [und <platz>]`), `entferne <ding>`, `ausrüstung` (`ausr`).
+    `in <platz> [und <platz>]` oder mit mehreren Dingen:
+    `rüste schwert und schild aus`), `entferne <ding>`, `ausrüstung`
+    (`ausr`).
   - `world/chargen.py` – Schritt Startausrüstung vor dem Namen:
     Kampfstil (zweihändig oder mit Schild), Nahkampfwaffe, Schild,
-    Fernwaffe; dazu immer Lederrüstung und Dolch. Die Dinge entstehen
-    erst am Schluss; Rüstung, Waffe und Schild sind dann angelegt.
+    Fernwaffe; dazu immer vier Rüstungsteile aus Leder und ein Dolch. Die
+    Dinge entstehen erst am Schluss; Rüstung, Waffe und Schild sind dann
+    angelegt.
+- **Rüstungsteile und Trefferzonen sind gebaut** (geprüft, 09.12.2026,
+  Wegwerf-Server: ausrüsten mit mehreren Stücken, `ausrüstung`,
+  `spielstand`, Kampf gegen einen Ork mit Zonenmeldung). Entscheidungen
+  des Besitzers vom 09.12.2026; das SRD kennt nur eine Rüstung für den
+  ganzen Körper und keine Zonen.
+  - **Vier Zonen** (`regeln.ZONES`): Kopf, Torso, Arme, Beine. Jede ist
+    ein Platz für ein Rüstungsteil. Teile lassen sich frei mischen.
+  - **Jeder Treffer würfelt eine Zone aus** (`regeln.hit_zone`,
+    Häufigkeit in `regeln.ZONE_CHANCES`: Torso 40 %, Beine 30 %, Arme
+    20 %, Kopf 10 %). Nur das Teil dort schützt, mit seinem vollen Wert
+    (`Character.armour_at`). Die Zone wählt nur die Rüstung; eigene
+    Trefferpunkte je Zone gibt es nicht. Ein Volltreffer geht weiter an
+    der Rüstung vorbei.
+  - **Sechs Stufen** (`regeln.ARMOUR_GRADES`): Stoff 1, Leder 2,
+    Ringpanzer 3, Schuppenpanzer 4, Kettenhemd 5, Plattenpanzer 6; nach
+    oben offen. Stoff ist ein neuer Rohstoff.
+  - **24 Prototypen** `<STUFE>_<ZONE>`, etwa `LEDER_BEINE`,
+    `PLATTEN_KOPF` (Stufen STOFF, LEDER, RING, SCHUPPEN, KETTEN, PLATTEN;
+    Zonen KOPF, TORSO, ARME, BEINE). Die alten fünf Rüstungen
+    (`LEDERRUESTUNG` bis `PLATTENPANZER`) gibt es nicht mehr.
+  - **Eigene Stücke:** Die Teile stehen in `_ARMOUR_PIECES` in
+    `world/prototypes.py`, je Zeile Prototyp, Stufe, Zone, Name,
+    Geschlecht, Mehrzahl, Beschreibung. Die Werte kommen aus Stufe und
+    Zone; es kann beliebig viele Stücke mit denselben Werten und anderem
+    Namen und anderer Beschreibung geben (eine weitere Zeile mit eigenem
+    Prototyp, etwa `REITHOSE`). Das gewöhnliche Stück je Stufe und Zone
+    heißt `<STUFE>_<ZONE>` und muss bleiben. Die Tests hängen nicht an
+    den Namen.
+  - **Namen und Beschreibungen der 24 Teile hat Claude geschrieben**,
+    ausnahmsweise und mit Erlaubnis des Besitzers (09.12.2026), etwa
+    „Lederhose“, „Eisenhelm“, „Kettenhemd“. Die Regel in `CLAUDE.md`
+    (Inhalte schreibt der Besitzer) gilt sonst weiter.
+  - **Kampfmeldungen nennen die Zone** („trifft dich mit einem Biss am
+    Arm“), aber nur bei Wesen mit `has_zones`: Spielerfiguren, Ork,
+    Rattensoldat. Tiere haben ihren natürlichen Wert in jeder Zone.
+  - **Gegner:** Rattensoldat und Ork tragen Leder in allen vier Zonen
+    (wie vorher Rüstung 2 überall). Folge für die Beute: Sie hinterlassen
+    vier Teile statt einer Rüstung, also bis zu vier Einheiten Leder als
+    Rohstoff statt einer. Nicht neu ausbalanciert.
+  - **Alte Figuren** bekommen die neuen Plätze von selbst, wenn sie
+    betreten werden oder `ausrüstung` aufrufen (`ensure_slots`); was in
+    den Händen ist, bleibt dort. Eine alte Rüstung bleibt im Besitz, ist
+    nicht mehr angelegt und lässt sich nicht wieder anlegen. Alte Gegner
+    in der Welt mit einer ganzen Rüstung sind ungeschützt; neu erzeugen.
+  - **Offen:** die Last je Teil (verteilt nach der Größe der Zone, nicht
+    ausgewertet); `spawn/update` für alte Stücke; Probekämpfe sind nicht
+    neu gerechnet (bei Leder überall ändert sich im Schnitt nichts).
 - **Stufe 3 ist gebaut** (Kampf) und am laufenden Server ausprobiert
   (geprüft, 07.12.2026, Wegwerf-Server, gegen Ratte und Ork):
   - `world/kampf.py` – der Ablauf: `start_attack`, `run_round` und das
@@ -97,9 +148,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 - **Erholung** (geprüft, 07.12.2026, Wegwerf-Server, auch über einen
   `reload`): Wer verletzt ist, bekommt außerhalb eines Kampfs alle paar
   Sekunden einen Punkt zurück und liest `TP +1 (10 von 13)`; ebenso
-  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (60 Sekunden) geteilt
-  durch ein Viertel der Konstitution bzw. Seelenkraft, so dass eine Figur
-  nach drei bis vier Minuten voll ist. Gebaut mit Evennias
+  `MP +1`. Der Abstand ist `regeln.RECOVERY_BASE` (120 Sekunden, seit dem
+  09.12.2026; vorher 60) geteilt durch ein Viertel der Konstitution bzw.
+  Seelenkraft: mit Konstitution 12 genau 40 Sekunden je Punkt, von null
+  auf voll etwa acht Minuten. Gebaut mit Evennias
   `TickerHandler`: Die Figur meldet sich an, wenn sie Schaden nimmt oder
   betreten wird, und ab, wenn sie voll ist (`start_recovery`,
   `recover`, `stop_recovery` in `typeclasses/characters.py`). Die Rate
@@ -242,7 +294,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   - Neue Klassen in `typeclasses/mobs.py`, als Prototypen `RIESENRATTE`,
     `FLEDERMAUS`, `RIESENASSEL`, `RIESENTAUSENDFUESSLER`, `RATTENSOLDAT`,
     `RIESENSPINNE`. Alle sind Tiere mit natürlichen Waffen; nur der
-    Rattensoldat trägt Ausrüstung (Langspeer und Lederrüstung):
+    Rattensoldat trägt Ausrüstung (Langspeer und Leder in allen vier Zonen):
 
     | Gegner | Ebene | Stufe | TP | Nahkampf | Ausweichen | Schaden | Rüstung | Erfahrung | greift an | liefert |
     |---|---|---|---|---|---|---|---|---|---|---|
@@ -1070,8 +1122,18 @@ README des Contribs nennt sie als Voraussetzung.
 - `spielstand` (kurz `sp`) zeigt Trefferpunkte, Magiepunkte, Angelegtes
   und den Gegner auf einen Blick; `attribute` bleibt daneben
   (07.12.2026).
-- Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), voll nach drei
-  bis vier Minuten, keine Erholung im Kampf (07.12.2026).
+- Erholung: ein Punkt auf einmal mit Meldung (`TP +1`), keine Erholung im
+  Kampf (07.12.2026). `RECOVERY_BASE` ist 120 statt 60, weil die Erholung
+  beim Spielen viel zu schnell war (09.12.2026).
+- Rüstungsteile: Plätze Haupthand, Nebenhand, Arme, Beine, Torso, Kopf;
+  Teile lassen sich frei mischen. Jeder Treffer würfelt eine der vier
+  Zonen aus, nur das Teil dort schützt. Ein Teil schützt mit 1 bis 6
+  (nach oben offen): Stoff 1, Leder 2, Ringpanzer 3, Schuppenpanzer 4,
+  Kettenhemd 5, Plattenpanzer 6. Zonen: Torso 40 %, Beine 30 %, Arme
+  20 %, Kopf 10 %; die Kampfmeldung nennt die Zone (09.12.2026). Gebaut;
+  Einzelheiten in Abschnitt 0.
+- `rüste` soll mehrere Gegenstände in einem Befehl anlegen können, etwa
+  `rüste schwert und schild aus` (09.12.2026). Gebaut.
 - Eine Kampfrunde dauert 3 Sekunden statt der 5 des SRD
   (`regeln.COMBAT_ROUND`, 07.12.2026).
 - Besserwerden im klassischen MUD-Stil statt nach dem SRD (07.12.2026):

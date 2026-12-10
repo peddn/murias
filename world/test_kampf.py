@@ -22,7 +22,7 @@ from typeclasses.corpse import DECAY_KEY, Corpse
 from typeclasses.gear import Gear
 from typeclasses.mobs import Mob, Ork, Ratte
 
-from . import kampf, regeln
+from . import kampf, prototypes, regeln
 from .testhilfe import NeutralTexts
 
 
@@ -40,6 +40,10 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         # den Test, der ihn angemeldet hat
         TICKER_HANDLER.clear()
         self.addCleanup(TICKER_HANDLER.clear)
+        # jeder Treffer landet am Torso, damit die Meldungen feststehen
+        zone = patch("world.kampf.roll", return_value=1)
+        zone.start()
+        self.addCleanup(zone.stop)
         self.seen = {}
         for who in (self.char1, self.char2):
             self.listen(who)
@@ -104,11 +108,15 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual((orc.level, orc.xp_value, orc.traits.hp.max), (3, 25, 16))
         self.assertEqual(orc.traits.close.value, 40)
         self.assertEqual(
-            {name: slot["item"].key for name, slot in orc.db.slots.items()},
-            {"haupthand": "Krummschwert", "nebenhand": "Schild", "körper": "Lederrüstung"},
+            [orc.db.slots[name]["item"].key for name in ("haupthand", "nebenhand")],
+            ["Krummschwert", "Schild"],
         )
-        self.assertEqual(sorted(item.db.ruin_chance for item in orc.contents), [50, 50, 98])
-        self.assertEqual(orc.armour_points, 2)
+        self.assertEqual(
+            sorted(item.db.ruin_chance for item in orc.contents), [50, 50, 98, 98, 98, 98]
+        )
+        # Leder in jeder Zone
+        self.assertEqual([orc.armour_at(zone) for zone in regeln.ZONES], [2, 2, 2, 2])
+        self.assertTrue(orc.has_zones)
         self.assertEqual(orc.attack_weapon().key, "Krummschwert")
         self.assertEqual(orc.attack_phrase(), "dem Krummschwert")
 
@@ -116,7 +124,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.attack_skill(), "unarmed")
         self.assertEqual(self.char1.parry_skill(), "unarmed")
         self.assertEqual(self.char1.attack_phrase(), "der Faust")
-        self.assertEqual(self.char1.armour_points, 0)
+        self.assertEqual(self.char1.armour_at("torso"), 0)
         shield = self.give("KLEINER_SCHILD")
         # nur ein Schild: Er dient auch zum Zuschlagen
         self.assertEqual(self.char1.attack_weapon(), shield)
@@ -124,8 +132,10 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         sword = self.give("KURZSCHWERT")
         self.assertEqual(self.char1.attack_weapon(), sword)
         self.assertEqual(self.char1.attack_phrase(), "dem Kurzschwert")
-        self.give("KETTENHEMD")
-        self.assertEqual(self.char1.armour_points, 5)
+        self.give("KETTEN_TORSO")
+        self.assertEqual(self.char1.armour_at("torso"), 5)
+        # nur dort, wo das Teil sitzt
+        self.assertEqual(self.char1.armour_at("kopf"), 0)
 
     def test_bow_does_not_parry(self):
         self.give("KURZBOGEN")
@@ -207,11 +217,11 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.traits.hp.value, 6)
         self.assertEqual(
             self.text(self.char1),
-            "Die Ratte trifft dich mit einem Biss: 2 Schaden.\nDu verfehlst die Ratte.",
+            "Die Ratte trifft dich mit einem Biss am Torso: 2 Schaden.\nDu verfehlst die Ratte.",
         )
         self.assertEqual(
             self.text(self.char2),
-            "Die Ratte trifft Char mit einem Biss.\nChar verfehlt die Ratte.",
+            "Die Ratte trifft Char mit einem Biss am Torso.\nChar verfehlt die Ratte.",
         )
 
     def test_dodge(self):
@@ -247,25 +257,57 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
     def test_critical_hit_ignores_armour(self):
         rat = self.mob()
         rat.db.combat_target = self.char1
-        self.give("KETTENHEMD")
+        self.give("KETTEN_TORSO")
         # 22 ist ein Pasch unter 35; höchster Schaden ist 4 - 1 = 3
         self.assertTrue(self.round(22, 50))
         self.assertEqual(self.char1.traits.hp.value, 5)
         self.assertEqual(
             self.text(self.char1),
-            "|rVolltreffer!|n Die Ratte trifft dich mit einem Biss: 3 Schaden.",
+            "|rVolltreffer!|n Die Ratte trifft dich mit einem Biss am Torso: 3 Schaden.",
         )
 
     def test_armour_absorbs(self):
         rat = self.mob()
         rat.db.combat_target = self.char1
-        self.give("KETTENHEMD")
+        self.give("KETTEN_TORSO")
         self.assertTrue(self.round(20, 50, 2, 4))
         self.assertEqual(self.char1.traits.hp.value, 8)
         self.assertEqual(
             self.text(self.char1),
-            "Die Ratte trifft dich, doch deine Rüstung fängt den Treffer ab.",
+            "Die Ratte trifft dich am Torso, doch deine Rüstung fängt den Treffer ab.",
         )
+
+    def test_only_the_piece_in_the_hit_zone_protects(self):
+        rat = self.mob()
+        rat.db.combat_target = self.char1
+        helmet = spawn("KETTEN_KOPF")[0]
+        helmet.location = self.char1
+        self.assertEqual(self.char1.equip(helmet), "")
+        # der Wurf für die Zone zeigt 95: Kopf, dort sitzt der Helm
+        with patch("world.kampf.roll", return_value=95) as zone:
+            self.round(20, 50, 2, 4)
+            zone.assert_called_once_with(1, 100)
+        self.assertEqual(self.char1.traits.hp.value, 8)
+        self.assertEqual(
+            self.text(self.char1),
+            "Die Ratte trifft dich am Kopf, doch deine Rüstung fängt den Treffer ab.",
+        )
+        # 75: Arme, dort trägt die Figur nichts
+        with patch("world.kampf.roll", return_value=75):
+            self.round(20, 50, 2, 4)
+        self.assertEqual(self.char1.traits.hp.value, 6)
+        self.assertEqual(
+            self.text(self.char1), "Die Ratte trifft dich mit einem Biss am Arm: 2 Schaden."
+        )
+
+    def test_animals_have_no_zones_in_the_messages(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        self.give("LANGSCHWERT")
+        self.char1.traits.close.points = 30
+        rat.traits.hp.current = 6
+        self.round(10, 80, 3)
+        self.assertIn("Du triffst die Ratte mit dem Langschwert: 3 Schaden.", self.text(self.char1))
 
     def test_fumble_costs_the_next_action(self):
         rat = self.mob()
@@ -318,7 +360,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertIsNone(self.char1.db.combat_target)
         self.assertEqual(
             self.text(self.char1),
-            "Du triffst den Ork mit dem Langschwert: 4 Schaden.\n"
+            "Du triffst den Ork mit dem Langschwert am Torso: 4 Schaden.\n"
             "|gDu hast den Ork besiegt.|n\nDu gewinnst 25 Erfahrung.",
         )
         self.assertIn("Der Ork bricht zusammen.", self.text(self.char2))
@@ -326,38 +368,48 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         # am Boden liegt nur die Leiche; was der Ork trug, ist in ihr
         on_floor = [obj.key for obj in self.room1.contents]
         self.assertEqual(on_floor.count("Leiche"), 1)
-        for key in ("Krummschwert", "Lederrüstung", "Schild", "Edelstein"):
+        for key in ("Krummschwert", "Schild", "Edelstein", *self.leather()):
             self.assertNotIn(key, on_floor)
         corpse = self.corpses()[0]
         self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche eines Orks.")
         # jeder Wurf zeigte 1: Alles ist unbrauchbar, und ein Edelstein ist dabei
         self.assertEqual(
-            self.names(corpse),
-            [
-                "ein Edelstein",
-                "ein gespaltener mittlerer Schild",
-                "ein zerbrochenes Krummschwert",
-                "eine zerfetzte Lederrüstung",
-            ],
+            self.names(corpse, armour=False),
+            ["ein Edelstein", "ein gespaltener mittlerer Schild", "ein zerbrochenes Krummschwert"],
         )
+        self.assertEqual(self.leather_in(corpse), {"zerfetzt": 4})
         self.assertFalse(any(isinstance(obj, Gear) for obj in corpse.contents))
 
-    def names(self, holder):
-        """Was in etwas liegt, mit Artikel, sortiert."""
+    def leather(self):
+        """Die Namen der vier Rüstungsteile aus Leder, wie sie gerade heißen."""
+        return [vars(prototypes)[key]["key"] for key in regeln.armour_set("LEDER")]
+
+    def names(self, holder, armour=True):
+        """Was in etwas liegt, mit Artikel, sortiert; auf Wunsch ohne die Rüstungsteile."""
         return sorted(
-            obj.get_numbered_name(1, self.char1, return_string=True) for obj in holder.contents
+            obj.get_numbered_name(1, self.char1, return_string=True)
+            for obj in holder.contents
+            if armour or obj.key not in self.leather()
         )
+
+    def leather_in(self, holder):
+        """Zählt die Rüstungsteile aus Leder in etwas, nach ihrem Eigenschaftswort."""
+        found = {}
+        for obj in holder.contents:
+            if obj.key in self.leather():
+                found[obj.adjective] = found.get(obj.adjective, 0) + 1
+        return found
 
     def test_gear_survives_or_breaks_by_the_roll(self):
         # 60 liegt über den 50 % von Waffe und Schild: Sie bleiben heil. Die
-        # Lederrüstung geht fast immer kaputt (98 %); für den Edelstein (10 %)
-        # reicht es nicht.
+        # Rüstungsteile aus Leder gehen fast immer kaputt (98 %); für den
+        # Edelstein (10 %) reicht es nicht.
         self.kill_orc(loot_roll=60)
         corpse = self.corpses()[0]
         self.assertEqual(
-            self.names(corpse),
-            ["ein Krummschwert", "ein mittlerer Schild", "eine zerfetzte Lederrüstung"],
+            self.names(corpse, armour=False), ["ein Krummschwert", "ein mittlerer Schild"]
         )
+        self.assertEqual(self.leather_in(corpse), {"zerfetzt": 4})
         sword = [obj for obj in corpse.contents if obj.key == "Krummschwert"][0]
         self.assertIsInstance(sword, Gear)
         self.assertIsNone(sword.db.ruin_chance)
@@ -368,10 +420,11 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
 
     def test_once_in_a_while_the_leather_armour_survives(self):
         self.kill_orc(loot_roll=99)
+        corpse = self.corpses()[0]
         self.assertEqual(
-            self.names(self.corpses()[0]),
-            ["ein Krummschwert", "ein mittlerer Schild", "eine Lederrüstung"],
+            self.names(corpse, armour=False), ["ein Krummschwert", "ein mittlerer Schild"]
         )
+        self.assertEqual(self.leather_in(corpse), {None: 4})
 
     def test_rat_leaves_an_empty_corpse(self):
         rat = self.mob()
@@ -403,14 +456,11 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         del self.char1.msg  # `call` liest wieder mit
         self.call(CmdPluendere(), "", "Was willst du plündern?")
         self.call(CmdPluendere(), "Char2", "Char2 lässt sich nicht plündern.")
-        self.call(
-            CmdPluendere(),
-            "Leiche",
-            "Du plünderst die Leiche und nimmst einen Edelstein, ein zerbrochenes Krummschwert, "
-            "eine zerfetzte Lederrüstung und einen gespaltenen mittleren Schild.",
-        )
+        text = self.call(CmdPluendere(), "Leiche", "Du plünderst die Leiche und nimmst ")
+        for name in ("einen Edelstein", "ein zerbrochenes Krummschwert", "zerfetzte"):
+            self.assertIn(name, text)
         self.assertEqual(self.corpses()[0].contents, [])
-        self.assertEqual(len(self.char1.contents), 5)  # dazu das eigene Langschwert
+        self.assertEqual(len(self.char1.contents), 8)  # dazu das eigene Langschwert
         self.assertIn("Char plündert eine Leiche.", self.text(self.char2))
         self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")
 
@@ -426,7 +476,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         corpse.decay()
         self.assertEqual(self.corpses(), [])
         on_floor = sorted(obj.key for obj in self.room1.contents)
-        for key in ("Krummschwert", "Lederrüstung", "Schild"):
+        for key in ("Krummschwert", "Schild", *self.leather()):
             self.assertIn(key, on_floor)
         self.assertIn("Eine Leiche zerfällt zu Staub.", self.text(self.char2))
 
@@ -530,7 +580,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         rat.db.combat_target = self.char1
         self.round(20, 50, 2, 4)
         self.assertEqual(self.char1.traits.hp.value, 6)
-        self.assertEqual(dict(self.char1.db.recovery), {"hp": 30})  # Konstitution 8
+        self.assertEqual(dict(self.char1.db.recovery), {"hp": 60})  # Konstitution 8
         self.text(self.char1)
         # solange die Ratte angreift, tut der Zeitgeber nichts
         self.assertTrue(self.char1.in_combat())
@@ -555,7 +605,7 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.char1.start_recovery("mp")
         self.char1.start_recovery("mp")  # ein zweites Mal ändert nichts
         self.char1.start_recovery("hp")  # voll: nichts zu tun
-        self.assertEqual(dict(self.char1.db.recovery), {"mp": 15})
+        self.assertEqual(dict(self.char1.db.recovery), {"mp": 30})
         self.char1.recover("mp")
         self.assertEqual(self.text(self.char1), "|cMP +1|n (13 von 14)")
         self.char1.stop_recovery("mp")
@@ -577,19 +627,19 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.char1.traits.hp.current = 5
         self.assertIsNone(self.char1.db.recovery)
         self.char1.at_post_puppet()
-        self.assertEqual(dict(self.char1.db.recovery), {"hp": 30})
+        self.assertEqual(dict(self.char1.db.recovery), {"hp": 60})
 
     def test_dead_mob_leaves_no_timer(self):
         rat = self.mob()
         rat.traits.hp.current = 3
         rat.start_recovery("hp")
-        self.assertEqual(len(TICKER_HANDLER.all(30)[30]), 1)  # Konstitution 8: alle 30 s
+        self.assertEqual(len(TICKER_HANDLER.all(60)[60]), 1)  # Konstitution 8: alle 60 s
         self.char1.db.combat_target = rat
         self.give("LANGSCHWERT")
         self.char1.traits.close.points = 30
         self.round(10, 80, 6)
         self.assertIsNone(rat.pk)
-        self.assertEqual((TICKER_HANDLER.all(30) or {30: {}})[30], {})
+        self.assertEqual((TICKER_HANDLER.all(60) or {60: {}})[60], {})
 
     def test_mob_is_a_character_with_values(self):
         self.assertTrue(issubclass(Mob, type(self.char1)))

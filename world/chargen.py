@@ -37,7 +37,7 @@ _NUMBER = re.compile(r"[+-]?[0-9]+")
 # Startausrüstung, als Namen von Prototypen in `world/prototypes.py`. Jede
 # Figur bekommt die Stücke aus START_ALWAYS, dazu eine Nahkampfwaffe (bei
 # "schild" mit Schild) und eine Fernwaffe nach Wahl.
-START_ALWAYS = ("LEDERRUESTUNG", "DOLCH")
+START_ALWAYS = (*regeln.armour_set("LEDER"), "DOLCH")
 START_STYLES = {
     "zweihand": {
         "desc": "eine Waffe für beide Hände",
@@ -481,7 +481,7 @@ def menunode_gear(caller, raw_string="", **kwargs):
     caller.new_char.db.chargen_step = "menunode_gear"
     text = (
         "|wDeine Ausrüstung|n\n\n"
-        "Jede Figur beginnt mit einer Lederrüstung, einem Dolch, einer Waffe für den "
+        "Jede Figur beginnt mit einer Rüstung aus Leder, einem Dolch, einer Waffe für den "
         "Nahkampf und einer für den Fernkampf. Wie kämpfst du im Nahkampf?"
     )
     options = [
@@ -569,7 +569,7 @@ def create_start_gear(character):
         item.location = character
         item.home = character
         items.append(item)
-    ready = {gear.get("close"), gear.get("shield"), START_ALWAYS[0]}
+    ready = {gear.get("close"), gear.get("shield"), *regeln.armour_set("LEDER")}
     for item, prototype_key in zip(items, (*START_ALWAYS, *filter(None, chosen))):
         if prototype_key in ready:
             character.equip(item)

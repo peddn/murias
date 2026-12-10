@@ -100,6 +100,9 @@ See the `spawn` command and `evennia.prototypes.spawner.spawn` for more info.
 # ----------------------------------------------------------------------
 
 
+from world import regeln
+
+
 def _weapon(key, gender, plural, damage, hands=1, enc=1, skill="close", material="eisen", **more):
     """Baut den Prototyp einer Waffe."""
     return {
@@ -132,8 +135,8 @@ def _shield(adjective, damage, enc):
     )
 
 
-def _armour(key, gender, plural, points, enc, material="eisen", ruined="zerrissen"):
-    """Baut den Prototyp einer Rüstung."""
+def _armour(key, gender, plural, zone, points, enc, material="eisen", ruined="zerrissen"):
+    """Baut den Prototyp eines Rüstungsteils für eine Zone."""
     return {
         "material": material,
         "ruined_adjective": ruined,
@@ -141,6 +144,7 @@ def _armour(key, gender, plural, points, enc, material="eisen", ruined="zerrisse
         "key": key,
         "gender": gender,
         "plural": plural,
+        "slot_type": zone,
         "armour_points": points,
         "encumbrance": enc,
     }
@@ -180,12 +184,279 @@ KLEINER_SCHILD = _shield("klein", "1W4", 1)
 MITTLERER_SCHILD = _shield("mittler", "1W6", 2)
 GROSSER_SCHILD = _shield("groß", "1W8", 3)
 
-# Rüstungen
-LEDERRUESTUNG = _armour("Lederrüstung", "f", "Lederrüstungen", 2, 3, "leder", "zerfetzt")
-RINGPANZER = _armour("Ringpanzer", "m", "Ringpanzer", 3, 5)
-SCHUPPENPANZER = _armour("Schuppenpanzer", "m", "Schuppenpanzer", 4, 7)
-KETTENHEMD = _armour("Kettenhemd", "n", "Kettenhemden", 5, 8)
-PLATTENPANZER = _armour("Plattenpanzer", "m", "Plattenpanzer", 6, 12, ruined="zerbeult")
+# ----------------------------------------------------------------------
+# Rüstungsteile. Ein Teil gehört zu einer Stufe (`regeln.ARMOUR_GRADES`:
+# STOFF 1, LEDER 2, RING 3, SCHUPPEN 4, KETTEN 5, PLATTEN 6) und schützt
+# eine Zone (`regeln.ZONES`: kopf, torso, arme, beine). Stufe und Zone
+# bestimmen die Werte; Name und Beschreibung sind frei.
+#
+# Je Stufe und Zone gibt es das gewöhnliche Stück, dessen Prototyp
+# <STUFE>_<ZONE> heißt, etwa LEDER_BEINE. Das tragen die Startausrüstung
+# und die Gegner; diese 24 müssen bleiben.
+#
+# Weitere Stücke mit denselben Werten bekommen einen eigenen Namen für den
+# Prototyp (Großbuchstaben, Ziffern, Unterstrich) und stehen einfach als
+# weitere Zeile da:
+#
+#     "REITHOSE": ("LEDER", "beine", "Reithose", "f", "Reithosen", "…"),
+#
+# Je Zeile: Prototyp, dann Stufe, Zone, Name, Geschlecht (m, f, n),
+# Mehrzahl und Beschreibung. Ein Builder erzeugt ein Stück mit
+# `spawn REITHOSE`.
+#
+# Namen und Beschreibungen hier hat Claude geschrieben, ausnahmsweise und
+# mit Erlaubnis des Besitzers (09.12.2026); er kann sie jederzeit ersetzen.
+# ----------------------------------------------------------------------
+
+_ARMOUR_PIECES = {
+    # Stoff
+    "STOFF_KOPF": (
+        "STOFF",
+        "kopf",
+        "Stoffkappe",
+        "f",
+        "Stoffkappen",
+        "Eine schlichte Kappe aus dickem, gestepptem Stoff. Sie hält die Ohren warm und"
+        " dämpft einen leichten Schlag.",
+    ),
+    "STOFF_TORSO": (
+        "STOFF",
+        "torso",
+        "Wams",
+        "n",
+        "Wämser",
+        "Ein Wams aus mehreren Lagen grobem Leinen, an den Schultern verstärkt und vorn"
+        " geschnürt.",
+    ),
+    "STOFF_ARME": (
+        "STOFF",
+        "arme",
+        "Armwickel",
+        "m",
+        "Armwickel",
+        "Lange Stoffbahnen, fest um die Unterarme gewickelt und am Handgelenk verknotet.",
+    ),
+    "STOFF_BEINE": (
+        "STOFF",
+        "beine",
+        "Stoffhose",
+        "f",
+        "Stoffhosen",
+        "Eine weite Hose aus derbem Tuch, an den Knien mit aufgenähten Flicken gepolstert.",
+    ),
+    # Leder
+    "LEDER_KOPF": (
+        "LEDER",
+        "kopf",
+        "Lederkappe",
+        "f",
+        "Lederkappen",
+        "Eine eng anliegende Kappe aus gehärtetem Leder mit einem Riemen unter dem Kinn.",
+    ),
+    "LEDER_TORSO": (
+        "LEDER",
+        "torso",
+        "Lederwams",
+        "n",
+        "Lederwämser",
+        "Ein Wams aus dickem, dunklem Leder. Die Nähte sind doppelt gesetzt, an den Seiten"
+        " wird es mit Riemen geschlossen.",
+    ),
+    "LEDER_ARME": (
+        "LEDER",
+        "arme",
+        "Lederarmzeug",
+        "n",
+        "Lederarmzeuge",
+        "Zwei Röhren aus steifem Leder, die vom Handgelenk bis über den Ellbogen reichen"
+        " und geschnürt werden.",
+    ),
+    "LEDER_BEINE": (
+        "LEDER",
+        "beine",
+        "Lederhose",
+        "f",
+        "Lederhosen",
+        "Eine Hose aus zähem Leder, an den Oberschenkeln doppelt gelegt. Sie knarzt bei"
+        " jedem Schritt.",
+    ),
+    # Ringpanzer
+    "RING_KOPF": (
+        "RING",
+        "kopf",
+        "Ringhaube",
+        "f",
+        "Ringhauben",
+        "Eine Haube aus Leder, dicht mit flachen Eisenringen benäht. Sie fällt bis auf die"
+        " Schultern.",
+    ),
+    "RING_TORSO": (
+        "RING",
+        "torso",
+        "Ringpanzer",
+        "m",
+        "Ringpanzer",
+        "Ein Lederkoller, auf den Reihe um Reihe eiserne Ringe genäht sind. Er ist schwerer,"
+        " als er aussieht.",
+    ),
+    "RING_ARME": (
+        "RING",
+        "arme",
+        "Ringarmzeug",
+        "n",
+        "Ringarmzeuge",
+        "Lederne Ärmel mit aufgenähten Eisenringen, die Arm und Ellbogen decken.",
+    ),
+    "RING_BEINE": (
+        "RING",
+        "beine",
+        "Ringhose",
+        "f",
+        "Ringhosen",
+        "Eine Lederhose, vorn und an den Seiten mit Eisenringen besetzt. Hinten ist sie"
+        " schlicht, damit man darin sitzen kann.",
+    ),
+    # Schuppenpanzer
+    "SCHUPPEN_KOPF": (
+        "SCHUPPEN",
+        "kopf",
+        "Schuppenhaube",
+        "f",
+        "Schuppenhauben",
+        "Eine Haube aus überlappenden Eisenschuppen, die wie Dachziegel übereinanderliegen.",
+    ),
+    "SCHUPPEN_TORSO": (
+        "SCHUPPEN",
+        "torso",
+        "Schuppenpanzer",
+        "m",
+        "Schuppenpanzer",
+        "Ein Panzer aus handtellergroßen Eisenschuppen auf einem ledernen Untergrund. Bei"
+        " jeder Bewegung klappern die Schuppen leise.",
+    ),
+    "SCHUPPEN_ARME": (
+        "SCHUPPEN",
+        "arme",
+        "Schuppenarmzeug",
+        "n",
+        "Schuppenarmzeuge",
+        "Armschützer aus kleinen, dicht gesetzten Eisenschuppen, mit Riemen am Oberarm"
+        " befestigt.",
+    ),
+    "SCHUPPEN_BEINE": (
+        "SCHUPPEN",
+        "beine",
+        "Schuppenschurz",
+        "m",
+        "Schuppenschurze",
+        "Ein langer, geschlitzter Schurz aus Eisenschuppen, der Hüfte und Oberschenkel" " bedeckt.",
+    ),
+    # Kettenhemd
+    "KETTEN_KOPF": (
+        "KETTEN",
+        "kopf",
+        "Kettenhaube",
+        "f",
+        "Kettenhauben",
+        "Eine Haube aus feinem Kettengeflecht, die Kopf, Hals und Nacken umschließt.",
+    ),
+    "KETTEN_TORSO": (
+        "KETTEN",
+        "torso",
+        "Kettenhemd",
+        "n",
+        "Kettenhemden",
+        "Ein Hemd aus tausenden ineinandergreifender Eisenringe. Es liegt kühl und schwer"
+        " auf den Schultern.",
+    ),
+    "KETTEN_ARME": (
+        "KETTEN",
+        "arme",
+        "Kettenarmzeug",
+        "n",
+        "Kettenarmzeuge",
+        "Ärmel aus Kettengeflecht, die an den Handgelenken eng zulaufen.",
+    ),
+    "KETTEN_BEINE": (
+        "KETTEN",
+        "beine",
+        "Kettenhose",
+        "f",
+        "Kettenhosen",
+        "Beinlinge aus Kettengeflecht, an einem breiten Gürtel aufgehängt.",
+    ),
+    # Plattenpanzer
+    "PLATTEN_KOPF": (
+        "PLATTEN",
+        "kopf",
+        "Eisenhelm",
+        "m",
+        "Eisenhelme",
+        "Ein Helm, aus einem Stück Eisen getrieben, mit Nasenschutz und gepolstertem Rand.",
+    ),
+    "PLATTEN_TORSO": (
+        "PLATTEN",
+        "torso",
+        "Brustplatte",
+        "f",
+        "Brustplatten",
+        "Eine gewölbte Platte aus geschmiedetem Eisen für Brust und Rücken, an den Seiten"
+        " verschnallt.",
+    ),
+    "PLATTEN_ARME": (
+        "PLATTEN",
+        "arme",
+        "Plattenarmzeug",
+        "n",
+        "Plattenarmzeuge",
+        "Eiserne Schienen für Ober- und Unterarm, am Ellbogen durch ein Gelenk verbunden.",
+    ),
+    "PLATTEN_BEINE": (
+        "PLATTEN",
+        "beine",
+        "Plattenbeinzeug",
+        "n",
+        "Plattenbeinzeuge",
+        "Eiserne Schienen für Schenkel und Schienbein mit einer Kachel vor dem Knie.",
+    ),
+}
+
+# Je Stufe: Rohstoff, das Wort für den unbrauchbaren Rest und die Last der
+# vollen Rüstung nach dem Regelwerk. Die Last eines Teils ist sein Anteil
+# daran nach der Größe seiner Zone; sie wird noch nicht ausgewertet.
+_ARMOUR_GRADES = {
+    "STOFF": ("stoff", "zerrissen", 1),
+    "LEDER": ("leder", "zerfetzt", 3),
+    "RING": ("eisen", "zerrissen", 5),
+    "SCHUPPEN": ("eisen", "zerrissen", 7),
+    "KETTEN": ("eisen", "zerrissen", 8),
+    "PLATTEN": ("eisen", "zerbeult", 12),
+}
+
+
+def _armour_piece(grade, zone, key, gender, plural, desc):
+    """
+    Baut den Prototyp eines Rüstungsteils aus einer Zeile von
+    `_ARMOUR_PIECES`. Die Werte kommen aus Stufe und Zone, Name und
+    Beschreibung aus der Zeile.
+    """
+    material, ruined, enc = _ARMOUR_GRADES[grade]
+    share = dict(regeln.ZONE_CHANCES)[zone]
+    prototype = _armour(
+        key,
+        gender,
+        plural,
+        zone,
+        regeln.ARMOUR_GRADES[grade],
+        round(enc * share / 100),
+        material,
+        ruined,
+    )
+    return {**prototype, "desc": desc}
+
+
+for _name, _piece in _ARMOUR_PIECES.items():
+    globals()[_name] = _armour_piece(*_piece)
 
 # ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die

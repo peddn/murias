@@ -269,7 +269,34 @@ class TestGear(SimpleTestCase):
 
     def test_default_slots(self):
         self.assertEqual(
-            regeln.DEFAULT_SLOTS, {"haupthand": "hand", "nebenhand": "hand", "körper": "body"}
+            regeln.DEFAULT_SLOTS,
+            {
+                "haupthand": "hand",
+                "nebenhand": "hand",
+                "kopf": "kopf",
+                "torso": "torso",
+                "arme": "arme",
+                "beine": "beine",
+            },
+        )
+
+    def test_zones(self):
+        self.assertEqual(sum(chance for _zone, chance in regeln.ZONE_CHANCES), 100)
+        self.assertEqual({zone for zone, _chance in regeln.ZONE_CHANCES}, set(regeln.ZONES))
+        self.assertEqual(set(regeln.ZONE_PHRASES), set(regeln.ZONES))
+        expected = {1: "torso", 40: "torso", 41: "beine", 70: "beine", 71: "arme", 90: "arme"}
+        expected.update({91: "kopf", 100: "kopf"})
+        for rolled, zone in expected.items():
+            with self.subTest(rolled=rolled):
+                self.assertEqual(regeln.hit_zone(rolled), zone)
+
+    def test_armour_grades(self):
+        self.assertEqual(
+            regeln.ARMOUR_GRADES,
+            {"STOFF": 1, "LEDER": 2, "RING": 3, "SCHUPPEN": 4, "KETTEN": 5, "PLATTEN": 6},
+        )
+        self.assertEqual(
+            regeln.armour_set("LEDER"), ("LEDER_KOPF", "LEDER_TORSO", "LEDER_ARME", "LEDER_BEINE")
         )
 
     def test_first_free_slots_are_chosen(self):
@@ -281,17 +308,23 @@ class TestGear(SimpleTestCase):
             regeln.choose_slots(self.slots(), "hand", 2), (["haupthand", "nebenhand"], "")
         )
         self.assertEqual(
-            regeln.choose_slots(self.slots(haupthand=True), "body", 1), (["körper"], "")
+            regeln.choose_slots(self.slots(haupthand=True), "torso", 1), (["torso"], "")
         )
+        self.assertEqual(regeln.choose_slots(self.slots(torso=True), "kopf", 1), (["kopf"], ""))
 
     def test_no_room(self):
-        full = self.slots(haupthand=True, nebenhand=True, körper=True)
+        full = self.slots(haupthand=True, nebenhand=True, torso=True)
         self.assertEqual(regeln.choose_slots(full, "hand", 1), ([], "Du hast keine Hand frei."))
         self.assertEqual(
             regeln.choose_slots(self.slots(nebenhand=True), "hand", 2),
             ([], "Dafür brauchst du beide Hände frei."),
         )
-        self.assertEqual(regeln.choose_slots(full, "body", 1), ([], "Dort trägst du schon etwas."))
+        self.assertEqual(regeln.choose_slots(full, "torso", 1), ([], "Dort trägst du schon etwas."))
+        # ein Stück aus der Zeit vor den Rüstungsteilen passt nirgends hin
+        self.assertEqual(
+            regeln.choose_slots(self.slots(), "body", 1),
+            ([], "Dafür fehlt dir der passende Platz am Körper."),
+        )
         self.assertEqual(
             regeln.choose_slots(self.slots(), "hand", 3),
             ([], "Dafür fehlt dir der passende Platz am Körper."),
@@ -307,7 +340,7 @@ class TestGear(SimpleTestCase):
         )
         problems = {
             ("hand", 1, ("fuß",)): "Einen Platz „fuß“ hast du nicht.",
-            ("hand", 1, ("körper",)): "Das gehört nicht an den Platz Körper.",
+            ("hand", 1, ("torso",)): "Das gehört nicht an den Platz Torso.",
             (
                 "hand",
                 1,
@@ -390,12 +423,12 @@ class TestCombat(SimpleTestCase):
         self.assertEqual(regeln.damage_taken(3, 0, 6), 0)
 
     def test_recovery_interval(self):
-        expected = {1: 60, 4: 60, 5: 30, 8: 30, 9: 20, 12: 20, 14: 15, 16: 15, 18: 12, 24: 10}
+        expected = {1: 120, 4: 120, 5: 60, 8: 60, 9: 40, 12: 40, 14: 30, 16: 30, 18: 24, 24: 20}
         for characteristic, seconds in expected.items():
             with self.subTest(characteristic=characteristic):
                 self.assertEqual(regeln.recovery_interval(characteristic), seconds)
-        self.assertEqual(regeln.recovery_interval(0), 60)
-        self.assertEqual(regeln.recovery_interval(400), 1)
+        self.assertEqual(regeln.recovery_interval(0), 120)
+        self.assertEqual(regeln.recovery_interval(4000), 1)
 
 
 class TestGrowth(SimpleTestCase):

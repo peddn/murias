@@ -109,13 +109,15 @@ class Shield(Weapon):
 
 class Armour(Gear):
     """
-    Eine Rüstung für den ganzen Körper.
+    Ein Rüstungsteil für eine Zone des Körpers.
 
     Attribute:
-        armour_points (int): Wie viel Schaden sie von jedem Treffer
-            abzieht.
+        slot_type (str): Die Zone, die es schützt, ein Schlüssel von
+            `regeln.ZONES`; zugleich der Platz, an dem es getragen wird.
+        armour_points (int): Wie viel Schaden es von einem Treffer in
+            seiner Zone abzieht.
 
     """
 
-    slot_type = AttributeProperty("body")
+    slot_type = AttributeProperty("torso")
     armour_points = AttributeProperty(0)

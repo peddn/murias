@@ -42,8 +42,12 @@ class Character(ObjectParent, DefaultCharacter):
     # nach "mit" und dem Schaden, etwa ("einem Biss", "1W4"). Ohne Angabe
     # schlägt es mit der Faust (Fertigkeit Waffenloser Kampf).
     natural_weapon = None
-    # Rüstungspunkte, die ein Wesen von Natur aus hat (dickes Fell, Schuppen).
+    # Rüstungspunkte, die ein Wesen von Natur aus hat (dickes Fell, Schuppen);
+    # sie gelten in jeder Zone.
     natural_armour = 0
+    # Ob Kampfmeldungen bei diesem Wesen die getroffene Zone nennen ("am
+    # Arm"). Bei Tieren ohne Rüstungsteile wäre das nur Lärm.
+    has_zones = True
     # Ob das Wesen von selbst zurückschlägt, wenn es im Kampf getroffen wird.
     retaliates = False
     # Ob es ein Gegner ist (`typeclasses/mobs.py`) statt einer Spielerfigur.
@@ -222,17 +226,46 @@ class Character(ObjectParent, DefaultCharacter):
     # womit die Figur angreift und sich wehrt und was bei einer Niederlage
     # geschieht.
 
-    @property
-    def armour_points(self):
+    def armour_at(self, zone):
         """
-        Wie viel Schaden die Rüstung von jedem Treffer abzieht.
+        Wie viel Schaden die Rüstung von einem Treffer in einer Zone abzieht.
+
+        Args:
+            zone (str): Die getroffene Zone, ein Schlüssel von
+                `regeln.ZONES`.
 
         Returns:
-            int: Die Rüstungspunkte der angelegten Rüstung und der Natur.
+            int: Die Rüstungspunkte des Teils, das die Figur dort trägt,
+            und der Natur.
 
         """
-        worn = [item for item in self.equipped("body") if isinstance(item, Armour)]
-        return self.natural_armour + sum(item.armour_points for item in worn)
+        item = (self.db.slots.get(zone) or {}).get("item")
+        worn = item.armour_points if isinstance(item, Armour) else 0
+        return self.natural_armour + worn
+
+    def ensure_slots(self):
+        """
+        Bringt die Plätze einer Figur auf den Stand von
+        `regeln.DEFAULT_SLOTS`. Figuren aus der Zeit vor den Rüstungsteilen
+        haben statt der vier Zonen einen Platz für die ganze Rüstung; was
+        dort angelegt war, bleibt im Besitz, ist aber nicht mehr angelegt.
+        Was in den Händen ist, bleibt dort.
+
+        Returns:
+            bool: Ob etwas geändert wurde.
+
+        """
+        old = self.db.slots or {}
+        if list(old) == list(regeln.DEFAULT_SLOTS):
+            return False
+        self.db.slots = {
+            name: {
+                "type": slot_type,
+                "item": old[name]["item"] if old.get(name, {}).get("type") == slot_type else None,
+            }
+            for name, slot_type in regeln.DEFAULT_SLOTS.items()
+        }
+        return True
 
     def attack_weapon(self):
         """
@@ -580,6 +613,7 @@ class Character(ObjectParent, DefaultCharacter):
 
         """
         super().at_post_puppet(**kwargs)
+        self.ensure_slots()
         for key in self._RECOVERY:
             self.start_recovery(key)
         kampf.provoke(self)

@@ -15,6 +15,7 @@ from evennia.prototypes.spawner import spawn
 
 from world.ambient import render
 from world.gegnertexte import GEGNER
+from world.regeln import armour_set
 
 from .characters import Character
 from .corpse import create_corpse
@@ -69,6 +70,7 @@ class Mob(Character):
     """
 
     is_mob = True
+    has_zones = False
     retaliates = True
     aggressive = False
     pack = None
@@ -303,7 +305,8 @@ class Rattensoldat(Mob):
     stats = {"str": 12, "con": 12, "dex": 15, "siz": 8, "int": 5, "pow": 8, "cha": 3}
     skill_values = {"close": 55, "dodge": 45}
     natural_weapon = ("einem Biss", "1W6")
-    gear = (("LANGSPEER", 50), ("LEDERRUESTUNG", 90))
+    gear = (("LANGSPEER", 50), *((key, 90) for key in armour_set("LEDER")))
+    has_zones = True
     uses_damage_modifier = False
     pack = "spinnenbrut"
     mob_level = 3
@@ -341,7 +344,12 @@ class Ork(Mob):
     text_key = "Ork"
     stats = {"str": 14, "con": 11, "dex": 14, "siz": 10, "int": 11, "pow": 10, "cha": 7}
     skill_values = {"close": 40, "dodge": 35, "persistence": 35, "resilience": 35}
-    gear = (("KRUMMSCHWERT", 50), ("MITTLERER_SCHILD", 50), ("LEDERRUESTUNG", 98))
+    gear = (
+        ("KRUMMSCHWERT", 50),
+        ("MITTLERER_SCHILD", 50),
+        *((key, 98) for key in armour_set("LEDER")),
+    )
+    has_zones = True
     loot = (("EDELSTEIN", 10),)
     kind = "humanoid"
     mob_level = 3

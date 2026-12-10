@@ -8,6 +8,7 @@ Tests für das Handwerk: Leichen verwerten, Ausrüstung zerlegen
 
 from unittest.mock import patch
 
+from evennia.contrib.base_systems.german.german import named
 from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
@@ -179,7 +180,8 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
 
     def test_zerlege(self):
         sword = self.give("KRUMMSCHWERT")
-        self.give("LEDERRUESTUNG")
+        armour = self.give("LEDER_TORSO")
+        whole = armour.get_numbered_name(1, self.char1, return_string=True)
         self.char1.equip(sword)
         self.call(CmdZerlege(), "", "Was willst du zerlegen?")
         self.call(CmdZerlege(), "Besen", "Du trägst nichts bei dir, das 'Besen' heißt.")
@@ -189,11 +191,11 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
             "Du zerlegst das Krummschwert. Übrig bleibt ein zerbrochenes Krummschwert.",
         )
         self.assertEqual(self.char1.equipped(), [])
-        self.call(
-            CmdZerlege(),
-            "Lederrüstung",
-            "Du zerlegst die Lederrüstung. Übrig bleibt eine zerfetzte Lederrüstung.",
-        )
+        worn = named(armour, self.char1, case="akk")  # vorher: Das Stück gibt es danach nicht mehr
+        text = self.call(CmdZerlege(), armour.key)
+        self.assertIn(f"Du zerlegst {worn}.", text)
+        self.assertIn("zerfetzt", text)
+        self.assertNotIn(whole, text)
         self.assertFalse(any(isinstance(obj, Gear) for obj in self.char1.contents))
         materials = sorted(
             tag

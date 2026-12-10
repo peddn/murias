@@ -164,9 +164,11 @@ class TestValues(NeutralTexts, EvenniaCommandTest):
         self.assertIn("In den Händen: nichts", text)
         self.assertIn("Am Körper:     nichts", text)
         self.assertNotIn("Du greifst", text)
-        for key in ("LANGSCHWERT", "KLEINER_SCHILD", "LEDERRUESTUNG", "DOLCH"):
+        worn = {}
+        for key in ("LANGSCHWERT", "KLEINER_SCHILD", "LEDER_TORSO", "LEDER_KOPF", "DOLCH"):
             item = spawn(key)[0]
             item.location = self.char1
+            worn[key] = item.get_numbered_name(1, self.char1, return_string=True)
             if key != "DOLCH":
                 self.char1.equip(item)
         self.char1.traits.hp.current = 3
@@ -176,7 +178,7 @@ class TestValues(NeutralTexts, EvenniaCommandTest):
         text = self.call(CmdSpielstand(), "")
         self.assertIn("Trefferpunkte: 3 von 8", text)
         self.assertIn("In den Händen: ein Langschwert und ein kleiner Schild", text)
-        self.assertIn("Am Körper:     eine Lederrüstung", text)
+        self.assertIn(f"Am Körper:     {worn['LEDER_KOPF']} und {worn['LEDER_TORSO']}", text)
         self.assertNotIn("Dolch", text)
         self.assertIn("Du greifst die Ratte an.", text)
         # ein Zweihänder steht nur einmal da; ein Gegner, der fort ist, gar nicht
@@ -189,6 +191,7 @@ class TestValues(NeutralTexts, EvenniaCommandTest):
         text = self.call(CmdSpielstand(), "")
         self.assertIn("In den Händen: ein Zweihänder\n", text + "\n")
         self.assertNotIn("Du greifst", text)
+        worn = {}
 
     # Erfahrung, Stufen, Steigern
 
