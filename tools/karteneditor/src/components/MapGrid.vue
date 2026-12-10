@@ -7,7 +7,7 @@ import { useEditorStore } from "../stores/editor.js";
 /**
  * Das Gitter der gezeigten Karte. Große Felder sind Plätze für Räume und
  * Übergänge, schmale dazwischen für Wege. Ein Raum mit Vorlage zeigt den
- * ersten Buchstaben ihres Namens.
+ * ersten Buchstaben ihres Namens, ein Raum in einem Revier dessen Farbe.
  */
 const store = useEditorStore();
 const FINE = 2 * SIZE - 1;
@@ -26,6 +26,9 @@ const rows = computed(() => {
   const rooms = new Map(
     store.map.rooms.map((room) => [`${2 * room.x},${2 * room.y}`, resolveRoom(room, store.project.templates)]),
   );
+  const territories = new Map(store.map.rooms.map((room) => [`${2 * room.x},${2 * room.y}`, room.territory]));
+  const fixed = new Map(store.map.rooms.map((room) => [`${2 * room.x},${2 * room.y}`, room.fixed || []]));
+  const names = new Map(store.prototypes.map((entry) => [entry.key, entry.name]));
   const result = [];
   for (let gy = FINE - 1; gy >= 0; gy--) {
     const row = [];
@@ -36,6 +39,13 @@ const rows = computed(() => {
       const room = kind === "room" ? rooms.get(`${gx},${gy}`) : null;
       let title = node ? `(${gx / 2}, ${gy / 2})` : "";
       if (room) title += ` ${room.key}${room.template ? ` – Vorlage „${room.template.name}“` : ""}`;
+      const territory = room ? territories.get(`${gx},${gy}`) : "";
+      if (territory) title += ` – Revier „${territory}“`;
+      const guards = room ? fixed.get(`${gx},${gy}`) : [];
+      if (guards.length) {
+        title += ` – fest: ${guards.map((entry) => names.get(entry.prototype) || entry.prototype || "?").join(", ")}`;
+      }
+      const color = territory ? store.territoryColors.get(territory) : null;
       row.push({
         gx,
         gy,
@@ -46,6 +56,7 @@ const rows = computed(() => {
           kind && selected && selected.kind === kind && selected.x === gx / 2 && selected.y === gy / 2,
         ),
         title,
+        style: color ? { background: color.fill, borderColor: color.border, color: color.text } : null,
       });
     }
     result.push({ gy, row });
@@ -72,6 +83,7 @@ const columns = Array.from({ length: FINE }, (_, gx) => (gx % 2 === 0 ? gx / 2 :
           'rounded-sm border border-dashed border-neutral-300 font-bold': cell.kind === 'transition',
           'border-amber-300! bg-amber-400! text-neutral-900!': cell.selected,
         }"
+        :style="cell.selected ? null : cell.style"
         :title="cell.title"
         :data-gx="cell.gx"
         :data-gy="cell.gy"

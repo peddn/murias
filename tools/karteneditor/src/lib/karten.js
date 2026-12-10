@@ -249,22 +249,40 @@ function detailProblems(holder, at, desc) {
   return [...new Set(hints.flatMap((hint) => hint.problems))].map((problem) => `${at}, Einzelheiten: ${problem}`);
 }
 
+/** Die Reviere einer Datei, aus Räumen und Beständen, sortiert. */
+export function territories(project) {
+  const names = [
+    ...project.maps.flatMap((map) => map.rooms.map((room) => room.territory)),
+    ...(project.stocks || []).map((stock) => stock.territory),
+  ];
+  return [...new Set(names.filter(Boolean))].sort();
+}
+
 /** Ob ein Wert als Sollzahl oder Wartezeit taugt: eine ganze Zahl ab 0. */
 function isCount(value) {
   return Number.isInteger(value) && value >= 0;
 }
 
 /** Was an Bestand oder festem Gegner nicht stimmt, als Sätze. */
-function spawnProblems(entry, at) {
+function spawnProblems(entry, at, known) {
   const found = [];
   if (!entry.prototype.trim()) found.push(`${at}: Der Prototyp fehlt.`);
+  else if (known && !known.includes(entry.prototype)) {
+    found.push(`${at}: Eine Gegnerart „${entry.prototype}“ gibt es nicht.`);
+  }
   if ("count" in entry && !isCount(entry.count)) found.push(`${at}: Die Sollzahl muss eine ganze Zahl ab 0 sein.`);
   if (!isCount(entry.delay)) found.push(`${at}: Die Wartezeit muss eine ganze Zahl ab 0 sein.`);
   return found;
 }
 
-/** Was an einem Projekt noch nicht stimmt, als Liste von Sätzen. */
-export function problems(project) {
+/**
+ * Was an einem Projekt noch nicht stimmt, als Liste von Sätzen.
+ *
+ * @param {object} project Das Projekt.
+ * @param {string[]} [known] Die Gegnerarten, die es auf dem Server gibt
+ *   (Namen der Prototypen); ohne sie werden die Gegnerarten nicht geprüft.
+ */
+export function problems(project, known = null) {
   const found = [];
   const territories = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.territory).filter(Boolean)));
   const stockKeys = (project.stocks || []).map((stock) => `${stock.territory}/${stock.prototype}`);
@@ -272,7 +290,7 @@ export function problems(project) {
     const at = `Bestand „${stockKeys[index]}“`;
     if (stockKeys.indexOf(stockKeys[index]) !== index) found.push(`${at} kommt doppelt vor.`);
     if (!territories.has(stock.territory)) found.push(`${at}: Kein Raum gehört zum Revier „${stock.territory}“.`);
-    found.push(...spawnProblems(stock, at));
+    found.push(...spawnProblems(stock, at, known));
   });
   const templates = project.templates || [];
   const names = templates.map((template) => template.name);
@@ -301,7 +319,7 @@ export function problems(project) {
         found.push(`${at}: Das Revier „${room.territory}“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
       }
       (room.fixed || []).forEach((fixed, number) => {
-        found.push(...spawnProblems(fixed, `${at}, fester Gegner ${number + 1}`));
+        found.push(...spawnProblems(fixed, `${at}, fester Gegner ${number + 1}`, known));
       });
       if (!resolved.key.trim()) found.push(`${at}: Der Name fehlt.`);
       if (!resolved.desc.trim()) found.push(`${at}: Die Beschreibung fehlt.`);

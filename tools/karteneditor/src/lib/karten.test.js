@@ -161,6 +161,28 @@ describe("Bestände in der Datei", () => {
   });
 });
 
+describe("Reviere", () => {
+  it("nennt die Reviere der Räume und der Bestände", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { territory: "keller" }), room(1, 0, { territory: "gang" }), room(2, 0));
+    const data = project(a);
+    data.stocks = [{ territory: "leer", prototype: "RATTE", count: 1, delay: 0 }];
+    expect(karten.territories(data)).toEqual(["gang", "keller", "leer"]);
+  });
+
+  it("meldet Gegnerarten, die es auf dem Server nicht gibt, wenn die Liste bekannt ist", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { territory: "keller", fixed: [{ prototype: "DRACHE", delay: 0 }] }));
+    const data = project(a);
+    data.stocks = [{ territory: "keller", prototype: "RATTE", count: 1, delay: 0 }];
+    expect(karten.problems(data, ["RATTE"])).toEqual([
+      "a, Raum (0, 0), fester Gegner 1: Eine Gegnerart „DRACHE“ gibt es nicht.",
+    ]);
+    // ohne Liste wird das nicht geprüft
+    expect(karten.problems(data)).toEqual([]);
+  });
+});
+
 describe("resolveRoom", () => {
   const gasse = template("Gasse", {
     details: [

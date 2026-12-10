@@ -20,6 +20,7 @@ unter `/karteneditor/api/karten/`:
     GET  /karteneditor/api/karten/<name>/             der Inhalt einer Datei
     PUT  /karteneditor/api/karten/<name>/             eine Datei speichern
     POST /karteneditor/api/karten/<name>/ins-spiel/   die Datei ins Spiel bringen
+    GET  /karteneditor/api/prototypen/                die Gegnerarten für Bestände
 
 Die Dateien liegen in `world/nereid/karten`, also im Ordner des Spiels und
 damit in der Arbeitskopie des Repositorys. Gespeichert wird nur, was
@@ -433,6 +434,32 @@ def api_publish(request, name):
     finally:
         _RUNNING.release()
     return JsonResponse({"done": name, "output": "\n\n".join(output), "instance": SERVER_INSTANCE})
+
+
+@_api
+def api_prototypes(request):
+    """
+    Nennt die Gegnerarten, die ein Bestand oder ein fester Gegner haben kann:
+    alle Prototypen, deren Klasse in `typeclasses/mobs.py` steht.
+
+    Args:
+        request (HttpRequest): Die Anfrage; nur GET.
+
+    Returns:
+        JsonResponse: `{"prototypes": [{"key": "RATTE", "name": "Ratte"}, …]}`,
+        nach dem Namen des Prototyps sortiert.
+
+    """
+    from evennia.prototypes.prototypes import search_prototype
+
+    if request.method != "GET":
+        return _error("Hier gibt es nur etwas zu lesen.", 405)
+    mobs = [
+        {"key": prototype["prototype_key"].upper(), "name": prototype.get("key", "")}
+        for prototype in search_prototype()
+        if str(prototype.get("typeclass", "")).startswith("typeclasses.mobs.")
+    ]
+    return JsonResponse({"prototypes": sorted(mobs, key=lambda mob: mob["key"])})
 
 
 @_api

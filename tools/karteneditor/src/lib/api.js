@@ -14,6 +14,7 @@
  */
 
 const BASE = import.meta.env.BASE_URL + "api/karten/";
+const PROTOTYPES = import.meta.env.BASE_URL + "api/prototypen/";
 
 /** Was ein Name einer Kartendatei sein darf (ohne ".json"). */
 export const FILE_NAME = /^[a-z0-9_]+$/;
@@ -33,10 +34,10 @@ function csrfToken() {
  * @returns {Promise<{data: object, version: string|null}>} Die Antwort und
  *   das Kennzeichen der Fassung, wenn der Server eines nennt.
  */
-async function request(path, options = {}) {
+async function request(path, options = {}, base = BASE) {
   let response;
   try {
-    response = await fetch(BASE + path, { credentials: "same-origin", ...options });
+    response = await fetch(base + path, { credentials: "same-origin", ...options });
   } catch {
     throw new Error("Der Server ist nicht erreichbar.");
   }
@@ -107,4 +108,14 @@ export async function bringIntoGame(name) {
     headers: { "X-CSRFToken": csrfToken() },
   });
   return answer.data;
+}
+
+/**
+ * Die Gegnerarten, die ein Bestand oder fester Gegner haben kann.
+ *
+ * @returns {Promise<Array>} Je Art `{ key, name }`, etwa
+ *   `{ key: "RATTE", name: "Ratte" }`.
+ */
+export async function listPrototypes() {
+  return (await request("", {}, PROTOTYPES)).data.prototypes;
 }

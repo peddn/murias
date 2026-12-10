@@ -419,3 +419,29 @@ class TestBringIntoGame(EvenniaTest):
             response = self.client.post(self.url)
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self.calls, [])
+
+
+class TestPrototypeList(EvenniaTest):
+    """Die Gegnerarten für die Bestände: `GET /karteneditor/api/prototypen/`."""
+
+    url = "/karteneditor/api/prototypen/"
+
+    def test_only_builders_get_an_answer(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        self.account.permissions.clear()
+        self.account.permissions.add("Player")
+        self.client.force_login(self.account)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_lists_the_mobs(self):
+        self.account.permissions.clear()
+        self.account.permissions.add("Builder")
+        self.client.force_login(self.account)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        mobs = response.json()["prototypes"]
+        # nur Gegner, nach dem Namen des Prototyps sortiert, mit dem Namen im Spiel
+        self.assertIn({"key": "RATTE", "name": "Ratte"}, mobs)
+        self.assertIn({"key": "RIESENSPINNE", "name": "Riesenspinne"}, mobs)
+        self.assertNotIn("KURZSCHWERT", [mob["key"] for mob in mobs])
+        self.assertEqual([mob["key"] for mob in mobs], sorted(mob["key"] for mob in mobs))

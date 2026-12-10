@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { resolveRoom } from "../lib/karten.js";
 import { useDialogStore } from "../stores/dialog.js";
 import { useEditorStore } from "../stores/editor.js";
+import RoomSpawns from "./RoomSpawns.vue";
 import TextFields from "./TextFields.vue";
 
 /**
@@ -105,5 +106,7 @@ function adapt(detail) {
         </li>
       </ul>
     </section>
+
+    <RoomSpawns :room="room" />
   </section>
 </template>

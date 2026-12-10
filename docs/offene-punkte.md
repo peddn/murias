@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 328 Tests, dazu 84 im
+nichts liegt halb fertig. In *murias* hat `main` 330 Tests, dazu 103 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -37,8 +37,8 @@ diesem Abschnitt):
 - Der Karteneditor hat Vorlagen für Räume (je Datei), Rückfragen in
   einem eigenen Fenster und ein dunkles, neutrales Aussehen.
 - Bestände und Nachwachsen: der Verwalter im Spiel (`world/bestaende.py`),
-  Regeln in der Kartendatei; im Editor noch nicht bearbeitbar, in
-  `baumbar.json` noch keine Regeln.
+  Regeln in der Kartendatei, im Editor zu bearbeiten (Reviere malen,
+  Bestände, feste Gegner); in `baumbar.json` noch keine Regeln.
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -275,15 +275,13 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      der Verwalter im Spiel, am Keller ausprobiert, mit Regeln von Hand in
      der Kartendatei; dann der Editor dafür; dann Tür und Loch (im Editor
      als Wege mit Zusatz); dann die Vorkommen.
-     **Der Verwalter ist gebaut** (10.12.2026; der Editor dafür noch
-     nicht):
+     **Der Verwalter ist gebaut** (10.12.2026), **der Editor dafür
+     auch** (10.12.2026, siehe unten beim Karteneditor):
      - Kartendatei Version 3: `stocks` je Datei (`territory`, `prototype`,
        `count`, `delay` in Sekunden), je Raum `territory` und `fixed` (Liste
        aus `prototype` und `delay`). `karten.check` prüft sie,
        `karten.rules` macht daraus Regeln, das Kartenmodul stellt sie als
-       `RULES` bereit (`world/nereid/baumbar.py`). Der Editor behält und
-       prüft die Felder (Hinweise), bearbeiten lassen sie sich dort noch
-       nicht.
+       `RULES` bereit (`world/nereid/baumbar.py`).
      - `world/bestaende.py`: ein weltweites Skript (`GLOBAL_SCRIPTS
        ["bestaende"]`, alle 10 Sekunden). Welche Kartenmodule es gibt,
        weiß es aus dem XYZGrid (`module_path` je Karte). Die Räume eines
@@ -611,7 +609,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 84 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 103 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -707,6 +705,19 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     Am Wegwerf-Server im Browser durchgespielt (Raum zur Vorlage machen,
     übertragen, geerbte Einzelheit anpassen, umbenennen, speichern, ins
     Spiel bringen) und im Spiel per Telnet nachgesehen.
+  - **Reviere, Bestände, feste Gegner** (10.12.2026): Werkzeug „Revier“
+    zum Malen (`BrushPicker.vue`, gemeinsam mit „Vorlage“; gedacht auch
+    für Biome und Regionen der Wildnis), Farben je Revier im Gitter
+    (`src/lib/palette.js`, `ColorLegend.vue` als Legende), Liste der
+    Bestände (`StockList.vue`), Revier und feste Gegner am Raum
+    (`RoomSpawns.vue`). Die Gegnerarten holt der Editor vom Server
+    (`GET /karteneditor/api/prototypen/`: alle Prototypen mit einer
+    Klasse aus `typeclasses/mobs.py`); kennt er sie, meldet er unbekannte.
+    Wartezeiten stehen in Sekunden, daneben lesbar (`formatDelay`). Am
+    Wegwerf-Server mit frischer Datenbank im Browser durchgespielt
+    (Revier malen, Bestand mit Riesenasseln, Spinne fest in der Höhle,
+    speichern, ins Spiel bringen) und im Spiel nachgesehen: zwei
+    Riesenasseln im Keller, die Spinne in der Höhle.
   - **Aufgeräumt** (10.12.2026, Wunsch des Besitzers): dunkles, neutrales
     Farbschema (Tailwinds „neutral“, Bernstein nur für Auswahl und
     Ungespeichertes; Bausteine `.btn`, `.btn-primary`, `.btn-danger`,

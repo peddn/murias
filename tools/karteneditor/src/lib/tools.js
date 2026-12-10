@@ -41,3 +41,12 @@ export const TEMPLATE_TOOL = {
     "Die gewählte Vorlage auf Räume übertragen: Räume nacheinander anklicken. Ihre eigenen Texte werden " +
     "dabei geleert; sie übernehmen alles von der Vorlage.",
 };
+
+/** Das Werkzeug, das ein Revier auf Räume malt. */
+export const TERRITORY_TOOL = {
+  id: "territory",
+  label: "Malen",
+  title:
+    "Das gewählte Revier auf Räume malen: Räume nacheinander anklicken. Mit „(kein Revier)“ nimmt es " +
+    "Räumen ihr Revier wieder weg.",
+};
