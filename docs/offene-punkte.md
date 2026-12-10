@@ -70,9 +70,8 @@ Entschieden ist schon: Vorkommen am Raum und an Vorlagen, Nachwachsen
 
 **Kleine offene Punkte:** eine Meldung, wenn ein Gegner erscheint; ein
 Befehl für Builder, der Bestände und Wartezeiten zeigt (Name entscheidet
-der Besitzer); eine eigene Antwort auf `runter` an einem Durchgang statt
-Evennias „Der Befehl … ist nicht verfügbar“; Gegner, die umherlaufen
-(nur im Revier); eine Probe beim Klettern; der Wirt.
+der Besitzer); Gegner, die umherlaufen (nur im Revier); eine Probe beim
+Klettern; der Wirt.
 
 **Für später:** Bestände und Vorkommen in der Wildnis (feste Objekte,
 `preserve_items` an; vorher am Server prüfen, siehe Paket 2); die Wildnis
