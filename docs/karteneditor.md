@@ -21,7 +21,17 @@ Einzelheiten der Räume in Feldern ein.
 
 Eine JSON-Datei kann mehrere Karten enthalten, die zusammengehören, etwa
 die drei Ebenen der Baumbar. Nur so kann ein Übergang sein Ziel auf einer
-anderen Karte kennen.
+anderen Karte kennen. Auch die Vorlagen für Räume gehören zu einer Datei
+und gelten für alle ihre Karten (siehe „Vorlagen“).
+
+**Aufbau der Seite:** Oben die Kopfzeile mit der Datei auf dem Server
+(Laden, Speichern, Ins Spiel bringen), Rückgängig und Wiederholen, rechts
+das Ein- und Ausführen als Datei. Darunter eine Zeile mit der offenen
+Datei, „● ungespeichert“ und der letzten Meldung. Links die Reiter der
+Karten, die Werkzeuge, das Gitter und die Hinweise; rechts, was gerade
+gewählt ist (Raum, Übergang oder Vorlage), und darunter die Liste der
+Vorlagen. Rückfragen erscheinen in einem Fenster über dem Editor; Escape
+oder ein Klick daneben bricht ab.
 
 ## Drei Orte, an denen eine Karte liegt
 
@@ -98,17 +108,15 @@ verlassen will.
 der Editor, welche Fassung der Datei er bekommen hat. Hat sie sich auf
 dem Server seitdem geändert (durch `git pull` oder durch Speichern in
 einem anderen Fenster), speichert der Server nicht einfach darüber,
-sondern der Editor fragt:
+sondern der Editor fragt „Die Datei hat sich auf dem Server geändert“,
+mit drei Möglichkeiten:
 
-> Die Datei hat sich auf dem Server geändert, seit du sie geladen hast
-> (etwa durch git pull oder in einem anderen Fenster). Trotzdem mit
-> deinem Stand überschreiben? Was sich auf dem Server geändert hat, geht
-> dann verloren.
-
-- **OK** schreibt deinen Stand über die Datei.
-- **Abbrechen** speichert nichts. Dann kannst du mit **Laden** den Stand
-  des Servers holen (deine Änderungen gehen dabei verloren) oder vorher
-  mit **Als Datei holen** deinen Stand auf deinem Rechner sichern.
+- **Überschreiben** schreibt deinen Stand über die Datei; was sich dort
+  geändert hat, geht verloren.
+- **Als Datei holen** speichert nichts auf dem Server, sondern holt deinen
+  Stand als Datei auf deinen Rechner. Danach kannst du mit **Laden** den
+  Stand des Servers holen.
+- **Abbrechen** speichert nichts.
 
 Zwei Fassungen zusammenführen kann der Editor nicht; das geht nur mit
 `git`.
@@ -220,6 +228,7 @@ dazwischen sind für Wege.
 | `u` `d` | Weg hoch, Weg runter |
 | `v` `^` `<` `>` | Einbahnweg in Pfeilrichtung |
 | Löschen | entfernt, was auf dem Feld steht |
+| Vorlage: Übertragen | gibt dem Raum die gewählte Vorlage und leert seine eigenen Texte, siehe „Vorlagen“ |
 
 Ein Klick mit demselben Zeichen auf einen Weg entfernt ihn wieder. Ein
 Klick auf einen vorhandenen Raum wählt ihn aus, egal mit welchem Werkzeug.
@@ -262,6 +271,8 @@ ihn wieder her. Mit der Tastatur: Strg+Z, und Strg+Umschalt+Z oder Strg+Y
 
 Einen Raum auswählen; rechts erscheinen seine Felder.
 
+- **Vorlage:** von welcher Vorlage der Raum übernimmt, was er leer lässt;
+  siehe „Vorlagen“.
 - **Name:** die Überschrift des Raums im Spiel.
 - **Beschreibung:** der Text bei `schau`. Eine Leerzeile trennt Absätze.
 - **Einzelheiten:** was man mit `schau <wort>` ansehen kann, siehe unten.
@@ -290,6 +301,50 @@ offen.
   Beschreibung des Raums vorkommt; so eine Einzelheit findet ein Spieler
   kaum. Fährst du mit der Maus darüber, steht da, was gemeint ist.
 
+## Vorlagen
+
+Viele Räume sind sich gleich: eine Straße, ein Kellerraum, ein Stück
+Höhle. Dafür gibt es Vorlagen. Eine Vorlage hat dieselben Felder wie ein
+Raum (Name, Beschreibung, Einzelheiten) und einen eigenen Namen, etwa
+„Kellerraum“. Sie gilt für alle Karten der Datei.
+
+**Was ein Raum von seiner Vorlage übernimmt:**
+
+- **Name und Beschreibung,** wenn sie im Raum leer sind. Der Text der
+  Vorlage steht dann grau im leeren Feld. Schreibst du etwas hinein, gilt
+  im Spiel dein Text.
+- **Die Einzelheiten der Vorlage,** außer denen, deren Wort der Raum
+  selbst belegt. Unter den eigenen Einzelheiten des Raums stehen sie als
+  „Aus der Vorlage“. **Hier anpassen** übernimmt eine davon als eigene in
+  den Raum; dort fasst du sie anders, und für diesen Raum gilt dann seine.
+
+Änderst du die Vorlage, ändern sich alle Räume mit ihr. Im Spiel kommt
+das mit **Ins Spiel bringen** an.
+
+**Eine Vorlage anlegen:**
+
+- **Als Vorlage übernehmen** am Raum: Name, Beschreibung und Einzelheiten
+  des Raums wandern in eine neue Vorlage, der Raum übernimmt sie dann von
+  dort. So machst du aus einem fertigen Raum die Vorlage für die übrigen.
+- **+ Vorlage** in der Liste der Vorlagen legt eine leere an.
+
+**Eine Vorlage auf Räume übertragen,** wie „Format übertragen“ in einer
+Textverarbeitung: In der Liste der Vorlagen **Übertragen** drücken (oder
+in der Werkzeugleiste unter „Vorlage“ eine wählen), dann die Räume
+nacheinander anklicken. **Dabei werden die eigenen Texte der Räume
+geleert;** sie übernehmen danach alles von der Vorlage. Rückgängig holt
+sie zurück. Soll ein Raum eigene Texte behalten, wähle die Vorlage
+stattdessen im Raum unter **Vorlage**; dort bleibt alles stehen.
+
+**Bearbeiten, umbenennen, löschen:** Einen Namen in der Liste anklicken
+(oder am Raum **Bearbeiten**); rechts erscheinen ihre Felder. Ein neuer
+Name gilt, wenn du das Feld verlässt oder Enter drückst; die Räume ziehen
+mit. Gelöscht wird nach Rückfrage; die Räume behalten dann nur, was sie
+selbst haben.
+
+Im Gitter zeigt ein Raum mit Vorlage den ersten Buchstaben ihres Namens;
+fährst du mit der Maus darüber, steht ihr ganzer Name da.
+
 ## Übergänge
 
 Ein Übergang ist kein Raum, sondern ein Sprung auf eine andere Karte.
@@ -305,8 +360,9 @@ er nur in eine Richtung.
 ## Hinweise
 
 Unter dem Gitter steht, was noch nicht stimmt: ein Raum ohne Namen oder
-Beschreibung, ein Raum ohne Weg, ein Übergang ohne Ziel oder ohne Rückweg,
-ein doppeltes Wort bei den Einzelheiten. Steht dort „Keine.“, ist die
+Beschreibung (auch nicht aus seiner Vorlage), ein Raum ohne Weg, ein
+Übergang ohne Ziel oder ohne Rückweg, ein doppeltes Wort bei den
+Einzelheiten, eine Vorlage ohne Namen oder mit doppeltem Namen. Steht dort „Keine.“, ist die
 Karte in sich stimmig.
 
 ## Was der Editor nicht kann
@@ -328,13 +384,18 @@ Für den Fall, dass du die Datei von Hand ansiehst:
 ```json
 {
   "format": "murias-karten",
-  "version": 1,
+  "version": 2,
+  "templates": [
+    {"name": "Kellerraum", "key": "…", "desc": "…",
+     "details": [{"words": ["regal"], "text": "…"}]}
+  ],
   "maps": [
     {
       "zcoord": "baumbar_keller",
       "rooms": [
-        {"x": 0, "y": 1, "key": "…", "desc": "…",
-         "details": [{"words": ["fass"], "text": "…"}]}
+        {"x": 0, "y": 1, "key": "", "desc": "",
+         "details": [{"words": ["fass"], "text": "…"}],
+         "template": "Kellerraum"}
       ],
       "transitions": [
         {"x": 0, "y": 2, "symbol": "T",
@@ -352,3 +413,7 @@ Räume und Übergänge stehen auf ganzen Koordinaten (`x`, `y`). Wege stehen
 auf dem feinen Gitter (`gx`, `gy`), in dem ein Raum `(x, y)` auf
 `(2x, 2y)` liegt; der Weg zwischen den Räumen `(0, 1)` und `(1, 1)` liegt
 also auf `(1, 2)`.
+
+`template` steht nur bei Räumen mit Vorlage. Dateien der Version 1 haben
+keine Vorlagen; der Editor und das Spiel lesen sie weiter, und beim
+nächsten Speichern werden sie zu Version 2.

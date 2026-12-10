@@ -7,11 +7,16 @@ import MapSettings from "../components/MapSettings.vue";
 import MapTabs from "../components/MapTabs.vue";
 import ProblemList from "../components/ProblemList.vue";
 import RoomForm from "../components/RoomForm.vue";
+import TemplateForm from "../components/TemplateForm.vue";
+import TemplateList from "../components/TemplateList.vue";
 import ToolBar from "../components/ToolBar.vue";
 import TransitionForm from "../components/TransitionForm.vue";
 import { useEditorStore } from "../stores/editor.js";
 
-/** Die Ansicht einer Karte: links das Gitter, rechts die Felder des Gewählten. */
+/**
+ * Die Ansicht einer Karte: links Reiter, Werkzeuge, Gitter und Hinweise,
+ * rechts was gewählt ist und die Vorlagen der Datei.
+ */
 const props = defineProps({ index: { type: String, required: true } });
 
 const store = useEditorStore();
@@ -30,21 +35,27 @@ watch(
 </script>
 
 <template>
-  <main class="flex items-start">
-    <div class="min-w-0 flex-1 space-y-2 overflow-auto p-3">
+  <main class="flex items-start gap-4 p-4">
+    <div class="min-w-0 flex-1 space-y-3">
       <MapTabs />
-      <MapSettings />
-      <ToolBar />
-      <MapGrid />
+      <section class="panel space-y-3">
+        <MapSettings />
+        <ToolBar />
+      </section>
+      <section class="panel overflow-auto">
+        <MapGrid />
+      </section>
       <ProblemList />
     </div>
-    <aside class="w-[440px] shrink-0 border-l border-neutral-300 p-3">
+    <aside class="sticky top-4 max-h-[calc(100vh-2rem)] w-[440px] shrink-0 space-y-4 overflow-y-auto">
       <RoomForm v-if="store.selectedRoom" :room="store.selectedRoom" />
       <TransitionForm v-else-if="store.selectedTransition" :transition="store.selectedTransition" />
+      <TemplateForm v-else-if="store.selectedTemplate" :template="store.selectedTemplate" />
       <section v-else class="panel" data-test="nothing-selected">
         <h2 class="panel-title">Nichts ausgewählt</h2>
-        <p class="text-sm">Einen Raum oder Übergang anklicken, um ihn zu bearbeiten.</p>
+        <p class="text-sm text-neutral-400">Einen Raum, einen Übergang oder eine Vorlage anklicken, um sie zu bearbeiten.</p>
       </section>
+      <TemplateList />
     </aside>
   </main>
 </template>

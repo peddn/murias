@@ -14,13 +14,31 @@ function room(x, y, more = {}) {
 }
 
 function project(...maps) {
-  return { format: karten.FORMAT, version: karten.VERSION, maps };
+  return { format: karten.FORMAT, version: karten.VERSION, templates: [], maps };
 }
 
+function template(name, more = {}) {
+  return { name, key: "Gasse", desc: "Eine Gasse mit Pflaster.", details: [], ...more };
+}
+
+/** Die Datei des Spiels in der jetzigen Fassung des Formats. */
+const BAUMBAR_NOW = { format: BAUMBAR.format, version: karten.VERSION, templates: BAUMBAR.templates ?? [], maps: BAUMBAR.maps };
+
 describe("normalize", () => {
-  it("lässt die Datei des Spiels unverändert", () => {
-    expect(karten.normalize(BAUMBAR)).toEqual(BAUMBAR);
-    expect(karten.toJson(BAUMBAR)).toBe(JSON.stringify(BAUMBAR, null, 2) + "\n");
+  it("lässt die Datei des Spiels unverändert, bis auf die Fassung des Formats", () => {
+    expect(karten.normalize(BAUMBAR)).toEqual(BAUMBAR_NOW);
+    expect(karten.toJson(BAUMBAR)).toBe(JSON.stringify(BAUMBAR_NOW, null, 2) + "\n");
+  });
+
+  it("liest Vorlagen und schreibt die Vorlage eines Raums nur, wenn er eine hat", () => {
+    const data = project({ zcoord: "a", rooms: [{ x: 0, y: 0, template: "Gasse" }, { x: 1, y: 0, template: "" }] });
+    data.templates = [{ name: "Gasse", key: "G" }];
+    const result = karten.normalize(data);
+    expect(result.templates).toEqual([{ name: "Gasse", key: "G", desc: "", details: [] }]);
+    expect(result.maps[0].rooms[0]).toEqual({ x: 0, y: 0, key: "", desc: "", details: [], template: "Gasse" });
+    expect(result.maps[0].rooms[1]).not.toHaveProperty("template");
+    // Dateien der ersten Fassung haben keine Vorlagen
+    expect(karten.normalize({ ...data, version: 1, templates: undefined }).templates).toEqual([]);
   });
 
   it("füllt Fehlendes auf und sortiert von oben nach unten, von links nach rechts", () => {
@@ -35,7 +53,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 2, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 3, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -76,6 +94,55 @@ describe("mentions und detailHints", () => {
     expect(hints[2]).toEqual({ problems: ["Das Wort fehlt."], unmentioned: false });
     expect(hints[3]).toEqual({ problems: ["„Tür“ muss kleingeschrieben sein."], unmentioned: true });
   });
+
+  it("sucht die Wörter in der Beschreibung, die gilt, auch wenn sie aus der Vorlage kommt", () => {
+    const own = room(0, 0, { desc: "", details: [{ words: ["pflaster"], text: "Grau." }] });
+    expect(karten.detailHints(own)[0].unmentioned).toBe(true);
+    expect(karten.detailHints(own, "Eine Gasse mit Pflaster.")[0].unmentioned).toBe(false);
+  });
+});
+
+describe("resolveRoom", () => {
+  const gasse = template("Gasse", {
+    details: [
+      { words: ["pflaster"], text: "Grau." },
+      { words: ["mauer", "mauern"], text: "Hoch." },
+    ],
+  });
+
+  it("übernimmt, was der Raum leer lässt", () => {
+    const resolved = karten.resolveRoom(room(0, 0, { key: "", desc: " ", template: "Gasse" }), [gasse]);
+    expect(resolved).toMatchObject({
+      template: gasse,
+      key: "Gasse",
+      desc: "Eine Gasse mit Pflaster.",
+      keyInherited: true,
+      descInherited: true,
+    });
+    expect(resolved.inherited).toEqual(gasse.details);
+  });
+
+  it("eigene Felder und Wörter gehen vor", () => {
+    const own = room(0, 0, {
+      key: "Ecke",
+      template: "Gasse",
+      details: [{ words: ["mauer"], text: "Eingestürzt." }],
+    });
+    const resolved = karten.resolveRoom(own, [gasse]);
+    expect([resolved.key, resolved.keyInherited, resolved.desc]).toEqual(["Ecke", false, "Text."]);
+    // von „mauer, mauern“ bleibt nur „mauern“ geerbt
+    expect(resolved.inherited).toEqual([
+      { words: ["pflaster"], text: "Grau." },
+      { words: ["mauern"], text: "Hoch." },
+    ]);
+  });
+
+  it("ohne Vorlage oder mit einer, die es nicht gibt, gilt nur der Raum", () => {
+    for (const entry of [room(0, 0), room(0, 0, { template: "Fehlt" })]) {
+      const resolved = karten.resolveRoom(entry, [gasse]);
+      expect([resolved.template, resolved.key, resolved.inherited]).toEqual([null, "Raum", []]);
+    }
+  });
 });
 
 describe("problems", () => {
@@ -106,6 +173,25 @@ describe("problems", () => {
     ]) {
       expect(found).toContain(part);
     }
+  });
+
+  it("prüft Räume mit dem, was sie von der Vorlage übernehmen, und die Vorlagen selbst", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { key: "", desc: "", template: "Gasse" }), room(1, 0, { template: "Fehlt" }));
+    a.links.push({ gx: 1, gy: 0, symbol: "-" });
+    const data = project(a);
+    data.templates = [template("Gasse", { details: [{ words: ["Pflaster"], text: "" }] }), template(""), template("Doppelt"), template("Doppelt")];
+    const found = karten.problems(data);
+    expect(found).not.toContain("a, Raum (0, 0): Der Name fehlt.");
+    expect(found).toEqual(
+      expect.arrayContaining([
+        "a, Raum (1, 0): Die Vorlage „Fehlt“ gibt es nicht.",
+        "Eine Vorlage hat keinen Namen.",
+        "Vorlage „Doppelt“: Der Name kommt doppelt vor.",
+        "Vorlage „Gasse“, Einzelheiten: Der Text fehlt.",
+        "Vorlage „Gasse“, Einzelheiten: „Pflaster“ muss kleingeschrieben sein.",
+      ]),
+    );
   });
 
   it("meldet einen fehlenden Rückweg", () => {

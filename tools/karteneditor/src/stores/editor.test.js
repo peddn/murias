@@ -510,3 +510,166 @@ describe("Ins Spiel bringen", () => {
     expect(store.status).toContain("Erst");
   });
 });
+
+describe("Vorlagen", () => {
+  /** Ein Raum auf der gezeigten Karte, gesetzt mit dem Werkzeug Raum. */
+  function roomAt(x, y) {
+    click("room", 2 * x, 2 * y);
+    return store.map.rooms.find((room) => room.x === x && room.y === y);
+  }
+
+  it("legt eine Vorlage an, nur mit einem freien Namen", () => {
+    expect(store.addTemplate("Gasse")).toBe(true);
+    expect(store.project.templates).toEqual([{ name: "Gasse", key: "", desc: "", details: [] }]);
+    expect(store.selectedTemplate).toBe(store.project.templates[0]);
+    expect(store.templateNameError("Gasse")).toContain("gibt es schon");
+    expect(store.templateNameError("  ")).toContain("braucht einen Namen");
+    expect(store.templateNameError("Gasse", "Gasse")).toBe("");
+    expect(store.addTemplate("Gasse")).toBe(false);
+    expect(store.project.templates).toHaveLength(1);
+  });
+
+  it("macht aus einem Raum eine Vorlage; der Raum übernimmt dann alles von ihr", () => {
+    const room = roomAt(0, 0);
+    Object.assign(room, { key: "Gasse", desc: "Eng.", details: [{ words: ["mauer"], text: "Hoch." }] });
+    expect(store.templateFromRoom(room, "Gasse")).toBe(true);
+    expect(store.project.templates[0]).toEqual({
+      name: "Gasse",
+      key: "Gasse",
+      desc: "Eng.",
+      details: [{ words: ["mauer"], text: "Hoch." }],
+    });
+    expect(room).toMatchObject({ key: "", desc: "", details: [], template: "Gasse" });
+    // die Vorlage ist eine Kopie, kein Verweis auf die Einzelheiten des Raums
+    room.details.push({ words: ["tür"], text: "Zu." });
+    expect(store.project.templates[0].details).toHaveLength(1);
+    // die Auswahl bleibt beim Raum
+    expect(store.selectedRoom).toBe(room);
+  });
+
+  it("überträgt eine Vorlage mit dem Werkzeug auf Räume, wie „Format übertragen“", () => {
+    const first = roomAt(0, 0);
+    const second = roomAt(1, 0);
+    click("transition", 4, 0);
+    store.addTemplate("Gasse");
+    // ohne gewählte Vorlage geschieht nichts
+    store.brush = "";
+    click("template", 0, 0);
+    expect(first).not.toHaveProperty("template");
+    expect(store.status).toContain("Erst eine Vorlage wählen");
+    store.brush = "Gasse";
+    click("template", 0, 0);
+    click("template", 2, 0);
+    expect([first.template, second.template]).toEqual(["Gasse", "Gasse"]);
+    expect(store.templateUse).toEqual({ Gasse: 2 });
+    click("template", 4, 0);
+    expect(store.status).toContain("Nur Räume");
+    // von Hand entfernen
+    store.assignTemplate(second, null);
+    expect(second).not.toHaveProperty("template");
+    expect(store.templateUse).toEqual({ Gasse: 1 });
+  });
+
+  it("benennt um und zieht Räume, Auswahl und Werkzeug nach", () => {
+    const room = roomAt(0, 0);
+    store.addTemplate("Gasse");
+    store.addTemplate("Höhle");
+    store.assignTemplate(room, "Gasse");
+    store.brush = "Gasse";
+    store.selectTemplate("Gasse");
+    expect(store.renameTemplate("Gasse", "Höhle")).toBe(false);
+    expect(store.status).toContain("gibt es schon");
+    expect(store.renameTemplate("Gasse", " Straße ")).toBe(true);
+    expect([room.template, store.brush, store.selectedTemplate.name]).toEqual(["Straße", "Straße", "Straße"]);
+  });
+
+  it("löscht eine Vorlage; ihre Räume behalten, was sie selbst haben", () => {
+    const room = roomAt(0, 0);
+    room.key = "Eigener Name";
+    store.addTemplate("Gasse");
+    store.assignTemplate(room, "Gasse");
+    store.brush = "Gasse";
+    store.deleteTemplate("Gasse");
+    expect(store.project.templates).toEqual([]);
+    expect(room).not.toHaveProperty("template");
+    expect(room.key).toBe("Eigener Name");
+    expect([store.brush, store.selectedTemplate]).toEqual(["", null]);
+  });
+
+  it("hält die Auswahl einer Vorlage beim Wechsel der Karte", () => {
+    store.addMap();
+    store.addTemplate("Gasse");
+    store.show(1);
+    expect(store.selectedTemplate.name).toBe("Gasse");
+  });
+});
+
+describe("Einzelheiten aus der Vorlage anpassen", () => {
+  it("legt eine Einzelheit mit Wörtern und Text an", () => {
+    click("room", 0, 0);
+    const room = store.selectedRoom;
+    expect(store.addDetail(room, "mauer, mauern", "Hoch.")).toBe(0);
+    expect(room.details).toEqual([{ words: ["mauer", "mauern"], text: "Hoch." }]);
+  });
+
+  it("überträgt keine Vorlage, die es nicht mehr gibt", () => {
+    click("room", 0, 0);
+    store.brush = "Weg";
+    click("template", 0, 0);
+    expect(store.selectedRoom).not.toHaveProperty("template");
+  });
+});
+
+describe("Vorlagen und Rückgängig", () => {
+  it("vergisst eine Vorlage im Werkzeug, die es nach Rückgängig nicht mehr gibt", () => {
+    store.record();
+    store.addTemplate("Alt");
+    store.record();
+    store.renameTemplate("Alt", "Neu");
+    store.record();
+    expect(store.brush).toBe("");
+    store.brush = "Neu";
+    store.undo();
+    expect(store.project.templates[0].name).toBe("Alt");
+    expect(store.brush).toBe("");
+  });
+
+  it("vergisst die Vorlage im Werkzeug beim Laden und bei „Neu“", () => {
+    store.addTemplate("Alt");
+    store.brush = "Alt";
+    store.load(toJson(store.project), "x.json");
+    expect(store.brush).toBe("");
+    store.brush = "Alt";
+    store.reset();
+    expect(store.brush).toBe("");
+  });
+});
+
+describe("Übertragen mit dem Werkzeug", () => {
+  it("leert die eigenen Texte des Raums; er übernimmt alles von der Vorlage", () => {
+    click("room", 0, 0);
+    const room = store.selectedRoom;
+    Object.assign(room, { key: "Raum 1", desc: "Text.", details: [{ words: ["wort"], text: "Text." }] });
+    store.addTemplate("Gasse");
+    store.brush = "Gasse";
+    click("template", 0, 0);
+    expect(room).toEqual({ x: 0, y: 0, key: "", desc: "", details: [], template: "Gasse" });
+  });
+
+  it("die Auswahl im Raum lässt die eigenen Texte stehen", () => {
+    click("room", 0, 0);
+    const room = store.selectedRoom;
+    room.key = "Ausnahme";
+    store.addTemplate("Gasse");
+    store.assignTemplate(room, "Gasse");
+    expect([room.key, room.template]).toEqual(["Ausnahme", "Gasse"]);
+  });
+});
+
+describe("Vorlage zum Übertragen wählen", () => {
+  it("wählt Vorlage und Werkzeug und sagt, was geschieht", () => {
+    store.paint("Gasse");
+    expect([store.brush, store.tool]).toEqual(["Gasse", "template"]);
+    expect(store.status).toContain("geleert");
+  });
+});

@@ -39,6 +39,11 @@ def project(*maps):
     return {"format": karten.FORMAT, "version": karten.VERSION, "maps": list(maps)}
 
 
+def template(name, **more):
+    """Eine Vorlage, wie sie in der Kartendatei steht."""
+    return {"name": name, "key": "Gasse", "desc": "Eine Gasse.", "details": [], **more}
+
+
 # Zwei Karten: oben zwei Räume und ein Übergang nach unten, unten ein Raum
 # und der Übergang zurück.
 OBEN = area(
@@ -73,6 +78,19 @@ class TestCheck(SimpleTestCase):
         self.assertIs(karten.check(data), data)
         self.assertEqual(data, before)
 
+    def test_files_of_version_1_are_accepted(self):
+        karten.check({**project(OBEN, UNTEN), "version": 1})
+
+    def test_templates_pass(self):
+        data = {
+            **project(
+                {**OBEN, "rooms": [room(0, 1, key="", template="Gasse"), OBEN["rooms"][1]]},
+                UNTEN,
+            ),
+            "templates": [template("Gasse")],
+        }
+        self.assertIs(karten.check(data), data)
+
     def test_the_old_prefix_for_blocks_is_accepted(self):
         # Dateien der ersten Fassung des Editors nennen je Karte eine "variable"
         old = copy.deepcopy(OBEN)
@@ -86,7 +104,7 @@ class TestCheck(SimpleTestCase):
         target = {"zcoord": "unten", "x": 0, "y": 0}
         cases = {
             "keine Kartendatei": {"format": "anders"},
-            "Unbekannte Version": {**project(OBEN), "version": 2},
+            "Unbekannte Version": {**project(OBEN), "version": 3},
             "keine Karte": project(),
             "ist keine Liste": {**project(), "maps": "text"},
             "Name der Karte": changed(zcoord="Oben!"),
@@ -114,6 +132,16 @@ class TestCheck(SimpleTestCase):
             ),
             "muss ein Text sein": changed(rooms=[room(0, 1, key=7)]),
             "Einzelheit": changed(rooms=[room(0, 1, details=[{"words": "fass", "text": "x"}])]),
+            "Vorlage „gasse“ gibt es nicht": changed(rooms=[room(0, 1, template="gasse")]),
+            "Vorlage braucht einen Namen": {**project(OBEN, UNTEN), "templates": [template("")]},
+            "Vorlage „Gasse“ kommt doppelt vor": {
+                **project(OBEN, UNTEN),
+                "templates": [template("Gasse"), template("Gasse")],
+            },
+            "Vorlage „Gasse“: Die Beschreibung muss ein Text sein": {
+                **project(OBEN, UNTEN),
+                "templates": [template("Gasse", desc=None)],
+            },
         }
         for message, data in cases.items():
             with self.subTest(message=message):
@@ -155,6 +183,69 @@ class TestBuild(SimpleTestCase):
                 },
             },
         )
+
+    def test_rooms_inherit_from_their_template(self):
+        gasse = template(
+            "Gasse",
+            details=[
+                {"words": ["pflaster"], "text": "Grau."},
+                {"words": ["mauer", "mauern"], "text": "Hoch."},
+            ],
+        )
+        entry = area(
+            "stadt",
+            rooms=[
+                # alles aus der Vorlage
+                room(0, 0, key="", desc="", template="Gasse"),
+                # eigener Name; die Beschreibung aus der Vorlage; eine eigene
+                # Einzelheit dazu und eine, die die der Vorlage ersetzt
+                room(
+                    1,
+                    0,
+                    key="Ecke",
+                    desc="  ",
+                    template="Gasse",
+                    details=[
+                        {"words": ["laterne"], "text": "Aus."},
+                        {"words": ["mauer"], "text": "Eingestürzt."},
+                    ],
+                ),
+            ],
+        )
+        self.assertEqual(
+            karten.prototypes(entry, [gasse]),
+            {
+                (0, 0): {
+                    "key": "Gasse",
+                    "desc": "Eine Gasse.",
+                    "attrs": [
+                        (
+                            "details",
+                            {"pflaster": "Grau.", "mauer": "Hoch.", "mauern": "Hoch."},
+                        )
+                    ],
+                },
+                (1, 0): {
+                    "key": "Ecke",
+                    "desc": "Eine Gasse.",
+                    "attrs": [
+                        (
+                            "details",
+                            {
+                                "pflaster": "Grau.",
+                                "mauer": "Eingestürzt.",
+                                "mauern": "Hoch.",
+                                "laterne": "Aus.",
+                            },
+                        )
+                    ],
+                },
+            },
+        )
+        # build gibt die Vorlagen der Datei weiter
+        data = {**project(entry), "templates": [gasse]}
+        built = karten.build(data, __name__)
+        self.assertEqual(built[0]["prototypes"][(0, 0)]["key"], "Gasse")
 
     def test_legend(self):
         legend = karten.legend(OBEN, __name__)

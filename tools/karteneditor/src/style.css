@@ -1,23 +1,49 @@
 @import "tailwindcss";
 
+/*
+ * Ein dunkles, neutrales Farbschema: Grautöne aus Tailwinds Palette
+ * „neutral“, dazu Bernstein (amber) nur für Auswahl und Ungespeichertes, Rot
+ * für Fehler und Löschen.
+ */
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-neutral-950 text-neutral-200 antialiased;
+  }
+}
+
 /* Wiederkehrende Bausteine, damit die Komponenten lesbar bleiben. */
 @layer components {
   .btn {
-    @apply rounded border border-neutral-400 bg-white px-2 py-0.5 text-sm hover:bg-neutral-100;
+    @apply inline-flex items-center justify-center gap-1 rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1 text-sm whitespace-nowrap text-neutral-100 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-neutral-800;
+  }
+  .btn-primary {
+    @apply border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-white disabled:hover:bg-neutral-100;
+  }
+  .btn-danger {
+    @apply border-red-900 bg-transparent text-red-300 hover:bg-red-950 disabled:hover:bg-transparent;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-neutral-300 hover:bg-neutral-800 disabled:hover:bg-transparent;
   }
   .btn-active {
-    @apply border-neutral-800 bg-neutral-800 text-white hover:bg-neutral-700;
+    @apply border-neutral-300 bg-neutral-200 text-neutral-900 hover:bg-neutral-200;
   }
   .field {
-    @apply w-full rounded border border-neutral-400 px-2 py-1 text-sm;
+    @apply w-full rounded-md border border-neutral-700 bg-neutral-950 px-2 py-1 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-400 focus:outline-none;
   }
   .label {
-    @apply mt-2 block text-sm font-medium;
+    @apply mt-3 mb-1 block text-xs font-medium text-neutral-400;
   }
   .panel {
-    @apply mb-3 rounded border border-neutral-300 p-3;
+    @apply rounded-lg border border-neutral-800 bg-neutral-900 p-4;
   }
   .panel-title {
-    @apply mb-1 text-sm font-bold;
+    @apply mb-1 text-sm font-semibold text-neutral-100;
+  }
+  .group-label {
+    @apply mr-1 text-xs text-neutral-500;
   }
 }

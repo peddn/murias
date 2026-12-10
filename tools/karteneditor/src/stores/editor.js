@@ -41,7 +41,13 @@ export const useEditorStore = defineStore("editor", {
     /** Nummer der gezeigten Karte; folgt der Adresse (/karte/<nummer>). */
     current: 0,
     tool: "select",
-    /** Der gewählte Raum oder Übergang: { kind: "room" | "transition", x, y }. */
+    /** Die Vorlage, die das Werkzeug „Vorlage“ auf Räume überträgt (ihr Name). */
+    brush: "",
+    /**
+     * Was gewählt ist: ein Raum oder Übergang der gezeigten Karte
+     * (`{ kind: "room" | "transition", x, y }`) oder eine Vorlage
+     * (`{ kind: "template", name }`).
+     */
     selected: null,
     filename: "karten.json",
     /** Der Name der Kartendatei auf dem Server (ohne ".json"), wenn es eine ist. */
@@ -101,6 +107,21 @@ export const useEditorStore = defineStore("editor", {
       if (!selected || selected.kind !== "room") return null;
       return this.map.rooms.find((room) => room.x === selected.x && room.y === selected.y) ?? null;
     },
+    selectedTemplate() {
+      const selected = this.selected;
+      if (!selected || selected.kind !== "template") return null;
+      return this.project.templates.find((entry) => entry.name === selected.name) ?? null;
+    },
+    /** Wie viele Räume jede Vorlage benutzen, über alle Karten: { name: zahl }. */
+    templateUse() {
+      const use = {};
+      for (const map of this.project.maps) {
+        for (const room of map.rooms) {
+          if (room.template) use[room.template] = (use[room.template] || 0) + 1;
+        }
+      }
+      return use;
+    },
     selectedTransition() {
       const selected = this.selected;
       if (!selected || selected.kind !== "transition") return null;
@@ -154,6 +175,8 @@ export const useEditorStore = defineStore("editor", {
       this.historyText = text;
       this.typingUntil = 0;
       this.current = Math.min(this.current, this.project.maps.length - 1);
+      // eine Vorlage im Werkzeug, die es in diesem Stand nicht gibt, gilt nicht mehr
+      if (!this.project.templates.some((entry) => entry.name === this.brush)) this.brush = "";
       this.say("");
     },
 
@@ -189,6 +212,7 @@ export const useEditorStore = defineStore("editor", {
       this.project = project;
       this.current = 0;
       this.selected = null;
+      this.brush = "";
       this.filename = filename;
       this.serverName = "";
       this.serverVersion = "";
@@ -347,6 +371,7 @@ export const useEditorStore = defineStore("editor", {
       this.project = karten.emptyProject();
       this.current = 0;
       this.selected = null;
+      this.brush = "";
       this.filename = "karten.json";
       this.serverName = "";
       this.serverVersion = "";
@@ -358,7 +383,8 @@ export const useEditorStore = defineStore("editor", {
     show(index) {
       const last = this.project.maps.length - 1;
       const wanted = Math.min(Math.max(Number(index) || 0, 0), last);
-      if (wanted !== this.current) this.selected = null;
+      // eine Vorlage gilt für alle Karten und bleibt gewählt
+      if (wanted !== this.current && this.selected?.kind !== "template") this.selected = null;
       this.current = wanted;
     },
 
@@ -414,6 +440,16 @@ export const useEditorStore = defineStore("editor", {
       const tool = this.tool;
       this.say("");
 
+      if (tool === "template") {
+        if (!room) return this.say(transition ? "Nur Räume haben Vorlagen." : "");
+        if (!this.project.templates.some((entry) => entry.name === this.brush)) {
+          return this.say("Erst eine Vorlage wählen, die übertragen werden soll.");
+        }
+        // wie „Format übertragen“: der Raum übernimmt alles von der Vorlage;
+        // Rückgängig holt seine eigenen Texte zurück
+        Object.assign(room, { key: "", desc: "", details: [], template: this.brush });
+        return;
+      }
       if (tool === "erase") {
         if (room) map.rooms.splice(map.rooms.indexOf(room), 1);
         if (transition) map.transitions.splice(map.transitions.indexOf(transition), 1);
@@ -500,14 +536,15 @@ export const useEditorStore = defineStore("editor", {
     },
 
     /**
-     * Legt an einem Raum eine Einzelheit an.
+     * Legt an einem Raum oder einer Vorlage eine Einzelheit an.
      *
      * @param {string} [words] Wörter dafür, mit Komma getrennt.
+     * @param {string} [text] Ihr Text.
      * @returns {number} Die Stelle der neuen Einzelheit in der Liste.
      */
-    addDetail(room, words = "") {
+    addDetail(room, words = "", text = "") {
       this.pending = "step";
-      room.details.push({ words: [], text: "" });
+      room.details.push({ words: [], text });
       const detail = room.details.at(-1);
       this.addWords(room, detail, words);
       return room.details.length - 1;
@@ -544,6 +581,107 @@ export const useEditorStore = defineStore("editor", {
     removeWord(detail, word) {
       this.pending = "step";
       detail.words.splice(detail.words.indexOf(word), 1);
+    },
+
+    /**
+     * Warum ein Name für eine Vorlage nicht taugt.
+     *
+     * @param {string} name Der gewünschte Name.
+     * @param {string} [except] Der bisherige Name, wenn umbenannt wird.
+     * @returns {string} Die Begründung, oder "" wenn er taugt.
+     */
+    templateNameError(name, except = null) {
+      const wanted = name.trim();
+      if (!wanted) return "Eine Vorlage braucht einen Namen.";
+      if (wanted !== except && this.project.templates.some((entry) => entry.name === wanted)) {
+        return `Eine Vorlage „${wanted}“ gibt es schon.`;
+      }
+      return "";
+    },
+
+    /** Prüft einen Namen, sagt warum er nicht taugt, und liefert ihn bereinigt oder null. */
+    takeTemplateName(name, except = null) {
+      const error = this.templateNameError(name, except);
+      if (error) {
+        this.say(error);
+        return null;
+      }
+      return name.trim();
+    },
+
+    /** Legt eine leere Vorlage an und wählt sie. @returns {boolean} Ob es geklappt hat. */
+    addTemplate(name) {
+      const wanted = this.takeTemplateName(name);
+      if (wanted === null) return false;
+      this.pending = "step";
+      this.project.templates.push({ name: wanted, key: "", desc: "", details: [] });
+      this.selected = { kind: "template", name: wanted };
+      return true;
+    },
+
+    /**
+     * Macht aus einem Raum eine Vorlage: Name, Beschreibung und Einzelheiten
+     * wandern in die Vorlage, der Raum übernimmt sie von dort.
+     *
+     * @returns {boolean} Ob es geklappt hat.
+     */
+    templateFromRoom(room, name) {
+      const wanted = this.takeTemplateName(name);
+      if (wanted === null) return false;
+      this.pending = "step";
+      this.project.templates.push({
+        name: wanted,
+        key: room.key,
+        desc: room.desc,
+        details: room.details.map((detail) => ({ words: [...detail.words], text: detail.text })),
+      });
+      Object.assign(room, { key: "", desc: "", details: [], template: wanted });
+      return true;
+    },
+
+    /** Wählt eine Vorlage zum Übertragen und schaltet das Werkzeug dafür ein. */
+    paint(name) {
+      this.brush = name;
+      this.tool = "template";
+      this.say(`Räume anklicken, die die Vorlage „${name}“ bekommen sollen; ihre eigenen Texte werden geleert.`);
+    },
+
+    /** Wählt eine Vorlage zum Bearbeiten. */
+    selectTemplate(name) {
+      this.selected = { kind: "template", name };
+    },
+
+    /** Benennt eine Vorlage um; Räume, Auswahl und Werkzeug ziehen mit. */
+    renameTemplate(before, name) {
+      const wanted = this.takeTemplateName(name, before);
+      if (wanted === null) return false;
+      this.pending = "step";
+      const template = this.project.templates.find((entry) => entry.name === before);
+      template.name = wanted;
+      for (const map of this.project.maps) {
+        for (const room of map.rooms) if (room.template === before) room.template = wanted;
+      }
+      if (this.brush === before) this.brush = wanted;
+      if (this.selected?.kind === "template" && this.selected.name === before) this.selectTemplate(wanted);
+      return true;
+    },
+
+    /** Löscht eine Vorlage; ihre Räume behalten nur, was sie selbst haben. */
+    deleteTemplate(name) {
+      this.pending = "step";
+      this.project.templates = this.project.templates.filter((entry) => entry.name !== name);
+      for (const map of this.project.maps) {
+        for (const room of map.rooms) if (room.template === name) delete room.template;
+      }
+      if (this.brush === name) this.brush = "";
+      if (this.selected?.kind === "template" && this.selected.name === name) this.selected = null;
+    },
+
+    /** Gibt einem Raum eine Vorlage, oder mit `null` keine mehr. */
+    assignTemplate(room, name) {
+      this.pending = "step";
+      if (name) room.template = name;
+      else delete room.template;
     },
 
     /** Setzt das Ziel eines Übergangs: Nummer der Karte und Raum, oder nichts. */
