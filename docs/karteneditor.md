@@ -229,6 +229,7 @@ dazwischen sind für Wege.
 | `v` `^` `<` `>` | Einbahnweg in Pfeilrichtung |
 | Löschen | entfernt, was auf dem Feld steht |
 | Vorlage: Übertragen | gibt dem Raum die gewählte Vorlage und leert seine eigenen Texte, siehe „Vorlagen“ |
+| Revier: Malen | gibt dem Raum das gewählte Revier, mit „(kein Revier)“ nimmt es ihm weg, siehe „Reviere und Bestände“ |
 
 Ein Klick mit demselben Zeichen auf einen Weg entfernt ihn wieder. Ein
 Klick auf einen vorhandenen Raum wählt ihn aus, egal mit welchem Werkzeug.
@@ -345,6 +346,50 @@ selbst haben.
 Im Gitter zeigt ein Raum mit Vorlage den ersten Buchstaben ihres Namens;
 fährst du mit der Maus darüber, steht ihr ganzer Name da.
 
+## Reviere und Bestände
+
+Hier legst du fest, welche Gegner wo leben und wie schnell sie
+nachwachsen. Im Spiel kümmert sich ein Verwalter darum
+(`world/bestaende.py`); ins Spiel kommt alles mit **Ins Spiel bringen**.
+
+**Reviere malen.** Ein Revier ist eine Gruppe von Räumen, in der Gegner
+eines Bestands leben, etwa „keller“. In der Werkzeugleiste unter
+„Revier“:
+
+1. Ein Revier wählen, oder **+ Neues Revier …** und einen Namen eingeben
+   (Kleinbuchstaben, Ziffern, `_`).
+2. Die Räume anklicken, die dazugehören. Sie bekommen die Farbe des
+   Reviers; unter dem Gitter steht die Legende mit der Zahl der Räume.
+   Ein Klick auf einen Eintrag der Legende wählt das Revier zum Malen.
+3. Mit **(kein Revier)** nimmst du Räumen ihr Revier wieder weg.
+
+Ein Revier darf über mehrere Karten gehen. Am einzelnen Raum lässt es
+sich auch unter „Revier und feste Gegner“ wählen.
+
+**Bestände.** Rechts in der Liste „Bestände“ legt **+ Bestand** einen an;
+ein Klick auf eine Zeile klappt sie auf:
+
+- **Revier:** wo die Gegner leben.
+- **Gegnerart:** aus der Liste des Servers (Ratte, Riesenratte, Fledermaus
+  …).
+- **Sollzahl:** wie viele im Revier leben sollen.
+- **Wartezeit (Sekunden):** wie lange es dauert, bis ein getöteter ersetzt
+  ist; daneben steht sie in Minuten. Ersatz kommt nur in einen Raum des
+  Reviers, in dem gerade kein Spieler steht.
+
+Beim ersten Mal „Ins Spiel bringen“ entstehen alle Gegner eines Bestands
+auf einmal, verteilt auf die Räume des Reviers.
+
+**Feste Gegner.** Am Raum unter „Revier und feste Gegner“: **+ Fester
+Gegner**, Gegnerart und Wartezeit. Ein fester Gegner steht immer in genau
+diesem Raum und kommt nach der Wartezeit zurück, auch wenn dort jemand
+steht, etwa die Spinne in ihrer Höhle. Fährst du im Gitter mit der Maus
+über den Raum, stehen die festen Gegner im Hinweis.
+
+Die Hinweise unter dem Gitter melden einen Bestand ohne Raum in seinem
+Revier, eine fehlende oder unbekannte Gegnerart und eine Sollzahl oder
+Wartezeit, die keine ganze Zahl ab 0 ist.
+
 ## Übergänge
 
 Ein Übergang ist kein Raum, sondern ein Sprung auf eine andere Karte.
@@ -362,7 +407,8 @@ er nur in eine Richtung.
 Unter dem Gitter steht, was noch nicht stimmt: ein Raum ohne Namen oder
 Beschreibung (auch nicht aus seiner Vorlage), ein Raum ohne Weg, ein
 Übergang ohne Ziel oder ohne Rückweg, ein doppeltes Wort bei den
-Einzelheiten, eine Vorlage ohne Namen oder mit doppeltem Namen. Steht dort „Keine.“, ist die
+Einzelheiten, eine Vorlage ohne Namen oder mit doppeltem Namen, und was an
+Beständen und festen Gegnern nicht stimmt. Steht dort „Keine.“, ist die
 Karte in sich stimmig.
 
 ## Was der Editor nicht kann
@@ -371,10 +417,9 @@ Karte in sich stimmig.
 - Eine ganze Karte aus dem Spiel nehmen, die du aus der Datei gestrichen
   hast (`evennia xyzgrid delete`, siehe „Ins Spiel bringen“).
 - Ein Kartenmodul für eine neue Datei anlegen.
-- Eintragen, wer in welchem Raum lebt, wo eine Tür ist oder was dort
-  wächst. Bestände und feste Gegner kennt das Dateiformat schon (siehe
-  „Das JSON-Format“); der Editor behält und prüft sie, bearbeiten lassen
-  sie sich dort noch nicht. Tür und Loch und die Vorkommen kommen später.
+- Eintragen, wo eine Tür ist oder was in einem Raum wächst; Tür und Loch
+  und die Vorkommen kommen später.
+- Zeigen, wie viele Gegner gerade im Spiel leben.
 - Karten mit mehr als 20 mal 20 Räumen.
 - Die Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) und
   die Wildnis; dort kommen Dinge vor, die er noch nicht kennt.

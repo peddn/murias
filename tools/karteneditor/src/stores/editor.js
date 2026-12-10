@@ -2,6 +2,10 @@ import { defineStore } from "pinia";
 
 import * as api from "../lib/api.js";
 import * as karten from "../lib/karten.js";
+import { colorsFor } from "../lib/palette.js";
+
+/** Der Name eines Reviers: wie der Name einer Karte. */
+const TERRITORY_NAME = /^[a-z0-9_]+$/;
 
 /**
  * Unter diesem Namen merkt sich der Browser, welche Datei zuletzt offen war;
@@ -43,6 +47,10 @@ export const useEditorStore = defineStore("editor", {
     tool: "select",
     /** Die Vorlage, die das Werkzeug „Vorlage“ auf Räume überträgt (ihr Name). */
     brush: "",
+    /** Das Revier, das das Werkzeug „Revier“ auf Räume malt; leer nimmt es weg. */
+    territoryBrush: "",
+    /** Die Gegnerarten auf dem Server, wie `api.listPrototypes` sie nennt. */
+    prototypes: [],
     /**
      * Was gewählt ist: ein Raum oder Übergang der gezeigten Karte
      * (`{ kind: "room" | "transition", x, y }`) oder eine Vorlage
@@ -90,7 +98,24 @@ export const useEditorStore = defineStore("editor", {
     cells() {
       return karten.cells(this.map);
     },
-    problems: (state) => karten.problems(state.project),
+    problems: (state) =>
+      karten.problems(state.project, state.prototypes.length ? state.prototypes.map((entry) => entry.key) : null),
+    /** Die Reviere der Datei, sortiert. */
+    territories: (state) => karten.territories(state.project),
+    /** Je Revier seine Farbe im Gitter. */
+    territoryColors() {
+      return colorsFor(this.territories);
+    },
+    /** Wie viele Räume zu jedem Revier gehören, über alle Karten: { name: zahl }. */
+    territoryUse() {
+      const use = {};
+      for (const map of this.project.maps) {
+        for (const room of map.rooms) {
+          if (room.territory) use[room.territory] = (use[room.territory] || 0) + 1;
+        }
+      }
+      return use;
+    },
     /** Der Text der Datei zum jetzigen Stand. */
     text: (state) => karten.toJson(state.project),
     /** Ob es Änderungen gibt, die noch nicht gespeichert sind. */
@@ -234,9 +259,21 @@ export const useEditorStore = defineStore("editor", {
      * @param {string} [name] Die Datei, die zuletzt offen war.
      */
     async start(name) {
-      await this.refreshFiles();
+      await Promise.all([this.refreshFiles(), this.refreshPrototypes()]);
       if (name && (await this.loadFromServer(name))) return;
       this.markSaved();
+    },
+
+    /**
+     * Holt die Gegnerarten vom Server. Geht das nicht, bleibt die Liste leer;
+     * die Gegnerarten werden dann nicht geprüft.
+     */
+    async refreshPrototypes() {
+      try {
+        this.prototypes = await api.listPrototypes();
+      } catch {
+        this.prototypes = [];
+      }
     },
 
     /** Holt die Liste der Kartendateien vom Server. */
@@ -440,6 +477,11 @@ export const useEditorStore = defineStore("editor", {
       const tool = this.tool;
       this.say("");
 
+      if (tool === "territory") {
+        if (!room) return this.say(transition ? "Nur Räume haben ein Revier." : "");
+        this.setTerritory(room, this.territoryBrush || null);
+        return;
+      }
       if (tool === "template") {
         if (!room) return this.say(transition ? "Nur Räume haben Vorlagen." : "");
         if (!this.project.templates.some((entry) => entry.name === this.brush)) {
@@ -682,6 +724,86 @@ export const useEditorStore = defineStore("editor", {
       this.pending = "step";
       if (name) room.template = name;
       else delete room.template;
+    },
+
+    /** Wählt ein Revier zum Malen und schaltet das Werkzeug dafür ein; leer nimmt Reviere weg. */
+    paintTerritory(name) {
+      this.territoryBrush = name;
+      this.tool = "territory";
+      this.say(
+        name
+          ? `Räume anklicken, die zum Revier „${name}“ gehören sollen.`
+          : "Räume anklicken, die zu keinem Revier mehr gehören sollen.",
+      );
+    },
+
+    /** Gibt einem Raum ein Revier, oder mit `null` keines. */
+    setTerritory(room, name) {
+      this.pending = "step";
+      if (name) room.territory = name;
+      else delete room.territory;
+    },
+
+    /**
+     * Warum ein Name für ein Revier nicht taugt.
+     *
+     * @param {string} name Der gewünschte Name.
+     * @param {string} [except] Der bisherige Name, wenn umbenannt wird.
+     * @returns {string} Die Begründung, oder "" wenn er taugt.
+     */
+    territoryNameError(name, except = null) {
+      const wanted = name.trim();
+      if (!TERRITORY_NAME.test(wanted)) return "Ein Revier heißt nur mit Kleinbuchstaben, Ziffern und _.";
+      if (wanted !== except && this.territories.includes(wanted)) return `Ein Revier „${wanted}“ gibt es schon.`;
+      return "";
+    },
+
+    /** Benennt ein Revier um, in allen Räumen und Beständen. @returns {boolean} */
+    renameTerritory(before, name) {
+      const error = this.territoryNameError(name, before);
+      if (error) {
+        this.say(error);
+        return false;
+      }
+      const wanted = name.trim();
+      this.pending = "step";
+      for (const map of this.project.maps) {
+        for (const room of map.rooms) if (room.territory === before) room.territory = wanted;
+      }
+      for (const stock of this.project.stocks) if (stock.territory === before) stock.territory = wanted;
+      if (this.territoryBrush === before) this.territoryBrush = wanted;
+      return true;
+    },
+
+    /**
+     * Legt einen Bestand an.
+     *
+     * @param {string} [territory] Sein Revier.
+     * @returns {number} Seine Stelle in der Liste.
+     */
+    addStock(territory = "") {
+      this.pending = "step";
+      this.project.stocks.push({ territory, prototype: "", count: 1, delay: 300 });
+      return this.project.stocks.length - 1;
+    },
+
+    removeStock(index) {
+      this.pending = "step";
+      this.project.stocks.splice(index, 1);
+    },
+
+    /** Gibt einem Raum einen festen Gegner. @returns {number} Seine Stelle in der Liste. */
+    addFixed(room) {
+      this.pending = "step";
+      if (!room.fixed) room.fixed = [];
+      room.fixed.push({ prototype: "", delay: 600 });
+      return room.fixed.length - 1;
+    },
+
+    removeFixed(room, index) {
+      this.pending = "step";
+      room.fixed.splice(index, 1);
+      if (!room.fixed.length) delete room.fixed;
     },
 
     /** Setzt das Ziel eines Übergangs: Nummer der Karte und Raum, oder nichts. */

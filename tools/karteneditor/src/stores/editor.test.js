@@ -673,3 +673,69 @@ describe("Vorlage zum Übertragen wählen", () => {
     expect(store.status).toContain("geleert");
   });
 });
+
+describe("Reviere", () => {
+  function roomAt(x, y) {
+    click("room", 2 * x, 2 * y);
+    return store.map.rooms.find((room) => room.x === x && room.y === y);
+  }
+
+  it("malt mit dem Werkzeug ein Revier auf Räume und nimmt es wieder weg", () => {
+    const first = roomAt(0, 0);
+    const second = roomAt(1, 0);
+    click("transition", 4, 0);
+    store.paintTerritory("keller");
+    expect([store.tool, store.territoryBrush]).toEqual(["territory", "keller"]);
+    click("territory", 0, 0);
+    click("territory", 2, 0);
+    expect([first.territory, second.territory]).toEqual(["keller", "keller"]);
+    expect(store.territoryUse).toEqual({ keller: 2 });
+    expect([...store.territoryColors.keys()]).toEqual(["keller"]);
+    click("territory", 4, 0);
+    expect(store.status).toContain("Nur Räume");
+    // ohne Revier im Werkzeug wird es weggenommen
+    store.paintTerritory("");
+    click("territory", 2, 0);
+    expect(second).not.toHaveProperty("territory");
+    // die eigenen Texte bleiben dabei unberührt
+    expect(first.key).toBe("");
+  });
+
+  it("prüft neue Namen und benennt mit Bestand und Werkzeug um", () => {
+    const room = roomAt(0, 0);
+    store.setTerritory(room, "keller");
+    store.addStock("keller");
+    store.paintTerritory("keller");
+    expect(store.territoryNameError("Keller!")).toContain("Kleinbuchstaben");
+    expect(store.territoryNameError("keller")).toContain("gibt es schon");
+    expect(store.territoryNameError("gang")).toBe("");
+    expect(store.renameTerritory("keller", "gang")).toBe(true);
+    expect([room.territory, store.project.stocks[0].territory, store.territoryBrush]).toEqual(["gang", "gang", "gang"]);
+  });
+
+  it("legt Bestände und feste Gegner an und entfernt sie", () => {
+    const room = roomAt(0, 0);
+    expect(store.addStock("keller")).toBe(0);
+    expect(store.project.stocks).toEqual([{ territory: "keller", prototype: "", count: 1, delay: 300 }]);
+    store.removeStock(0);
+    expect(store.project.stocks).toEqual([]);
+    expect(store.addFixed(room)).toBe(0);
+    expect(room.fixed).toEqual([{ prototype: "", delay: 600 }]);
+    store.removeFixed(room, 0);
+    expect(room).not.toHaveProperty("fixed");
+  });
+
+  it("holt die Gegnerarten vom Server und prüft damit", async () => {
+    vi.spyOn(api, "listPrototypes").mockResolvedValue([{ key: "RATTE", name: "Ratte" }]);
+    await store.refreshPrototypes();
+    expect(store.prototypes).toEqual([{ key: "RATTE", name: "Ratte" }]);
+    store.addStock("keller");
+    store.project.stocks[0].prototype = "DRACHE";
+    expect(store.problems.join()).toContain("„DRACHE“ gibt es nicht");
+    api.listPrototypes.mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
+    await store.refreshPrototypes();
+    // ohne Liste wird nicht geprüft
+    expect(store.prototypes).toEqual([]);
+    expect(store.problems.join()).not.toContain("gibt es nicht");
+  });
+});

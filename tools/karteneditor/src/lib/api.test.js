@@ -31,6 +31,12 @@ describe("Karten auf dem Server", () => {
     expect(fetch).toHaveBeenCalledWith(BASE, { credentials: "same-origin" });
   });
 
+  it("liest die Gegnerarten", async () => {
+    fetch.mockResolvedValue(answer(200, { prototypes: [{ key: "RATTE", name: "Ratte" }] }));
+    expect(await api.listPrototypes()).toEqual([{ key: "RATTE", name: "Ratte" }]);
+    expect(fetch.mock.calls[0][0]).toBe(import.meta.env.BASE_URL + "api/prototypen/");
+  });
+
   it("bringt eine Datei ins Spiel", async () => {
     fetch.mockResolvedValue(answer(200, { done: "baumbar", output: "…", instance: "1" }));
     expect(await api.bringIntoGame("baumbar")).toEqual({ done: "baumbar", output: "…", instance: "1" });
