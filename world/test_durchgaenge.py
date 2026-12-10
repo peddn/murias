@@ -1,8 +1,7 @@
 """
-Tests für Türen und Löcher in den Karten der Orte: das Dateiformat
+Tests für Türen und Durchgänge in den Karten der Orte: das Dateiformat
 (`world/karten.py`), die Ausgänge (`typeclasses/exits.py`) und die Befehle
-`öffne`, `schließe` (`commands/durchgaenge.py`) und `klettere`
-(`world/wildlands/commands.py`).
+(`commands/durchgaenge.py`).
 
     evennia test --settings settings.py world
 
@@ -13,13 +12,15 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
+from evennia.commands.cmdset import CmdSet
 from evennia.contrib.grid.xyzgrid.xymap import XYMap
+from evennia.prototypes.spawner import batch_update_objects_with_prototype, spawn
 from evennia.utils import create
 from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
 from commands.durchgaenge import CmdOeffne, CmdSchliesse
-from typeclasses.exits import DoorExit, HoleExit
-from world.wildlands.commands import CmdClimb
+from commands.parser import cmdparser
+from typeclasses.exits import DoorExit, PassageExit
 from world.wildlands.places import PlaceExit, PlaceRoom
 
 from . import karten
@@ -32,36 +33,59 @@ def with_links(*links):
     return project({**copy.deepcopy(OBEN), "links": list(links)}, UNTEN)
 
 
-class TestFormat(SimpleTestCase):
-    """Türen und Löcher in der Kartendatei, ohne Datenbank."""
+def door(**more):
+    """Ein Weg mit einer Tür."""
+    return {"gx": 1, "gy": 2, "symbol": "-", "feature": "door", **more}
 
-    def test_doors_and_holes_pass(self):
-        data = with_links(
-            {"gx": 1, "gy": 2, "symbol": "-", "feature": "door"},
-            {"gx": 0, "gy": 1, "symbol": "d", "feature": "hole"},
-        )
-        self.assertIs(karten.check(data), data)
-        karten.check(
-            with_links({"gx": 1, "gy": 2, "symbol": "-", "feature": "door", "closed": False})
-        )
+
+def passage(**more):
+    """Ein Weg mit einem Durchgang."""
+    return {
+        "gx": 1,
+        "gy": 2,
+        "symbol": "-",
+        "feature": "passage",
+        "commands": ["zwänge durch spalt"],
+        **more,
+    }
+
+
+class TestFormat(SimpleTestCase):
+    """Türen und Durchgänge in der Kartendatei, ohne Datenbank."""
+
+    def test_doors_and_passages_pass(self):
+        for link in (
+            door(),
+            door(closed=False, noun="Gitter", gender="n"),
+            door(key="kellertuer", locked=True),
+            passage(),
+            passage(mobs=True, text_self="Du.", text_others="{Wer}.", text_arrive="{Wer}."),
+        ):
+            with self.subTest(link=link):
+                data = with_links(link)
+                self.assertIs(karten.check(data), data)
         # Dateien der Version 3 kannten keine Zusätze
         karten.check({**project(OBEN, UNTEN), "version": 3})
 
     def test_bad_features_are_refused(self):
         cases = {
-            "kein Zusatz": with_links({"gx": 1, "gy": 2, "symbol": "-", "feature": "fenster"}),
-            "Kreuzung": with_links({"gx": 1, "gy": 1, "symbol": "+", "feature": "door"}),
-            "geschlossen": with_links(
-                {"gx": 1, "gy": 2, "symbol": "-", "feature": "door", "closed": "ja"}
-            ),
-            "nur bei einer Tür": with_links(
-                {"gx": 1, "gy": 2, "symbol": "-", "feature": "hole", "closed": True}
-            ),
+            "kein Zusatz": door(feature="loch"),
+            "Kreuzung": door(gx=1, gy=1, symbol="+"),
+            "geschlossen": door(closed="ja"),
+            "nur bei einer Tür": passage(closed=True),
+            "Geschlecht": door(gender="x"),
+            "Wort der Tür": door(noun=""),
+            "Schlüssel": door(key=7),
+            "sein kann nur eine geschlossene Tür": door(closed=False, locked=True),
+            "mindestens eine Eingabe": passage(commands=[]),
+            "Eingaben": passage(commands="zwänge durch spalt"),
+            "Gegner": passage(mobs="ja"),
+            "muss ein Text sein": passage(text_self=None),
         }
-        for message, data in cases.items():
+        for message, link in cases.items():
             with self.subTest(message=message):
                 with self.assertRaisesMessage(karten.MapError, message):
-                    karten.check(data)
+                    karten.check(with_links(link))
 
     def test_exits(self):
         entry = area(
@@ -70,44 +94,75 @@ class TestFormat(SimpleTestCase):
             transitions=[],
             links=[
                 # eine Tür zwischen zwei Räumen: beide Ausgänge werden Türen
-                {"gx": 1, "gy": 2, "symbol": "-", "feature": "door"},
-                # eine offene Tür, schräg: nur die beiden Räume an ihren Enden
-                {"gx": 1, "gy": 1, "symbol": "/", "feature": "door", "closed": False},
-                # ein Loch, von (1, 0) nach unten
-                {"gx": 3, "gy": 0, "symbol": "d", "feature": "hole"},
+                door(),
+                # ein offenes Gitter mit Schlüssel, schräg: nur die Räume an den Enden
+                door(gx=1, gy=1, symbol="/", closed=False, noun="Gitter", gender="n", key="k"),
+                # ein Durchgang, von (1, 0) nach unten
+                {
+                    "gx": 3,
+                    "gy": 0,
+                    "symbol": "d",
+                    "feature": "passage",
+                    "commands": ["Klettere  Loch runter"],
+                    "text_self": "Du kletterst.",
+                },
                 # ein gewöhnlicher Weg bleibt, wie er ist
                 {"gx": 0, "gy": 1, "symbol": "|"},
             ],
         )
-        door = {"typeclass": karten.DOOR_EXIT, "closed_at_start": True}
+        tuer = {
+            "typeclass": karten.DOOR_EXIT,
+            "closed_at_start": True,
+            "locked_at_start": False,
+            "door_noun": "Tür",
+            "door_gender": "f",
+            "door_key": "",
+        }
+        gitter = {
+            **tuer,
+            "closed_at_start": False,
+            "door_noun": "Gitter",
+            "door_gender": "n",
+            "door_key": "k",
+        }
         self.assertEqual(
             karten.exits(entry),
             {
-                (0, 1, "e"): door,
-                (1, 1, "w"): door,
-                (0, 0, "ne"): {**door, "closed_at_start": False},
-                (1, 1, "sw"): {**door, "closed_at_start": False},
-                (1, 0, "e"): {"typeclass": karten.HOLE_EXIT},
+                (0, 1, "e"): tuer,
+                (1, 1, "w"): tuer,
+                (0, 0, "ne"): gitter,
+                (1, 1, "sw"): gitter,
+                (1, 0, "e"): {
+                    "typeclass": karten.PASSAGE_EXIT,
+                    # Eingaben in der Form, in der das Spiel vergleicht
+                    "commands": ["klettere loch runter"],
+                    "mobs": False,
+                    "text_self": "Du kletterst.",
+                    "text_others": "",
+                    "text_arrive": "",
+                },
             },
         )
 
     def test_build_puts_the_exits_with_the_rooms(self):
-        data = with_links(
-            {"gx": 1, "gy": 2, "symbol": "-", "feature": "door"},
-            {"gx": 0, "gy": 1, "symbol": "d"},
-        )
-        built = karten.build(data, __name__)[0]
+        built = karten.build(with_links(door(), {"gx": 0, "gy": 1, "symbol": "d"}), __name__)[0]
         self.assertEqual(built["prototypes"][(0, 1, "e")]["typeclass"], karten.DOOR_EXIT)
         self.assertIn((0, 1), built["prototypes"])
 
 
 class TestParse(EvenniaTest):
-    """Das XYZGrid gibt dem richtigen Ausgang die Klasse der Tür."""
+    """Das XYZGrid gibt dem richtigen Ausgang die richtige Klasse."""
 
     def test_the_contrib_finds_the_exit_prototypes(self):
         links = [
-            {"gx": 1, "gy": 2, "symbol": "-", "feature": "door"},
-            {"gx": 0, "gy": 1, "symbol": "d", "feature": "hole"},
+            door(),
+            {
+                "gx": 0,
+                "gy": 1,
+                "symbol": "d",
+                "feature": "passage",
+                "commands": ["klettere loch runter"],
+            },
             {"gx": 0, "gy": 3, "symbol": "|"},
         ]
         rooms = [room(0, 1), room(1, 1), room(0, 0), room(0, 2)]
@@ -116,46 +171,61 @@ class TestParse(EvenniaTest):
         xymap.parse()
         node = xymap.get_node_from_coord((0, 1))
         self.assertEqual(node.first_links["e"].prototype["typeclass"], karten.DOOR_EXIT)
-        self.assertEqual(node.first_links["s"].prototype["typeclass"], karten.HOLE_EXIT)
+        self.assertEqual(node.first_links["s"].prototype["typeclass"], karten.PASSAGE_EXIT)
         self.assertNotEqual(node.first_links["n"].prototype.get("typeclass"), karten.DOOR_EXIT)
 
 
-class TestPassages(NeutralTexts, EvenniaCommandTest):
-    """Türen und Löcher im Spiel, mit Räumen, Figuren und Befehlen."""
+class TestDoors(NeutralTexts, EvenniaCommandTest):
+    """Türen im Spiel: öffnen, schließen, abschließen."""
 
     def setUp(self):
         super().setUp()
         self.oben = PlaceRoom.create("Oben", xyz=(0, 1, "probe"))[0]
         self.unten = PlaceRoom.create("Unten", xyz=(0, 0, "probe"))[0]
-        self.down = create.create_object(
-            DoorExit, key="down", location=self.oben, destination=self.unten
-        )
-        self.up = create.create_object(
-            DoorExit, key="up", location=self.unten, destination=self.oben
-        )
-        for door in (self.down, self.up):
-            door.db.closed_at_start = True
+        self.down = self.make_door("down", self.oben, self.unten)
+        self.up = self.make_door("up", self.unten, self.oben)
         self.char1.location = self.oben
         self.char2.location = self.unten
         self.obj1.location = self.oben
 
+    def make_door(self, key, location, destination, **attrs):
+        """Eine Tür, wie sie das XYZGrid aus der Kartendatei anlegt."""
+        exit_obj = create.create_object(
+            PlaceExit, key=key, location=location, destination=destination
+        )
+        prototype = {
+            "prototype_key": f"probe_tuer_{key}",
+            "typeclass": karten.DOOR_EXIT,
+            "closed_at_start": True,
+            "locked_at_start": False,
+            "door_noun": "Tür",
+            "door_gender": "f",
+            "door_key": "kellertuer",
+            **attrs,
+        }
+        batch_update_objects_with_prototype(prototype, objects=[exit_obj])
+        return exit_obj
+
+    def give_key(self, fits="kellertuer"):
+        """Gibt Char1 einen Schlüssel, der zu dieser Tür passt."""
+        key = create.create_object(
+            "typeclasses.objects.Object", key="Schlüssel", location=self.char1
+        )
+        key.tags.add(fits, category="schluessel")
+        return key
+
     def test_a_door_starts_as_the_file_says_and_has_its_word(self):
+        self.assertIsInstance(self.down, DoorExit)
         self.assertTrue(self.down.is_closed())
+        self.assertFalse(self.down.is_locked())
         self.assertIn("tür", self.down.aliases.all())
-        # deutsche Richtungen bleiben
         self.assertIn("runter", self.down.aliases.all())
         self.assertEqual(self.down.partner(), self.up)
         self.assertEqual(self.down.get_display_name(self.char1), "Unten (geschlossene Tür)")
-        other = create.create_object(DoorExit, key="down", location=self.unten)
-        other.db.closed_at_start = False
-        self.assertFalse(other.is_closed())
 
     def test_a_closed_door_stops_everyone(self):
         self.down.at_traverse(self.char1, self.unten)
         self.assertEqual(self.char1.location, self.oben)
-        # auch Gegner
-        from evennia.prototypes.spawner import spawn
-
         rat = spawn("RATTE")[0]
         rat.location = self.oben
         self.down.at_traverse(rat, self.unten)
@@ -165,14 +235,12 @@ class TestPassages(NeutralTexts, EvenniaCommandTest):
         self.call(CmdOeffne(), "", "Was willst du öffnen?")
         self.call(CmdOeffne(), "Obj", "Das lässt sich nicht öffnen.")
         self.call(CmdOeffne(), "tür", "Du öffnest die Tür.")
-        # beide Seiten sind offen
         self.assertFalse(self.down.is_closed())
         self.assertFalse(self.up.is_closed())
         self.assertEqual(self.down.get_display_name(self.char1), "Unten (Tür)")
         self.call(CmdOeffne(), "tür", "Die Tür ist schon offen.")
         self.down.at_traverse(self.char1, self.unten)
         self.assertEqual(self.char1.location, self.unten)
-        # von der anderen Seite, über die Richtung
         self.call(CmdSchliesse(), "hoch", "Du schließt die Tür.")
         self.assertTrue(self.down.is_closed())
         self.call(CmdSchliesse(), "tür", "Die Tür ist schon zu.")
@@ -182,42 +250,141 @@ class TestPassages(NeutralTexts, EvenniaCommandTest):
             self.call(CmdOeffne(), "tür", "Du öffnest die Tür.")
         self.assertIn("Die Tür öffnet sich.", heard.call_args[0][0])
 
-    def test_climbing_through_a_hole(self):
-        hole_down = create.create_object(
-            HoleExit, key="down", location=self.oben, destination=self.unten
+    def test_any_word_and_gender(self):
+        gate = self.make_door("east", self.oben, self.unten, door_noun="Gitter", door_gender="n")
+        self.assertIn("gitter", gate.aliases.all())
+        self.assertNotIn("tür", gate.aliases.all())
+        self.assertEqual(gate.get_display_name(self.char1), "Osten (geschlossenes Gitter)")
+        self.call(CmdOeffne(), "gitter", "Du öffnest das Gitter.")
+        self.call(CmdOeffne(), "gitter", "Das Gitter ist schon offen.")
+        hatch = self.make_door("west", self.oben, self.unten, door_noun="Riegel", door_gender="m")
+        self.assertEqual(hatch.get_display_name(self.char1), "Westen (geschlossener Riegel)")
+        self.call(CmdOeffne(), "riegel", "Du öffnest den Riegel.")
+        # ein anderes Wort beim nächsten spawn: das alte Stichwort verschwindet
+        batch_update_objects_with_prototype(
+            {
+                "prototype_key": "probe_tuer_east",
+                "typeclass": karten.DOOR_EXIT,
+                "door_noun": "Luke",
+            },
+            objects=[gate],
         )
-        hole_up = create.create_object(
-            HoleExit, key="up", location=self.unten, destination=self.oben
+        self.assertIn("luke", gate.aliases.all())
+        self.assertNotIn("gitter", gate.aliases.all())
+
+    def test_lock_and_unlock(self):
+        self.call(CmdSchliesse(), "tür ab", "Dafür brauchst du den passenden Schlüssel.")
+        self.give_key(fits="anders")
+        self.call(CmdSchliesse(), "tür ab", "Dafür brauchst du den passenden Schlüssel.")
+        self.give_key()
+        self.call(CmdSchliesse(), "tür ab", "Du schließt die Tür ab.")
+        self.assertTrue(self.down.is_locked())
+        self.assertTrue(self.up.is_locked())
+        self.call(CmdSchliesse(), "tür ab", "Die Tür ist schon abgeschlossen.")
+        self.call(CmdOeffne(), "tür", "Die Tür ist abgeschlossen.")
+        self.call(CmdSchliesse(), "tür auf", "Du schließt die Tür auf.")
+        self.call(CmdSchliesse(), "tür auf", "Die Tür ist nicht abgeschlossen.")
+        self.call(CmdOeffne(), "tür", "Du öffnest die Tür.")
+        self.call(CmdSchliesse(), "tür ab", "Erst musst du die Tür schließen.")
+
+    def test_a_door_without_a_lock(self):
+        plain = self.make_door("north", self.oben, self.unten, door_key="", door_noun="Luke")
+        self.call(CmdSchliesse(), "luke ab", "Die Luke hat kein Schloss.")
+        self.assertFalse(plain.is_locked())
+
+    def test_a_door_can_start_locked(self):
+        locked = self.make_door(
+            "south", self.oben, self.unten, door_noun="Luke", locked_at_start=True
         )
-        self.down.delete()
-        self.assertIn("loch", hole_down.aliases.all())
-        self.assertEqual(hole_down.get_display_name(self.char1), "Unten (Loch)")
-        # einfach hindurchgehen geht nicht; es gibt einen Hinweis
-        with patch.object(self.char1, "msg") as told:
-            hole_down.at_traverse(self.char1, self.unten)
-        self.assertEqual(self.char1.location, self.oben)
-        self.assertIn("klettere loch runter", str(told.call_args))
-        self.call(CmdClimb(), "loch runter", "Du kletterst durch das Loch nach unten.")
+        self.assertTrue(locked.is_locked())
+        self.call(CmdOeffne(), "luke", "Die Luke ist abgeschlossen.")
+
+
+class TestPassages(NeutralTexts, EvenniaCommandTest):
+    """Durchgänge: nur über ihre Eingaben, nicht über die Richtung."""
+
+    def setUp(self):
+        super().setUp()
+        self.oben = PlaceRoom.create("Oben", xyz=(0, 1, "probe"))[0]
+        self.unten = PlaceRoom.create("Unten", xyz=(0, 0, "probe"))[0]
+        self.hole = create.create_object(
+            PlaceExit, key="down", location=self.oben, destination=self.unten
+        )
+        batch_update_objects_with_prototype(
+            {
+                "prototype_key": "probe_loch",
+                "typeclass": karten.PASSAGE_EXIT,
+                "commands": ["klettere loch runter", "steige ins loch"],
+                "mobs": False,
+                "text_self": "Du kletterst hinunter.",
+                "text_others": "{Wer} klettert hinunter.",
+                "text_arrive": "{Wer} kommt von oben.",
+            },
+            objects=[self.hole],
+        )
+        self.char1.location = self.oben
+        self.char2.location = self.unten
+
+    def parse(self, text):
+        """Was die Befehlserkennung aus einer Eingabe macht."""
+        return cmdparser(text, CmdSet(), self.char1)
+
+    def test_a_passage_is_no_ordinary_exit(self):
+        self.assertIsInstance(self.hole, PassageExit)
+        # nicht unter den Ausgängen, und keine Richtung führt hindurch
+        self.assertNotIn("Unten", self.oben.get_display_exits(self.char1))
+        self.assertEqual(len(self.hole.create_exit_cmdset(self.hole).commands), 0)
+
+    def test_its_inputs_are_recognised(self):
+        for text in ("klettere loch runter", "  Klettere   LOCH runter ", "steige ins loch"):
+            with self.subTest(text=text):
+                matches = self.parse(text)
+                self.assertEqual(len(matches), 1)
+                self.assertIs(matches[0][2].passage, self.hole)
+        # andere Eingaben gehen an Evennias eigene Erkennung
+        self.assertEqual(self.parse("klettere loch hoch"), [])
+        self.char1.location = self.unten
+        self.assertEqual(self.parse("klettere loch runter"), [])
+
+    def test_going_through(self):
+        cmd = self.parse("klettere loch runter")[0][2]
+        with patch.object(self.oben, "msg_contents") as left, patch.object(
+            self.unten, "msg_contents"
+        ) as arrived:
+            self.call(cmd, "", "Du kletterst hinunter.")
         self.assertEqual(self.char1.location, self.unten)
-        self.call(CmdClimb(), "loch hoch", "Du kletterst durch das Loch nach oben.")
-        self.assertEqual(self.char1.location, self.oben)
-        # ohne das Wort „loch“ geht es auch
-        self.call(CmdClimb(), "runter", "Du kletterst durch das Loch nach unten.")
+        self.assertIn("Char klettert hinunter.", left.call_args[0][0])
+        self.assertIn("Char kommt von oben.", arrived.call_args[0][0])
+
+    def test_without_texts_it_is_an_ordinary_move(self):
+        batch_update_objects_with_prototype(
+            {
+                "prototype_key": "probe_loch",
+                "typeclass": karten.PASSAGE_EXIT,
+                "text_self": "",
+                "text_others": "",
+                "text_arrive": "",
+            },
+            objects=[self.hole],
+        )
+        cmd = self.parse("klettere loch runter")[0][2]
+        self.call(cmd, "")
         self.assertEqual(self.char1.location, self.unten)
 
-    def test_climbing_where_there_is_nothing_to_climb(self):
-        create.create_object(PlaceExit, key="north", location=self.oben, destination=self.unten)
-        self.call(CmdClimb(), "norden", "Dorthin musst du nicht klettern.")
-        self.call(CmdClimb(), "loch westen", "In diese Richtung geht es nicht weiter.")
-        self.call(CmdClimb(), "", "Wohin? (klettere <richtung>)")
+    def test_mobs_only_if_allowed(self):
+        rat = spawn("RATTE")[0]
+        rat.location = self.oben
+        self.hole.at_traverse(rat, self.unten)
+        self.assertEqual(rat.location, self.oben)
+        self.hole.db.mobs = True
+        self.hole.at_traverse(rat, self.unten)
+        self.assertEqual(rat.location, self.unten)
 
 
 class TestSpawnChangesTheClass(EvenniaTest):
-    """Ein vorhandener Ausgang wird beim `spawn` zur Tür, und wieder zurück."""
+    """Ein vorhandener Ausgang wird beim `spawn` zur Tür, zum Durchgang, und wieder zurück."""
 
     def test_the_exit_swaps_its_class_at_once(self):
-        from evennia.prototypes.spawner import batch_update_objects_with_prototype
-
         oben = PlaceRoom.create("Oben", xyz=(0, 1, "probe"))[0]
         unten = PlaceRoom.create("Unten", xyz=(0, 0, "probe"))[0]
         exit_obj = create.create_object(PlaceExit, key="down", location=oben, destination=unten)
@@ -226,16 +393,14 @@ class TestSpawnChangesTheClass(EvenniaTest):
             prototype = {"prototype_key": "probe_ausgang", "typeclass": typeclass, **more}
             batch_update_objects_with_prototype(prototype, objects=[exit_obj])
 
-        update(karten.DOOR_EXIT, closed_at_start=False)
+        update(karten.DOOR_EXIT, closed_at_start=False, door_noun="Tür")
         self.assertIsInstance(exit_obj, DoorExit)
         self.assertIn("tür", exit_obj.aliases.all())
         self.assertIn("runter", exit_obj.aliases.all())
         self.assertFalse(exit_obj.is_closed())
-        # wieder ein gewöhnlicher Ausgang: die Wörter der Tür sind weg
-        update("world.wildlands.places.PlaceExit")
-        self.assertNotIsInstance(exit_obj, DoorExit)
+        update(karten.PASSAGE_EXIT, commands=["klettere loch runter"])
+        self.assertIsInstance(exit_obj, PassageExit)
         self.assertNotIn("tür", exit_obj.aliases.all())
+        update("world.wildlands.places.PlaceExit")
+        self.assertNotIsInstance(exit_obj, (DoorExit, PassageExit))
         self.assertIn("runter", exit_obj.aliases.all())
-        update(karten.HOLE_EXIT)
-        self.assertIsInstance(exit_obj, HoleExit)
-        self.assertIn("loch", exit_obj.aliases.all())

@@ -18,7 +18,8 @@
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
  *       "links": [{"gx": 1, "gy": 2, "symbol": "-"},
- *                 {"gx": 4, "gy": 1, "symbol": "d", "feature": "hole"}]
+ *                 {"gx": 4, "gy": 1, "symbol": "d", "feature": "passage",
+ *                  "commands": ["klettere loch runter"]}]
  *     }]
  *   }
  *
@@ -35,9 +36,11 @@
  * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
  * sich `world/bestaende.py` darum.
  *
- * Ein Weg kann einen Zusatz haben (`feature`): "door" macht die Ausgänge
- * an seinen Enden zu einer Tür, die am Anfang geschlossen ist, außer
- * `closed` ist `false`; "hole" zu einem Loch, durch das man klettert.
+ * Ein Weg kann einen Zusatz haben (`feature`), der die Ausgänge an seinen
+ * Enden verändert: "door" eine Tür (wahlweise `noun`, `gender`, `closed`,
+ * `key`, `locked`), "passage" ein Durchgang, durch den man nur mit einer
+ * seiner Eingaben kommt (`commands`; wahlweise `mobs`, `text_self`,
+ * `text_others`, `text_arrive`).
  *
  * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände) und 3 (ohne Zusätze an
  * Wegen) werden weiter gelesen.
@@ -55,7 +58,11 @@ export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
 export const LINKS = ["-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">"];
 /** Zusätze an Wegen. */
-export const FEATURES = { door: "Tür", hole: "Loch" };
+export const FEATURES = { door: "Tür", passage: "Durchgang" };
+/** Das Geschlecht des Worts einer Tür, mit dem Artikel zur Wahl. */
+export const GENDERS = { m: "der", f: "die", n: "das" };
+/** Die Angaben eines Durchgangs, die Texte sind. */
+export const PASSAGE_TEXTS = ["text_self", "text_others", "text_arrive"];
 /** Wege, die keinen Zusatz tragen können: Kreuzungen. */
 export const CROSSINGS = ["x", "+"];
 /** Zeichen für Übergänge: Großbuchstaben, die das Contrib nicht belegt (I ist vergeben). */
@@ -89,6 +96,32 @@ function texts(holder) {
     text: String(detail.text || ""),
   }));
   return { key: String(holder.key || ""), desc: String(holder.desc || ""), details };
+}
+
+/** Der Zusatz eines Wegs mit seinen Angaben, in fester Form; leere fallen weg. */
+function featureOf(link) {
+  if (link.feature === "door") {
+    const result = { feature: "door" };
+    for (const field of ["closed", "locked"]) {
+      if (typeof link[field] === "boolean") result[field] = link[field];
+    }
+    for (const field of ["noun", "gender", "key"]) {
+      if (link[field]) result[field] = String(link[field]);
+    }
+    return result;
+  }
+  if (link.feature === "passage") {
+    const result = {
+      feature: "passage",
+      commands: (link.commands || []).map((text) => String(text).trim()).filter(Boolean),
+    };
+    if (typeof link.mobs === "boolean") result.mobs = link.mobs;
+    for (const field of PASSAGE_TEXTS) {
+      if (link[field]) result[field] = String(link[field]);
+    }
+    return result;
+  }
+  return {};
 }
 
 /**
@@ -152,10 +185,7 @@ export function normalize(data) {
       const gy = coordinate(link.gy, fine, `${where}, Weg`);
       claim(gx, gy, "Weg");
       if (!LINKS.includes(link.symbol)) fail(`${where}: "${link.symbol}" ist kein Zeichen für einen Weg.`);
-      const result = { gx, gy, symbol: link.symbol };
-      if (link.feature) result.feature = String(link.feature);
-      if (link.feature === "door" && typeof link.closed === "boolean") result.closed = link.closed;
-      return result;
+      return { gx, gy, symbol: link.symbol, ...featureOf(link) };
     });
     const byRow = (a, b) => b.y - a.y || a.x - b.x;
     rooms.sort(byRow);
@@ -346,10 +376,15 @@ export function problems(project, known = null) {
       if (!connected && map.rooms.length > 1) found.push(`${at}: Kein Weg führt hierher.`);
     }
     for (const link of map.links) {
+      const at = `${name}, Weg bei (${link.gx / 2}, ${link.gy / 2})`;
       if (link.feature && CROSSINGS.includes(link.symbol)) {
-        found.push(
-          `${name}, Weg bei (${link.gx / 2}, ${link.gy / 2}): Auf einer Kreuzung kann keine Tür und kein Loch sein.`,
-        );
+        found.push(`${at}: Auf einer Kreuzung kann keine Tür und kein Durchgang sein.`);
+      }
+      if (link.feature === "passage" && !(link.commands || []).some((text) => text.trim())) {
+        found.push(`${at}: Ein Durchgang braucht mindestens eine Eingabe.`);
+      }
+      if (link.feature === "door" && link.locked && link.closed === false) {
+        found.push(`${at}: Abgeschlossen sein kann nur eine geschlossene Tür.`);
       }
     }
     const symbols = map.transitions.map((transition) => transition.symbol);

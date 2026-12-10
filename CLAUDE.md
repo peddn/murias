@@ -20,8 +20,10 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
   Sonderbehandlung für nachgestellte Wörter wie in „schau den Dolch an“; der
   Spieler bekommt die übliche Fehlermeldung und lässt das „an“ weg
   (Entscheidung des Besitzers, 06.12.2026). Ausnahmen:
-  `rüste <ding> aus` (07.12.2026) und `klettere loch runter` im Dungeon
-  (08.12.2026), beide Entscheidungen des Besitzers.
+  `rüste <ding> aus` (07.12.2026), `schließe <tür> ab` und `schließe
+  <tür> auf` (10.12.2026) und die frei gewählten Eingaben der Durchgänge,
+  etwa `klettere loch runter` (08.12.2026, frei seit 10.12.2026), alle
+  Entscheidungen des Besitzers.
 - **Inhalte schreibt der Besitzer.** Beschreibungen von Räumen, Gegnern,
   Dingen und Völkern, Raummeldungen, Geschichte und jede Art von
   Gestaltung (auch ASCII-Art) stammen von ihm, nicht von Claude. Wo ein

@@ -764,24 +764,33 @@ describe("Revier löschen", () => {
 });
 
 describe("Wege mit Zusatz", () => {
-  it("wählt einen Weg aus und gibt ihm einen Zusatz", () => {
+  it("wählt einen Weg aus und gibt ihm einen Zusatz mit seinen Angaben", () => {
     click("room", 0, 0);
     click("room", 2, 0);
     click("-", 1, 0);
     click("select", 1, 0);
-    expect(store.selectedLink).toEqual({ gx: 1, gy: 0, symbol: "-" });
-    store.setFeature(store.selectedLink, "door");
-    expect(store.selectedLink.feature).toBe("door");
-    store.setDoorClosed(store.selectedLink, false);
-    expect(store.selectedLink.closed).toBe(false);
-    // geschlossen ist die Vorgabe und steht nicht in der Datei
-    store.setDoorClosed(store.selectedLink, true);
-    expect(store.selectedLink).not.toHaveProperty("closed");
-    store.setFeature(store.selectedLink, "hole");
-    expect(store.selectedLink).toEqual({ gx: 1, gy: 0, symbol: "-", feature: "hole" });
-    store.setFeature(store.selectedLink, null);
-    expect(store.selectedLink).toEqual({ gx: 1, gy: 0, symbol: "-" });
-    // ein Klick ins Leere hebt die Auswahl auf
+    const link = store.selectedLink;
+    expect(link).toEqual({ gx: 1, gy: 0, symbol: "-" });
+    store.setFeature(link, "door");
+    expect(link.feature).toBe("door");
+    // Vorgaben stehen nicht in der Datei
+    store.setLinkFlag(link, "closed", false);
+    store.setLinkFlag(link, "locked", true);
+    expect([link.closed, link.locked]).toEqual([false, true]);
+    store.setLinkFlag(link, "closed", true);
+    store.setLinkFlag(link, "locked", false);
+    expect(link).not.toHaveProperty("closed");
+    expect(link).not.toHaveProperty("locked");
+    link.noun = "Luke";
+    // ein anderer Zusatz nimmt alle Angaben des alten mit
+    store.setFeature(link, "passage");
+    expect(link).toEqual({ gx: 1, gy: 0, symbol: "-", feature: "passage", commands: [] });
+    store.setCommands(link, "zwänge durch spalt\n\n  Zwänge mich durch den Spalt ");
+    expect(link.commands).toEqual(["zwänge durch spalt", "Zwänge mich durch den Spalt"]);
+    store.setLinkFlag(link, "mobs", true);
+    expect(link.mobs).toBe(true);
+    store.setFeature(link, null);
+    expect(link).toEqual({ gx: 1, gy: 0, symbol: "-" });
     click("select", 5, 5);
     expect(store.selectedLink).toBe(null);
   });

@@ -40,6 +40,10 @@ SERVERNAME = "murias"
 EXTRA_LAUNCHER_COMMANDS["xyzgrid"] = "evennia.contrib.grid.xyzgrid.launchcmd.xyzcommand"
 PROTOTYPE_MODULES += ["evennia.contrib.grid.xyzgrid.prototypes"]
 
+# Befehle zuordnen: erst die Eingaben der Durchgänge im Raum („zwänge durch
+# spalt“), dann Evennias eigene Zuordnung (commands/parser.py)
+COMMAND_PARSER = "commands.parser.cmdparser"
+
 # Welten der Wildnis: Name der Wildnis -> Python-Pfad der Weltdefinition.
 # Beim Serverstart wird jede Wildnis angelegt, und die Ausgänge der Orte
 # zurück in die Wildnis werden abgeglichen (siehe at_server_startstop.py).

@@ -40,7 +40,7 @@ const rows = computed(() => {
       const room = kind === "room" ? rooms.get(`${gx},${gy}`) : null;
       let title = node ? `(${gx / 2}, ${gy / 2})` : "";
       const feature = node ? "" : features.get(`${gx},${gy}`) || "";
-      if (feature) title = feature === "door" ? "Tür" : "Loch";
+      if (feature) title = feature === "door" ? "Tür" : "Durchgang";
       if (room) title += ` ${room.key}${room.template ? ` – Vorlage „${room.template.name}“` : ""}`;
       const territory = room ? territories.get(`${gx},${gy}`) : "";
       if (territory) title += ` – Revier „${territory}“`;
@@ -88,7 +88,7 @@ const columns = Array.from({ length: FINE }, (_, gx) => (gx % 2 === 0 ? gx / 2 :
           'rounded-sm border border-neutral-400 bg-neutral-600 text-[11px] text-neutral-100': cell.kind === 'room',
           'rounded-sm border border-dashed border-neutral-300 font-bold': cell.kind === 'transition',
           'rounded-sm bg-neutral-700 font-bold text-amber-200': cell.feature === 'door',
-          'rounded-full border border-neutral-400 bg-neutral-950 font-bold': cell.feature === 'hole',
+          'rounded-full border border-neutral-400 bg-neutral-950 font-bold': cell.feature === 'passage',
           'border-amber-300! bg-amber-400! text-neutral-900!': cell.selected,
         }"
         :style="cell.selected ? null : cell.style"

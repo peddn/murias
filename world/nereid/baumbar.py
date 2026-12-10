@@ -28,7 +28,7 @@ bei laufendem oder angehaltenem Server):
 
     tel (0,1,baumbar)
 
-Tür und Loch (Zusatz an einem Weg), Reviere, Bestände und feste Gegner
+Türen und Durchgänge (Zusatz an einem Weg), Reviere, Bestände und feste Gegner
 werden ebenfalls im Editor eingetragen und stehen in derselben Datei.
 
 """

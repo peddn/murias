@@ -281,23 +281,45 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
 class PlaceExit(XYZExit):
     """Ausgang innerhalb eines Ortes, mit deutschen Richtungsnamen."""
 
-    # Stichwörter, die Unterklassen dem Ausgang geben (etwa „tür“); ein
-    # gewöhnlicher Ausgang hat keine
-    words = ()
-    # alle Stichwörter, die ein Ausgang über eine Unterklasse haben kann
-    FEATURE_WORDS = ("tür", "tuer", "loch")
-
     def at_object_creation(self):
         super().at_object_creation()
         self.add_german_aliases()
 
+    def feature_words(self):
+        """
+        Stichwörter, unter denen man den Ausgang außer seiner Richtung
+        findet; Unterklassen geben welche, etwa eine Tür ihr Wort.
+
+        Returns:
+            list: Die Wörter, klein.
+
+        """
+        return []
+
+    def sync_feature_words(self):
+        """
+        Gleicht die Stichwörter mit `feature_words` ab: Neue kommen dazu, die
+        einer früheren Klasse oder eines früheren Worts verschwinden. Welche
+        es waren, steht in `db.feature_words`.
+        """
+        old = self.db.feature_words or []
+        new = list(self.feature_words())
+        aliases = self.aliases.all()
+        for word in old:
+            if word not in new and word in aliases:
+                self.aliases.remove(word)
+        missing = [word for word in new if word not in self.aliases.all()]
+        if missing:
+            self.aliases.add(missing)
+        self.db.feature_words = new
+
     def at_object_post_spawn(self, prototype=None):
         """
-        Nach einem `spawn`, der den Ausgang ändert: Hat der Prototyp ihm eine
-        andere Klasse gegeben (aus einem Weg wird eine Tür), tauscht er sie
-        sofort aus. Evennias `spawn` schreibt nur den Namen der Klasse; das
-        Objekt bliebe bis zum Neuladen das alte. Mit `swap_typeclass` laufen
-        die Haken der neuen Klasse, die ihm etwa sein Stichwort gibt.
+        Nach einem `spawn`, der den Ausgang anlegt oder ändert. Hat der
+        Prototyp ihm eine andere Klasse gegeben (aus einem Weg wird eine
+        Tür), tauscht er sie sofort aus: Evennias `spawn` schreibt nur den
+        Namen der Klasse, das Objekt bliebe bis zum Neuladen das alte. Danach
+        gleicht er seine Stichwörter ab.
 
         Args:
             prototype (dict, optional): Der Prototyp, wenn ein vorhandener
@@ -305,13 +327,9 @@ class PlaceExit(XYZExit):
 
         """
         super().at_object_post_spawn(prototype=prototype)
-        if prototype and self.typeclass_path != self.__class__.path:
+        if self.typeclass_path != self.__class__.path:
             self.swap_typeclass(self.typeclass_path, clean_attributes=False, run_start_hooks="all")
-            # Stichwörter einer früheren Klasse, die die neue nicht hat
-            stale = [word for word in self.FEATURE_WORDS if word not in self.words]
-            for word in stale:
-                if word in self.aliases.all():
-                    self.aliases.remove(word)
+        self.sync_feature_words()
 
     def add_german_aliases(self):
         aliases = PLACE_DIRECTIONS.get(self.key, ((),))[0]
@@ -377,9 +395,7 @@ def area_problems(name, area):
 
     """
     problems = [
-        f"Ort '{name}': unbekannte Einstellung '{key}'."
-        for key in area
-        if key not in AREA_SETTINGS
+        f"Ort '{name}': unbekannte Einstellung '{key}'." for key in area if key not in AREA_SETTINGS
     ]
     path = area.get("world")
     if not path:

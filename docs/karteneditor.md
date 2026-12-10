@@ -398,32 +398,59 @@ Die Hinweise unter dem Gitter melden einen Bestand ohne Raum in seinem
 Revier, eine fehlende oder unbekannte Gegnerart und eine Sollzahl oder
 Wartezeit, die keine ganze Zahl ab 0 ist.
 
-## Türen und Löcher
+## Türen und Durchgänge
 
-Ein Weg kann eine **Tür** oder ein **Loch** sein. Mit dem Werkzeug
-**Auswählen** den Weg anklicken; rechts unter „Zusatz“ wählen:
+Ein Weg kann eine **Tür** oder ein **Durchgang** sein. Mit dem Werkzeug
+**Auswählen** den Weg anklicken; rechts unter „Zusatz“ wählen.
 
-- **Tür:** Beide Ausgänge an den Enden des Wegs werden eine Tür. Im Spiel
-  öffnet und schließt man sie mit `öffne tür` und `schließe tür` (statt
-  „tür“ geht auch die Richtung, etwa `öffne runter`). Bei den Ausgängen
-  steht „Unten (geschlossene Tür)“ oder „Unten (Tür)“. Durch eine
-  geschlossene Tür kommt niemand, auch kein Gegner und kein Superuser.
-  **Am Anfang geschlossen** ist die Vorgabe; nimmst du den Haken weg,
-  steht sie offen, wenn sie zum ersten Mal ins Spiel kommt. Ein erneutes
-  „Ins Spiel bringen“ ändert eine Tür nicht, die schon im Spiel ist.
-- **Loch:** Durch ein Loch geht man nicht, man klettert: `klettere loch
-  runter` und `klettere loch hoch`. Mit der bloßen Richtung kommt ein
-  Hinweis darauf. Gegner kommen nicht hindurch.
+**Tür:** Beide Ausgänge an den Enden des Wegs werden diese Tür.
 
-Führt der Weg über einen Übergang auf eine andere Karte, wie die Tür
-zwischen Baumbar und Keller, gilt der Zusatz nur für den Ausgang auf
-dieser Karte. Die Gegenseite auf der anderen Karte braucht denselben
-Zusatz: die Tür also am `d` unter der Baumbar und am `u` über dem
-Kellerraum.
+- **Wort und Artikel:** wie die Tür heißt, etwa „Luke“ (die), „Gitter“
+  (das), „Riegel“ (der); ohne Angabe „Tür“. Im Spiel: `öffne luke`,
+  `schließe luke`; statt des Worts geht auch die Richtung (`öffne
+  runter`). Bei den Ausgängen steht „Unten (geschlossene Luke)“ oder
+  „Unten (Luke)“.
+- **Am Anfang geschlossen:** die Vorgabe. Durch eine geschlossene Tür
+  kommt niemand, auch kein Gegner und kein Superuser.
+- **Schlüssel:** eine Kennung, etwa `kellertuer`. Wer einen Schlüssel mit
+  dieser Kennung bei sich trägt, kann die Tür mit `schließe tür ab` und
+  `schließe tür auf` ab- und aufschließen; eine abgeschlossene Tür lässt
+  sich nicht öffnen. Ohne Kennung hat die Tür kein Schloss.
+- **Am Anfang abgeschlossen:** nur bei einer geschlossenen Tür.
+- Der **Schlüssel selbst** ist ein Ding in `world/prototypes.py`, gebaut mit
+  `_schluessel("kellertuer", key=…, desc=…)`; `KELLERSCHLUESSEL` steht dort
+  schon als Platzhalter. Ein Builder erzeugt ihn mit `spawn
+  KELLERSCHLUESSEL`.
+- Ein erneutes „Ins Spiel bringen“ ändert den Zustand einer Tür nicht, die
+  schon im Spiel ist (offen, zu, abgeschlossen); Wort und Schlüssel
+  schon.
 
-Im Gitter ist ein Weg mit Tür hell hinterlegt, ein Loch rund umrandet;
-fährst du mit der Maus darüber, steht „Tür“ oder „Loch“ da. Auf einer
-Kreuzung (`x`, `+`) geht kein Zusatz.
+**Durchgang:** ein Weg, durch den man nur mit einer eigenen Eingabe
+kommt, etwa `klettere loch runter` oder `zwänge durch spalt`.
+
+- **Eingaben:** eine je Zeile, so viele du willst. Groß- und
+  Kleinschreibung und doppelte Leerzeichen spielen keine Rolle; sonst muss
+  die Eingabe genau so getippt werden. Das Verb ist frei, es darf auch
+  eines sein, das schon ein Befehl ist (`klettere`).
+- Ein Durchgang steht **nicht unter „Ausgänge“**, und keine Richtung führt
+  hindurch. Von ihm erfahren Spieler nur aus der Beschreibung des Raums,
+  etwa über eine Einzelheit „loch“.
+- **Gegner dürfen hindurch:** ohne Haken nicht.
+- **Texte:** was du liest, wenn du hindurchgehst; was die anderen im Raum
+  lesen (`{Wer}` steht für den, der geht); was man im neuen Raum bei
+  deiner Ankunft liest. Ohne Texte ist es eine gewöhnliche Bewegung mit
+  den üblichen Meldungen.
+
+**Gegenseite:** Führt der Weg über einen Übergang auf eine andere Karte,
+wie zwischen Baumbar und Keller, gilt der Zusatz nur für den Ausgang auf
+dieser Karte. Die Gegenseite bekommt ihren eigenen: die Tür also am `d`
+unter der Baumbar und am `u` über dem Kellerraum (mit demselben
+Schlüssel); den Durchgang nach unten am `d` im Keller mit „klettere loch
+runter“, den nach oben am `u` in den Gängen mit „klettere loch hoch“.
+
+Im Gitter ist ein Weg mit Tür hell hinterlegt, ein Durchgang rund
+umrandet; fährst du mit der Maus darüber, steht „Tür“ oder „Durchgang“
+da. Auf einer Kreuzung (`x`, `+`) geht kein Zusatz.
 
 ## Übergänge
 
@@ -496,8 +523,9 @@ auf dem feinen Gitter (`gx`, `gy`), in dem ein Raum `(x, y)` auf
 also auf `(1, 2)`.
 
 `template` steht nur bei Räumen mit Vorlage. Ein Weg mit Zusatz trägt
-`"feature": "door"` oder `"feature": "hole"`; eine Tür, die offen
-anfängt, dazu `"closed": false`. Dateien der Version 1 haben keine
+`"feature": "door"` (wahlweise `noun`, `gender`, `closed`, `key`,
+`locked`) oder `"feature": "passage"` (`commands`, wahlweise `mobs`,
+`text_self`, `text_others`, `text_arrive`). Dateien der Version 1 haben keine
 Vorlagen, Dateien der Version 2 keine Bestände, Dateien der Version 3
 keine Zusätze an Wegen; der Editor und das Spiel lesen sie weiter, und
 beim nächsten Speichern werden sie zu Version 4.
