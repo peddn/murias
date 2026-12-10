@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 274.
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 299, dazu 39 im Karteneditor (`npm test`).
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -266,10 +266,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   - **Karten der Baumbar** – drei Karten im XYZGrid: `baumbar` (ein
     Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
     (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
-    nach unten und oben. Die Quelle ist `world/nereid/karten/baumbar.json`;
-    bearbeitet wird sie im Karteneditor (`tools/karteneditor.html`), der
-    daraus die Blöcke für `world/nereid/baumbar.py` erzeugt. Anleitung:
-    `docs/karteneditor.md`. Einrichten: `evennia xyzgrid add
+    nach unten und oben. Sie stehen in `world/nereid/karten/baumbar.json`
+    und werden im Karteneditor auf der Webseite des Spiels bearbeitet
+    (`/karteneditor/`, Anleitung `docs/karteneditor.md`); das Spiel liest
+    die Datei selbst. Ins Spiel bringen: `evennia xyzgrid add
     world.nereid.baumbar`, dann `evennia xyzgrid spawn`, dann
     `evennia reload`.
   - **`world/prototypes.py`** – Beschreibungen von Edelstein, Rattenfell,
@@ -486,23 +486,60 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   Das Mixin `NeutralTexts` (`world/testhilfe.py`) gibt allen Arten für die
   Dauer eines Tests nichtssagende Texte ohne Varianten. Eine neue
   Testklasse mit Gegnern bekommt es als erste Basisklasse.
-- **Der Karteneditor** (`tools/karteneditor.html`, gebaut am 08.12.2026
-  auf Wunsch des Besitzers) ist eine einzelne HTML-Datei ohne
-  Abhängigkeiten. Er hat keine Tests im Repository; geprüft wurde er mit
-  dem Browser des Containers (Playwright): Bedienung per Klick, und die
-  erzeugten Blöcke liefen durch `black` und durch `XYMap.parse()` des
-  Contribs. Die Skripte dazu lagen außerhalb des Repositorys. Im
-  Repository prüft `test_python_file_matches_the_json_source`, dass
-  `baumbar.py` und `karten/baumbar.json` übereinstimmen. Auf der
-  Webseite des Spiels steht er unter `/karteneditor/`, nur für Builder
-  (`web/website/views/karteneditor.py`, Tests in
-  `world/test_karteneditor.py`; am Wegwerf-Server mit Anmeldung
-  ausprobiert, 08.12.2026). Im Menü der Webseite ist er nicht verlinkt.
-  Der Server speichert keine Karten; das wäre der nächste Schritt, falls
-  der Besitzer es will. Offen: Die
-  Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) haben
-  keine JSON-Datei; der Editor kennt weder `$state(...)` noch die
-  Angabe `outdoor` je Raum, die dort vorkommen.
+- **Der Karteneditor** (`tools/karteneditor`, Anleitung
+  `docs/karteneditor.md`) ist seit dem 10.12.2026 auf Wunsch des Besitzers
+  in Vue geschrieben, mit Pinia (zentraler Stand), Vue Router (eine
+  Adresse je Karte), Tailwind (Aussehen) und Vite (Bauen und Testen). Die
+  erste Fassung vom 08.12.2026 war eine einzelne HTML-Datei.
+  - Aufbau: `src/lib/karten.js` (reine Funktionen: Format prüfen,
+    Hinweise), `src/lib/api.js` (Karten auf dem Server lesen und
+    speichern), `src/stores/editor.js` (der Stand und alles, was
+    ihn ändert), `src/components` und `src/views` (die Oberfläche),
+    `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 39 Tests für
+    Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
+    am Wegwerf-Server mit dem Browser des Containers (Playwright)
+    durchgespielt, das Skript lag außerhalb des Repositorys.
+  - Der gebaute Editor (`dist`) steht nicht im Repository (Entscheidung
+    des Besitzers, 10.12.2026); gebaut wird auf der VM, die dafür
+    Node.js braucht. Ob Alpine 3.25 eine passende Version mitbringt, ist
+    ungeprüft.
+  - Die Webseite liefert ihn unter `/karteneditor/` aus, nur für Builder
+    (`web/website/views/karteneditor.py`, Tests in
+    `world/test_karteneditor.py`). Im Menü der Webseite ist er nicht
+    verlinkt.
+  - Einzelheiten: Liste zum Aufklappen, Wörter als einzelne Marken,
+    Abgleich mit der Beschreibung des Raums (10.12.2026).
+  - **Das Spiel liest die JSON-Datei selbst** (10.12.2026):
+    `world/karten.py` prüft eine Kartendatei und baut daraus Zeichnung,
+    Prototypen und Übergänge; `world/nereid/baumbar.py` ruft das nur noch
+    auf. Die Blöcke zum Kopieren und die „Vorsilbe der Blöcke“ je Karte
+    gibt es nicht mehr. Die Klassen der Übergänge entstehen beim Laden
+    und werden in das Kartenmodul eingetragen, weil das XYZGrid die
+    Karten in der Datenbank ablegt und Klassen dort nur über Modul und
+    Namen wiederfindet; für Übergänge, die die Datenbank noch kennt, die
+    Datei aber nicht mehr, gibt es einen Ersatz
+    (`karten.missing_transition`).
+  - **Speichern auf dem Server** (10.12.2026): Der Editor lädt und
+    schreibt die Dateien in `world/nereid/karten` über
+    `/karteneditor/api/karten/` (nur Builder; geschrieben wird nur, was
+    `karten.check` annimmt). Committet und gepusht wird von der VM aus,
+    von Hand.
+  - Am Wegwerf-Server von Anfang bis Ende ausprobiert (10.12.2026): im
+    Editor laden, ändern, speichern, `evennia xyzgrid add`, `spawn`,
+    `reload`, im Spiel nachsehen und durch die Übergänge gehen.
+  - **Denkbar als Nächstes, erst auf Zuruf des Besitzers:** ein Knopf,
+    der die Karte ins Spiel bringt; ein Knopf oder eine Anzeige für
+    `git`; die Wildnis (Wildlands) im Editor, dafür ist der Router da.
+  - Schwachstelle: Wird eine ganze Karte aus der Datei gestrichen, ohne
+    sie vorher mit `evennia xyzgrid delete` aus dem Spiel zu nehmen,
+    scheitert das XYZGrid beim nächsten Neuladen an der Karte, die es
+    noch in der Datenbank hat (Verhalten des Contribs, im Editor nicht
+    abgefangen).
+  - Offen: Die Karten von Furtheim und dem Wachturm
+    (`world/nereid/places.py`) haben keine JSON-Datei; der Editor kennt
+    weder `$state(...)` noch die Angabe `outdoor` je Raum, die dort
+    vorkommen.
 - Die meisten Tests laufen mit Evennias Vorgaben statt mit den
   Einstellungen des Spiels (englische Meldungen). Wer die Einstellungen
   braucht, nimmt `EvenniaCommandTest` statt `BaseEvenniaCommandTest`.

@@ -10,8 +10,6 @@ Geprüft wird die Form, nicht der Wortlaut: Die Texte dürfen sich jederzeit
 
 """
 
-import json
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from django.conf import settings
@@ -24,7 +22,7 @@ from typeclasses import mobs
 from world.nereid import baumbar
 from world.wildlands.places import area_problems
 
-from . import ambient, prototypes, regeln
+from . import ambient, karten, prototypes, regeln
 from .gegnertexte import GEGNER
 from .testhilfe import NeutralTexts
 
@@ -118,41 +116,23 @@ class TestMaps(SimpleTestCase):
                 found.add((gx // 2, gy // 2))
         return found
 
-    def test_python_file_matches_the_json_source(self):
-        # Die JSON-Datei ist die Quelle (bearbeitet mit tools/karteneditor.html);
-        # die Blöcke in baumbar.py sind daraus exportiert. Weichen sie ab, wurde
-        # nach einer Änderung nicht neu exportiert oder von Hand geändert.
-        path = Path(baumbar.__file__).parent / "karten" / "baumbar.json"
-        source = json.loads(path.read_text(encoding="utf-8"))
-        areas = {area["zcoord"]: area for area in baumbar.XYMAP_DATA_LIST}
-        self.assertEqual([entry["zcoord"] for entry in source["maps"]], list(areas))
-        for entry in source["maps"]:
-            area = areas[entry["zcoord"]]
+    def test_the_maps_come_from_the_json_file(self):
+        # die Karten stehen in karten/baumbar.json (bearbeitet im Karteneditor);
+        # baumbar.py liest sie nur
+        source = karten.read(baumbar.SOURCE)
+        self.assertEqual(
+            [entry["zcoord"] for entry in source["maps"]],
+            [area["zcoord"] for area in baumbar.XYMAP_DATA_LIST],
+        )
+        for entry, area in zip(source["maps"], baumbar.XYMAP_DATA_LIST):
             with self.subTest(area=entry["zcoord"]):
-                cells = {(2 * room["x"], 2 * room["y"]): "#" for room in entry["rooms"]}
-                cells.update(
-                    {
-                        (2 * node["x"], 2 * node["y"]): node["symbol"]
-                        for node in entry["transitions"]
-                    }
-                )
-                cells.update({(link["gx"], link["gy"]): link["symbol"] for link in entry["links"]})
-                self.assertEqual(self.cells(area["map"]), cells, "Zeichnung")
+                self.assertEqual(self.cells(area["map"]), karten.cells(entry))
                 for room in entry["rooms"]:
                     prototype = area["prototypes"][(room["x"], room["y"])]
-                    details = {
-                        word: detail["text"]
-                        for detail in room["details"]
-                        for word in detail["words"]
-                    }
                     self.assertEqual(prototype["key"], room["key"])
-                    self.assertEqual(prototype["desc"], room["desc"])
-                    self.assertEqual(dict(prototype.get("attrs", [])).get("details", {}), details)
-                for node in entry["transitions"]:
-                    target = node["target"]
+                    # die Räume tragen die Eltern-Prototypen von Nereid
                     self.assertEqual(
-                        area["legend"][node["symbol"]].target_map_xyz,
-                        (target["x"], target["y"], target["zcoord"]),
+                        prototype["prototype_parent"]["prototype_key"], "nereid_place_room"
                     )
 
     def test_three_levels(self):

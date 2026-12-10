@@ -1,0 +1,247 @@
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as api from "../lib/api.js";
+import { toJson } from "../lib/karten.js";
+import { useEditorStore } from "./editor.js";
+
+let store;
+
+function click(tool, gx, gy) {
+  store.tool = tool;
+  store.clickCell(gx, gy);
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  store = useEditorStore();
+});
+
+describe("Zeichnen", () => {
+  it("setzt Räume, Wege und Übergänge und wählt aus", () => {
+    click("room", 0, 2);
+    click("room", 2, 2);
+    expect(store.selected).toEqual({ kind: "room", x: 1, y: 1 });
+    click("auto", 1, 2);
+    click("d", 0, 1);
+    click("transition", 0, 0);
+    expect(store.selectedTransition.symbol).toBe("T");
+    expect(store.map.rooms.map((room) => [room.x, room.y])).toEqual([[0, 1], [1, 1]]);
+    expect(store.map.links).toEqual([
+      { gx: 1, gy: 2, symbol: "-" },
+      { gx: 0, gy: 1, symbol: "d" },
+    ]);
+    // ein zweiter Übergang bekommt das nächste freie Zeichen
+    click("transition", 4, 0);
+    expect(store.selectedTransition.symbol).toBe("L");
+    // ein vorhandener Raum wird mit jedem Werkzeug ausgewählt
+    click("auto", 0, 2);
+    expect(store.selectedRoom).toBe(store.map.rooms[0]);
+    click("select", 6, 6);
+    expect(store.selected).toBeNull();
+  });
+
+  it("wählt das Zeichen eines Wegs nach der Lage und wechselt schräge durch", () => {
+    click("auto", 1, 0);
+    click("auto", 0, 1);
+    expect(store.cells.get("1,0")).toBe("-");
+    expect(store.cells.get("0,1")).toBe("|");
+    for (const expected of ["/", "\\", "x", undefined]) {
+      click("auto", 1, 1);
+      expect(store.cells.get("1,1")).toBe(expected);
+    }
+    // dasselbe Zeichen noch einmal entfernt den Weg, ein anderes ersetzt ihn
+    click("u", 1, 0);
+    expect(store.cells.get("1,0")).toBe("u");
+    click("u", 1, 0);
+    expect(store.cells.has("1,0")).toBe(false);
+  });
+
+  it("weist ab, was nicht geht, und sagt warum", () => {
+    click("room", 1, 0);
+    expect(store.status).toBe("Räume und Übergänge stehen nur auf den gepunkteten Feldern.");
+    click("-", 2, 0);
+    click("room", 2, 0);
+    expect(store.status).toBe("Hier läuft ein Weg durch. Erst den Weg löschen.");
+    click("auto", 4, 4);
+    expect(store.status).toContain("das Zeichen selbst wählen");
+    expect(store.map.rooms).toEqual([]);
+  });
+
+  it("löscht, was auf dem Feld steht", () => {
+    click("room", 0, 0);
+    click("-", 1, 0);
+    click("erase", 0, 0);
+    click("erase", 1, 0);
+    expect(store.map.rooms).toEqual([]);
+    expect(store.map.links).toEqual([]);
+    expect(store.selected).toBeNull();
+  });
+});
+
+describe("Karten", () => {
+  beforeEach(() => {
+    // Karte 0 mit einem Raum, Karte 1 mit einem Übergang dorthin
+    click("room", 0, 0);
+    store.renameMap("oben");
+    store.show(store.addMap());
+    store.renameMap("unten");
+    click("transition", 0, 0);
+    store.setTarget(store.selectedTransition, { map: 0, x: 0, y: 0 });
+  });
+
+  it("zieht beim Umbenennen und Verschieben die Ziele der Übergänge nach", () => {
+    expect(store.selectedTransition.target).toEqual({ zcoord: "oben", x: 0, y: 0 });
+    const transition = store.selectedTransition;
+    store.show(0);
+    expect(store.selected).toBeNull();
+    store.renameMap(" ganz_oben ");
+    store.shift(1, 2);
+    expect(transition.target).toEqual({ zcoord: "ganz_oben", x: 1, y: 2 });
+    expect(store.map.rooms[0]).toMatchObject({ x: 1, y: 2 });
+    store.setTarget(transition, null);
+    expect(transition.target).toBeNull();
+  });
+
+  it("verschiebt nicht über den Rand und nimmt die Auswahl mit", () => {
+    store.show(0);
+    click("select", 0, 0);
+    store.shift(-1, 0);
+    expect(store.status).toBe("Dafür ist am Rand kein Platz.");
+    store.shift(0, 1);
+    expect(store.selectedRoom).toBe(store.map.rooms[0]);
+  });
+
+  it("löscht eine Karte, aber nie die letzte", () => {
+    store.show(0);
+    expect(store.deleteMap(1)).toBe(true);
+    expect(store.project.maps.map((map) => map.zcoord)).toEqual(["oben"]);
+    expect(store.current).toBe(0);
+    expect(store.deleteMap()).toBe(false);
+    expect(store.status).toBe("Die letzte Karte bleibt.");
+  });
+
+  it("zeigt nur Karten, die es gibt", () => {
+    store.show(7);
+    expect(store.current).toBe(1);
+    store.show("abc");
+    expect(store.current).toBe(0);
+  });
+});
+
+describe("Einzelheiten", () => {
+  it("nimmt Wörter kleingeschrieben und jedes im Raum nur einmal", () => {
+    click("room", 0, 0);
+    const room = store.selectedRoom;
+    const first = store.addDetail(room, "Fass, Fässer ,");
+    expect(room.details[first].words).toEqual(["fass", "fässer"]);
+    const second = store.addDetail(room);
+    store.addWords(room, room.details[second], "regal, FASS");
+    expect(room.details[second].words).toEqual(["regal"]);
+    expect(store.status).toBe("Schon vergeben in diesem Raum: „fass“.");
+    store.removeWord(room.details[first], "fass");
+    expect(room.details[first].words).toEqual(["fässer"]);
+    store.removeDetail(room, first);
+    expect(room.details).toHaveLength(1);
+  });
+});
+
+describe("Laden", () => {
+  it("lehnt Unpassendes ab und behält den Stand", () => {
+    click("room", 0, 0);
+    expect(store.load('{"format": "anders"}', "x.json")).toBe(false);
+    expect(store.status).toContain("Nicht geladen");
+    expect(store.load("kein json", "x.json")).toBe(false);
+    expect(store.map.rooms).toHaveLength(1);
+  });
+
+  it("lädt, was es selbst geschrieben hat", () => {
+    click("room", 2, 2);
+    store.selectedRoom.key = "Raum";
+    const text = toJson(store.project);
+    store.reset();
+    expect(store.map.rooms).toEqual([]);
+    expect(store.load(text, "welt.json")).toBe(true);
+    expect(store.filename).toBe("welt.json");
+    expect(store.map.rooms[0].key).toBe("Raum");
+    expect(toJson(store.project)).toBe(text);
+  });
+});
+
+describe("Karten auf dem Server", () => {
+  const FILE = {
+    format: "murias-karten",
+    version: 1,
+    maps: [{ zcoord: "keller", rooms: [{ x: 0, y: 0, key: "Raum", desc: "x", details: [] }], transitions: [], links: [] }],
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(api, "listFiles").mockResolvedValue([{ name: "baumbar", maps: ["keller"] }]);
+  });
+
+  it("merkt sich, was gespeichert ist", async () => {
+    store.markSaved();
+    expect(store.dirty).toBe(false);
+    click("room", 0, 0);
+    expect(store.dirty).toBe(true);
+    const write = vi.spyOn(api, "writeFile").mockResolvedValue({ saved: "neu" });
+    expect(await store.saveToServer("neu")).toBe(true);
+    expect(write).toHaveBeenCalledWith("neu", toJson(store.project));
+    expect(store.dirty).toBe(false);
+    expect([store.serverName, store.filename]).toEqual(["neu", "neu.json"]);
+    expect(store.status).toBe("Auf dem Server gespeichert: neu.json");
+    expect(store.files).toEqual([{ name: "baumbar", maps: ["keller"] }]);
+    // ohne Namen speichert es wieder dorthin
+    store.selectedRoom.key = "Anders";
+    expect(store.dirty).toBe(true);
+    await store.saveToServer();
+    expect(write).toHaveBeenLastCalledWith("neu", toJson(store.project));
+  });
+
+  it("speichert nicht unter einem unpassenden Namen und meldet die Absage des Servers", async () => {
+    const write = vi.spyOn(api, "writeFile").mockRejectedValue(new Error("Das Ziel fehlt."));
+    expect(await store.saveToServer("Neu!")).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    click("room", 0, 0);
+    expect(await store.saveToServer("neu")).toBe(false);
+    expect(store.status).toBe("Nicht gespeichert: Das Ziel fehlt.");
+    expect(store.dirty).toBe(true);
+    expect(store.serverName).toBe("");
+  });
+
+  it("lädt eine Datei vom Server", async () => {
+    vi.spyOn(api, "readFile").mockResolvedValue(FILE);
+    click("room", 4, 4);
+    expect(await store.loadFromServer("baumbar")).toBe(true);
+    expect(store.map.zcoord).toBe("keller");
+    expect([store.serverName, store.filename, store.dirty]).toEqual(["baumbar", "baumbar.json", false]);
+    expect(store.status).toBe("„baumbar“ vom Server geladen.");
+  });
+
+  it("behält den Stand, wenn das Laden scheitert", async () => {
+    vi.spyOn(api, "readFile").mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
+    click("room", 4, 4);
+    expect(await store.loadFromServer("baumbar")).toBe(false);
+    expect(store.map.rooms).toHaveLength(1);
+    expect(store.status).toBe("Nicht geladen: Der Server ist nicht erreichbar.");
+    api.readFile.mockResolvedValue({ format: "anders" });
+    expect(await store.loadFromServer("baumbar")).toBe(false);
+    expect(store.serverName).toBe("");
+  });
+
+  it("kommt ohne Server aus", async () => {
+    api.listFiles.mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
+    await store.refreshFiles();
+    expect(store.files).toEqual([]);
+    expect(store.status).toContain("nicht zu erreichen");
+  });
+
+  it("eine eingelesene Datei gehört noch nicht zum Server", () => {
+    store.serverName = "baumbar";
+    expect(store.load(toJson(FILE), "eigene.json")).toBe(true);
+    expect([store.serverName, store.dirty]).toEqual(["", false]);
+    store.reset();
+    expect([store.serverName, store.dirty]).toEqual(["", false]);
+  });
+});

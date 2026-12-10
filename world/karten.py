@@ -1,0 +1,404 @@
+"""
+Karten aus dem Karteneditor: aus einer Kartendatei wird, was das Contrib
+`grid/xyzgrid` braucht.
+
+Der Karteneditor (`tools/karteneditor`, Anleitung in `docs/karteneditor.md`)
+speichert Karten als JSON-Datei. Dieses Modul liest so eine Datei, prüft sie
+und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
+Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
+siehe `world/nereid/baumbar.py`.
+
+Das Format (Version 1)
+----------------------
+
+    {
+      "format": "murias-karten", "version": 1,
+      "maps": [{
+        "zcoord": "baumbar_keller",
+        "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
+                   "details": [{"words": ["fass"], "text": "…"}]}],
+        "transitions": [{"x": 0, "y": 2, "symbol": "T",
+                         "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
+        "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
+      }]
+    }
+
+Räume und Übergänge stehen auf ganzen Koordinaten (x, y). Wege stehen auf
+dem feinen Gitter (gx, gy), in dem ein Raum (x, y) auf (2x, 2y) liegt; so
+lässt sich jedes Zeichen der Zeichnung genau festhalten.
+
+Alles hier sind reine Funktionen ohne Datenbank.
+
+"""
+
+import copy
+import json
+import re
+import sys
+
+from evennia.contrib.grid.xyzgrid import xymap_legend
+
+FORMAT = "murias-karten"
+VERSION = 1
+# Größte Karte: so viele Räume je Richtung.
+SIZE = 20
+# Zeichen für Wege, wie sie das Contrib kennt.
+LINKS = ("-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">")
+# Zeichen für Übergänge: Großbuchstaben, die das Contrib nicht belegt (I ist
+# vergeben).
+TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
+
+_NAME = re.compile(r"[a-z0-9_]+")
+# So heißen die Klassen der Übergänge: Transition_<karte>_<zeichen>.
+_TRANSITION = "Transition_"
+
+
+class MapError(ValueError):
+    """Eine Kartendatei passt nicht zum Format; der Text sagt, was nicht stimmt."""
+
+
+def _coordinate(value, limit, where):
+    """Prüft eine Koordinate und liefert sie."""
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value < limit:
+        raise MapError(f"{where}: {value!r} ist keine Koordinate von 0 bis {limit - 1}.")
+    return value
+
+
+def _text(value, where):
+    """Prüft, dass ein Feld ein Text ist."""
+    if not isinstance(value, str):
+        raise MapError(f"{where} muss ein Text sein.")
+
+
+def _items(holder, field, where):
+    """Liefert eine Liste aus den Daten; fehlt sie, ist sie leer."""
+    value = holder.get(field, []) if isinstance(holder, dict) else None
+    if not isinstance(value, list):
+        raise MapError(f"{where}: „{field}“ ist keine Liste.")
+    return value
+
+
+def check(data):
+    """
+    Prüft den Inhalt einer Kartendatei.
+
+    Geprüft wird alles, woran das Einlesen ins Spiel scheitern würde: das
+    Format, die Namen der Karten, Koordinaten, die Zeichen und die Ziele der
+    Übergänge. Was nur unschön ist (ein Raum ohne Beschreibung, ein Raum
+    ohne Weg), meldet der Editor als Hinweis und wird hier nicht beanstandet.
+
+    Args:
+        data (dict): Der Inhalt der Datei.
+
+    Returns:
+        dict: Dieselben Daten, unverändert.
+
+    Raises:
+        MapError: Wenn etwas nicht stimmt; der Text sagt, was.
+
+    """
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise MapError(f'Das ist keine Kartendatei (erwartet: "format": "{FORMAT}").')
+    if data.get("version") != VERSION:
+        raise MapError(
+            f"Unbekannte Version {data.get('version')!r}; bekannt ist Version {VERSION}."
+        )
+    maps = _items(data, "maps", "Die Datei")
+    if not maps:
+        raise MapError("Die Datei enthält keine Karte.")
+    rooms_of = {}
+    for index, entry in enumerate(maps):
+        where = f"Karte {index + 1}"
+        if not isinstance(entry, dict):
+            raise MapError(f"{where} ist kein Eintrag mit Feldern.")
+        zcoord = entry.get("zcoord")
+        if not isinstance(zcoord, str) or not _NAME.fullmatch(zcoord):
+            raise MapError(
+                f"{where}: Der Name der Karte darf nur Kleinbuchstaben, Ziffern und _ enthalten."
+            )
+        if zcoord in rooms_of:
+            raise MapError(f"Der Name der Karte „{zcoord}“ kommt doppelt vor.")
+        where = f"Karte „{zcoord}“"
+        taken = set()
+
+        def claim(position, what):
+            if position in taken:
+                raise MapError(
+                    f"{where}: Feld ({position[0] / 2:g}, {position[1] / 2:g}) ist doppelt"
+                    f" belegt ({what})."
+                )
+            taken.add(position)
+
+        rooms_of[zcoord] = set()
+        for room in _items(entry, "rooms", where):
+            x = _coordinate(room.get("x"), SIZE, f"{where}, Raum")
+            y = _coordinate(room.get("y"), SIZE, f"{where}, Raum")
+            claim((2 * x, 2 * y), "Raum")
+            rooms_of[zcoord].add((x, y))
+            at = f"{where}, Raum ({x}, {y})"
+            _text(room.get("key", ""), f"{at}: Der Name")
+            _text(room.get("desc", ""), f"{at}: Die Beschreibung")
+            for detail in _items(room, "details", at):
+                words = detail.get("words") if isinstance(detail, dict) else None
+                if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
+                    raise MapError(
+                        f"{at}: Die Wörter einer Einzelheit sind keine Liste von Texten."
+                    )
+                _text(detail.get("text", ""), f"{at}: Der Text einer Einzelheit")
+        symbols = set()
+        for transition in _items(entry, "transitions", where):
+            x = _coordinate(transition.get("x"), SIZE, f"{where}, Übergang")
+            y = _coordinate(transition.get("y"), SIZE, f"{where}, Übergang")
+            claim((2 * x, 2 * y), "Übergang")
+            symbol = transition.get("symbol")
+            if symbol not in TRANSITIONS:
+                raise MapError(f"{where}: {symbol!r} ist kein Zeichen für einen Übergang.")
+            if symbol in symbols:
+                raise MapError(
+                    f"{where}: Das Zeichen {symbol} kommt doppelt vor; jeder Übergang braucht"
+                    " ein eigenes."
+                )
+            symbols.add(symbol)
+        for link in _items(entry, "links", where):
+            gx = _coordinate(link.get("gx"), 2 * SIZE - 1, f"{where}, Weg")
+            gy = _coordinate(link.get("gy"), 2 * SIZE - 1, f"{where}, Weg")
+            claim((gx, gy), "Weg")
+            if link.get("symbol") not in LINKS:
+                raise MapError(f"{where}: {link.get('symbol')!r} ist kein Zeichen für einen Weg.")
+    # die Ziele der Übergänge: erst jetzt sind alle Karten bekannt
+    for entry in maps:
+        for transition in entry.get("transitions", []):
+            at = (
+                f"Karte „{entry['zcoord']}“, Übergang {transition['symbol']}"
+                f" ({transition['x']}, {transition['y']})"
+            )
+            target = transition.get("target")
+            if not isinstance(target, dict) or target.get("zcoord") not in rooms_of:
+                raise MapError(f"{at}: Das Ziel fehlt.")
+            if (target.get("x"), target.get("y")) not in rooms_of[target["zcoord"]]:
+                raise MapError(
+                    f"{at}: Am Ziel ({target.get('x')}, {target.get('y')}) auf"
+                    f" {target['zcoord']} steht kein Raum."
+                )
+    return data
+
+
+def cells(entry):
+    """
+    Nennt alle belegten Felder einer Karte auf dem feinen Gitter.
+
+    Args:
+        entry (dict): Eine Karte aus der Datei.
+
+    Returns:
+        dict: `{(gx, gy): zeichen}`; ein Raum ist `#`.
+
+    """
+    found = {(2 * room["x"], 2 * room["y"]): "#" for room in entry.get("rooms", [])}
+    for transition in entry.get("transitions", []):
+        found[(2 * transition["x"], 2 * transition["y"])] = transition["symbol"]
+    for link in entry.get("links", []):
+        found[(link["gx"], link["gy"])] = link["symbol"]
+    return found
+
+
+def map_text(entry):
+    """
+    Zeichnet eine Karte als Text, so wie das Contrib sie einliest: zwei
+    Eckmarken `+` in derselben Spalte, danach und davor je eine Leerzeile,
+    Spalte `x = 0` zwei Zeichen rechts der Marke, unterste Zeile `y = 0`.
+
+    Args:
+        entry (dict): Eine Karte aus der Datei.
+
+    Returns:
+        str: Die Zeichnung mit Randbeschriftung.
+
+    """
+    found = cells(entry)
+    max_x = max((-(-gx // 2) for gx, _gy in found), default=0)
+    max_y = max((-(-gy // 2) for _gx, gy in found), default=0)
+    header = " +" + "".join(f" {x % 10}" for x in range(max_x + 1))
+    lines = []
+    for gy in range(2 * max_y, -1, -1):
+        label = f"{gy // 2:>2} " if gy % 2 == 0 else "   "
+        row = "".join(found.get((gx, gy), " ") for gx in range(2 * max_x + 1))
+        lines.append((label + row).rstrip())
+    return "\n".join(["", header, "", *lines, "", header, ""])
+
+
+def prototypes(entry):
+    """
+    Baut die Prototypen der Räume einer Karte.
+
+    Args:
+        entry (dict): Eine Karte aus der Datei.
+
+    Returns:
+        dict: `{(x, y): {"key": …, "desc": …}}`; hat der Raum Einzelheiten,
+        dazu `"attrs": [("details", {wort: text})]` mit einem Eintrag je
+        Wort.
+
+    """
+    found = {}
+    for room in entry.get("rooms", []):
+        prototype = {"key": room.get("key", ""), "desc": room.get("desc", "")}
+        details = {
+            word: detail.get("text", "")
+            for detail in room.get("details", [])
+            for word in detail["words"]
+        }
+        if details:
+            prototype["attrs"] = [("details", details)]
+        found[(room["x"], room["y"])] = prototype
+    return found
+
+
+def legend(entry, module):
+    """
+    Baut die Übergänge einer Karte: je Zeichen eine Klasse, die den Raum
+    nennt, in dem man ankommt.
+
+    Das XYZGrid legt die Karten samt diesen Klassen in der Datenbank ab und
+    merkt sich dabei nur, in welchem Modul eine Klasse unter welchem Namen
+    steht. Die Klassen werden deshalb in das Kartenmodul eingetragen, als
+    stünden sie dort geschrieben.
+
+    Args:
+        entry (dict): Eine Karte aus der Datei.
+        module (str): Der Name des Kartenmoduls, etwa
+            `"world.nereid.baumbar"`; es muss schon geladen sein.
+
+    Returns:
+        dict: `{zeichen: klasse}` für den Eintrag `legend` der Karte.
+
+    """
+    found = {}
+    for transition in entry.get("transitions", []):
+        target = transition["target"]
+        symbol = transition["symbol"]
+        name = f"{_TRANSITION}{entry['zcoord']}_{symbol}"
+        node = type(
+            name,
+            (xymap_legend.TransitionMapNode,),
+            {
+                "__doc__": f"Auf der Karte `{entry['zcoord']}`: nach `{target['zcoord']}`.",
+                "__module__": module,
+                "symbol": symbol,
+                "target_map_xyz": (target["x"], target["y"], target["zcoord"]),
+            },
+        )
+        setattr(sys.modules[module], name, node)
+        found[symbol] = node
+    return found
+
+
+def missing_transition(module, name):
+    """
+    Steht für einen Übergang ein, den es in der Kartendatei nicht mehr gibt,
+    den die Datenbank aber noch kennt: Wurde in der Datei ein Übergang
+    gestrichen und der Server neu geladen, bevor `evennia xyzgrid add` lief,
+    ließe sich die alte Karte sonst nicht mehr aus der Datenbank lesen.
+
+    Ein Kartenmodul reicht dafür seine unbekannten Namen hierher weiter:
+
+        def __getattr__(name):
+            return karten.missing_transition(__name__, name)
+
+    Args:
+        module (str): Der Name des Kartenmoduls.
+        name (str): Der gesuchte Name.
+
+    Returns:
+        type: Ein Übergang ohne Ziel, wenn der Name der eines Übergangs ist.
+
+    Raises:
+        AttributeError: Bei jedem anderen Namen.
+
+    """
+    if not name.startswith(_TRANSITION):
+        raise AttributeError(f"module {module!r} has no attribute {name!r}")
+    return type(
+        name,
+        (xymap_legend.TransitionMapNode,),
+        {
+            "__doc__": "Ein Übergang, den es in der Kartendatei nicht mehr gibt.",
+            "__module__": module,
+            "symbol": name[-1],
+        },
+    )
+
+
+def build(data, module, finish=None, options=None):
+    """
+    Baut aus dem Inhalt einer Kartendatei die Liste, die ein Kartenmodul als
+    `XYMAP_DATA_LIST` bereitstellt.
+
+    Args:
+        data (dict): Der Inhalt der Datei; er wird vorher geprüft.
+        module (str): Der Name des Kartenmoduls, das diese Karten
+            bereitstellt (`__name__`); dort werden die Übergänge eingetragen,
+            siehe `legend`.
+        finish (callable, optional): Bekommt die Prototypen der Räume einer
+            Karte und liefert sie fertig zurück, etwa mit den
+            Eltern-Prototypen des Spiels.
+        options (dict, optional): Die Einstellungen (`options`) jeder Karte;
+            jede bekommt ihre eigene Kopie.
+
+    Returns:
+        list: Je Karte ein Wörterbuch mit `zcoord`, `map`, `legend`,
+        `prototypes` und, wenn angegeben, `options`.
+
+    Raises:
+        MapError: Wenn die Daten nicht zum Format passen.
+
+    """
+    check(data)
+    built = []
+    for entry in data["maps"]:
+        rooms = prototypes(entry)
+        area = {
+            "zcoord": entry["zcoord"],
+            "map": map_text(entry),
+            "legend": legend(entry, module),
+            "prototypes": finish(rooms) if finish else rooms,
+        }
+        if options is not None:
+            area["options"] = copy.deepcopy(options)
+        built.append(area)
+    return built
+
+
+def read(path):
+    """
+    Liest eine Kartendatei.
+
+    Args:
+        path (Path): Die Datei.
+
+    Returns:
+        dict: Ihr Inhalt, ungeprüft.
+
+    Raises:
+        MapError: Wenn die Datei kein JSON enthält.
+
+    """
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise MapError(f"{path.name} ist kein gültiges JSON: {error}") from error
+
+
+def dump(data):
+    """
+    Schreibt den Inhalt einer Kartendatei als Text, in derselben Form wie der
+    Editor: eingerückt, Umlaute lesbar, mit Zeilenende.
+
+    Args:
+        data (dict): Der Inhalt.
+
+    Returns:
+        str: Der Text der Datei.
+
+    """
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"

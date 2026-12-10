@@ -2,72 +2,157 @@
 
 Mit dem Karteneditor zeichnest du die Karten für das XYZGrid (Evennias
 Contrib `grid/xyzgrid`) im Browser und gibst Namen, Beschreibungen und
-Einzelheiten der Räume in Feldern ein, statt sie in einer Python-Datei zu
-tippen.
+Einzelheiten der Räume in Feldern ein.
 
-- **Der Editor:** `tools/karteneditor.html`. Eine einzelne Datei; per
-  Doppelklick im Browser öffnen. Er braucht keinen Server und kein Internet.
-- **Auf der Webseite des Spiels** steht derselbe Editor unter
-  `/karteneditor/`, auf der VM also
-  `http://gaming.lan.seegson.net:4001/karteneditor/`. Zu sehen bekommt ihn,
-  wer auf der Webseite angemeldet ist und im Spiel bauen darf (Berechtigung
-  `Builder` oder höher); alle anderen landen bei der Anmeldung oder
-  bekommen eine Absage. Der Server liest und schreibt dabei keine Karten:
-  Auch hier öffnest du die JSON-Datei von deinem Rechner und speicherst
-  sie dorthin.
-- **Die Quelle der Karten:** eine JSON-Datei, für die Baumbar
-  `world/nereid/karten/baumbar.json`. Der Editor liest und schreibt sie.
-- **Was das Spiel liest:** weiterhin die Python-Datei, für die Baumbar
-  `world/nereid/baumbar.py`. Der Editor erzeugt die Blöcke dafür; du
-  kopierst sie hinein.
+- **Der Editor** steht auf der Webseite des Spiels unter `/karteneditor/`,
+  auf der VM also `http://gaming.lan.seegson.net:4001/karteneditor/`. Zu
+  sehen bekommt ihn, wer auf der Webseite angemeldet ist und im Spiel bauen
+  darf (Berechtigung `Builder` oder höher); alle anderen landen bei der
+  Anmeldung oder bekommen eine Absage.
+- **Die Karten** stehen als JSON-Dateien im Ordner `world/nereid/karten`
+  des Spiels, für die Baumbar `baumbar.json`. Der Editor liest und
+  speichert sie direkt dort, auf dem Server.
+- **Das Spiel** liest dieselben Dateien: `world/nereid/baumbar.py` besteht
+  nur noch aus wenigen Zeilen, die `karten/baumbar.json` einlesen und
+  daraus bauen, was das XYZGrid braucht (`world/karten.py`). Es gibt nichts
+  mehr von Hand zu kopieren.
+- **Sein Quelltext** liegt in `tools/karteneditor` und muss gebaut werden,
+  bevor die Webseite ihn ausliefern kann (siehe „Bauen“).
 
 Eine JSON-Datei kann mehrere Karten enthalten, die zusammengehören, etwa
 die drei Ebenen der Baumbar. Nur so kann ein Übergang sein Ziel auf einer
 anderen Karte kennen.
 
+## Drei Orte, an denen eine Karte liegt
+
+Eine Änderung wandert in drei Schritten, und jeder braucht einen Anstoß
+von dir:
+
+| Ort | Wie die Änderung dorthin kommt |
+|---|---|
+| die JSON-Datei im Ordner des Spiels auf der VM | **Speichern** im Editor |
+| das laufende Spiel | `evennia xyzgrid add …`, `spawn`, `reload` (siehe „Ins Spiel bringen“) |
+| das Repository auf GitHub | `git commit` und `git push` auf der VM (siehe „Ins Repository bringen“) |
+
+Der Ordner des Spiels auf der VM ist eine Arbeitskopie des Repositorys.
+Was der Editor speichert, liegt also schon an der richtigen Stelle, ist
+aber erst nach `git commit` und `git push` auch auf GitHub.
+
+## Bauen
+
+Der Editor ist in Vue geschrieben und wird mit Vite gebaut: Aus dem
+Quelltext in `tools/karteneditor/src` entstehen die Dateien, die der
+Browser lädt, im Ordner `tools/karteneditor/dist`. Dieser Ordner steht
+nicht im Repository. Gebaut wird deshalb auf der VM, einmal am Anfang und
+nach jedem `git pull`, der den Editor ändert. Dafür braucht die VM Node.js
+(ab Version 22) mit `npm`.
+
+Im Ordner des Spiels:
+
+```bash
+cd tools/karteneditor
+```
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+`npm ci` lädt die Pakete in genau den Versionen, die in
+`package-lock.json` stehen; `npm run build` baut. Der Server muss danach
+nicht neu gestartet werden, die Seite neu laden genügt. Ist der Editor
+nicht gebaut, sagt die Seite das und nennt diese drei Befehle.
+
+**Woran du es erkennst:** `npm run build` endet mit `✓ built in …`, und es
+gibt `tools/karteneditor/dist/index.html`.
+
 ## Der Ablauf
 
-1. `tools/karteneditor.html` im Browser öffnen.
-2. **Datei öffnen …** und `world/nereid/karten/baumbar.json` wählen.
+1. Im Browser `/karteneditor/` auf der Webseite des Spiels öffnen und
+   anmelden.
+2. Oben unter **Auf dem Server** die Datei wählen (etwa `baumbar`) und
+   **Laden** drücken.
 3. Zeichnen und Texte eingeben (siehe unten).
-4. **Speichern.** Als lokale Datei in Chrome oder Edge geöffnet, schreibt
-   der Editor direkt in die geöffnete Datei. In anderen Browsern (Firefox,
-   Safari) und auf der Webseite des Spiels lädt er die Datei stattdessen
-   herunter; dann legst du sie von Hand an ihren Platz. (Direktes
-   Schreiben erlaubt der Browser einer Webseite nur über HTTPS; die VM
-   liefert bisher HTTP.)
-5. Die Blöcke rechts in die Python-Datei kopieren (siehe „Die Blöcke“).
-6. Prüfen, im Ordner `murias`:
+4. **Speichern.** Der Editor schreibt die Datei auf dem Server. Solange es
+   Änderungen gibt, die noch nicht gespeichert sind, steht daneben
+   „● ungespeichert“.
+5. Ins Spiel bringen und, wenn es gut ist, ins Repository (siehe unten).
 
-   ```bash
-   evennia test --settings settings.py world.test_texte
-   ```
-
-   Der Test vergleicht JSON-Datei und Python-Datei. Schlägt
-   `test_python_file_matches_the_json_source` an, sind die Blöcke nicht
-   oder nicht vollständig übernommen.
-7. Ins Spiel bringen:
-
-   ```bash
-   evennia xyzgrid add world.nereid.baumbar
-   ```
-
-   ```bash
-   evennia xyzgrid spawn
-   ```
-
-   ```bash
-   evennia reload
-   ```
+Der Server nimmt nur an, was das Spiel auch einlesen kann. Ein Übergang
+ohne Ziel zum Beispiel wird nicht gespeichert; der Editor zeigt dann die
+Begründung des Servers an, und die Datei bleibt, wie sie war.
 
 Der Editor merkt sich den Stand zusätzlich im Browser. Nach einem
 versehentlich geschlossenen Fenster ist er beim nächsten Öffnen wieder da.
-Verlass dich nicht darauf: Die gespeicherte JSON-Datei ist die Quelle.
+Verlass dich nicht darauf: Die gespeicherte Datei ist die Quelle.
+
+**Eine neue Datei:** **Neu**, zeichnen, **Speichern**; der Editor fragt
+nach dem Namen (Kleinbuchstaben, Ziffern, Unterstrich). Damit das Spiel
+sie liest, braucht sie zusätzlich ein Kartenmodul wie
+`world/nereid/baumbar.py`, das auf sie zeigt. Neue Karten innerhalb von
+`baumbar.json` gehören dagegen von selbst dazu.
+
+**Als Datei auf dem eigenen Rechner:** **Datei einlesen …** und **Als
+Datei holen** lesen und schreiben eine JSON-Datei auf deinem Rechner, etwa
+als Sicherung oder um eine Karte weiterzugeben. Eine eingelesene Datei ist
+erst auf dem Server, wenn du sie dort speicherst.
+
+## Ins Spiel bringen
+
+Im Ordner des Spiels auf der VM:
+
+```bash
+evennia xyzgrid add world.nereid.baumbar
+```
+
+```bash
+evennia xyzgrid spawn
+```
+
+```bash
+evennia reload
+```
+
+`spawn` fragt nach; mit Enter bestätigen. Hinkommen als Builder:
+`tel (0,1,baumbar)`.
+
+- Räume, die du aus einer Karte gestrichen hast, löscht `spawn` samt
+  allem, was darin liegt.
+- Eine ganze Karte, die du aus der Datei gestrichen hast, musst du vorher
+  aus dem Spiel nehmen: `evennia xyzgrid delete <name der karte>`. Sonst
+  findet das XYZGrid beim nächsten Neuladen eine Karte in der Datenbank,
+  die es in der Datei nicht mehr gibt.
+
+## Ins Repository bringen
+
+Im Ordner des Spiels auf der VM, wenn die Karte so bleiben soll:
+
+```bash
+git add world/nereid/karten
+```
+
+```bash
+git commit -m "Karten der Baumbar"
+```
+
+```bash
+git push
+```
+
+Das geht direkt auf `main`; für Karten und Texte, die du selbst schreibst,
+ist das der einfachste Weg. Solange Änderungen auf der VM nicht committet
+sind, meldet `git pull` dort einen Konflikt, wenn dieselbe Datei auch auf
+GitHub geändert wurde; also erst committen, dann holen.
 
 ## Zeichnen
 
 Oben wählst du die Karte (ein Reiter je Karte, **+ Karte** legt eine neue
-an), darunter das Werkzeug. Dann klickst du ins Gitter. Norden ist oben;
+an); jede Karte hat ihre eigene Adresse (`/karteneditor/karte/0`,
+`/karte/1` …), die du als Lesezeichen ablegen kannst. Darunter wählst du
+das Werkzeug. Dann klickst du ins Gitter. Norden ist oben;
 die Zahlen am Rand sind die Koordinaten.
 
 Die großen, gepunkteten Felder sind Plätze für Räume. Die schmalen Felder
@@ -112,12 +197,31 @@ Einen Raum auswählen; rechts erscheinen seine Felder.
 
 - **Name:** die Überschrift des Raums im Spiel.
 - **Beschreibung:** der Text bei `schau`. Eine Leerzeile trennt Absätze.
-- **Einzelheiten:** was man mit `schau <wort>` ansehen kann. Je Einzelheit
-  ein Wort oder mehrere, mit Komma getrennt und kleingeschrieben, und der
-  Text dazu.
+- **Einzelheiten:** was man mit `schau <wort>` ansehen kann, siehe unten.
 
 Anführungszeichen, Umlaute und Zeilenumbrüche schreibst du, wie sie
-erscheinen sollen; der Editor setzt sie richtig in die Blöcke.
+erscheinen sollen.
+
+## Einzelheiten
+
+Die Einzelheiten eines Raums stehen als Liste unter der Beschreibung: je
+Einzelheit eine Zeile mit ihren Wörtern und dem Anfang ihres Textes. Ein
+Klick auf eine Zeile klappt sie zum Bearbeiten auf; immer nur eine ist
+offen.
+
+- **+ Einzelheit** legt eine neue an und klappt sie auf.
+- **Wörter:** Ein Wort tippen und mit Enter oder Komma abschließen; es
+  steht dann als Marke da. Das `×` an einer Marke entfernt das Wort, die
+  Rücktaste im leeren Feld das letzte. Mehrere Wörter für dasselbe Ding
+  (`fass`, `fässer`) zeigen denselben Text. Wörter werden kleingeschrieben,
+  und jedes gibt es in einem Raum nur einmal.
+- **Markiertes Wort als Einzelheit:** In der Beschreibung ein Wort
+  markieren, dann den Knopf drücken. Es entsteht eine Einzelheit mit
+  diesem Wort.
+- **Zeichen am Ende einer Zeile:** Ein roter Punkt heißt, dass etwas fehlt
+  (Wort oder Text). Ein gelber Kreis heißt, dass keines der Wörter in der
+  Beschreibung des Raums vorkommt; so eine Einzelheit findet ein Spieler
+  kaum. Fährst du mit der Maus darüber, steht da, was gemeint ist.
 
 ## Übergänge
 
@@ -138,38 +242,16 @@ Beschreibung, ein Raum ohne Weg, ein Übergang ohne Ziel oder ohne Rückweg,
 ein doppeltes Wort bei den Einzelheiten. Steht dort „Keine.“, ist die
 Karte in sich stimmig.
 
-## Die Blöcke
-
-Rechts unten stehen drei Felder, jedes mit **Kopieren**:
-
-| Feld | Block in der Python-Datei | gilt für |
-|---|---|---|
-| Zeichnung | `<VORSILBE>_MAP = r"""…"""` | die gezeigte Karte |
-| Räume | `<VORSILBE>_PROTOTYPES = _finish(…)` | die gezeigte Karte |
-| Übergänge aller Karten | die Klassen im Abschnitt „Übergänge“ | alle Karten |
-
-Die Vorsilbe stellst du je Karte oben ein (`BAUMBAR`, `KELLER`, `GAENGE`).
-
-In der Python-Datei ersetzt du den Block gleichen Namens ganz, vom Namen
-bis zur schließenden Klammer bzw. bis zu den schließenden `"""`. Zeichnung
-und Räume kopierst du je Karte einmal, also die Reiter der Reihe nach
-durchgehen.
-
-Am Ende des Felds „Übergänge“ steht als Kommentar die Zeile `"legend"` je
-Karte. Sie gehört in das Wörterbuch der Karte weiter unten in der
-Python-Datei (`KELLER = {…}`) und ändert sich nur, wenn ein Übergang
-dazukommt, wegfällt oder sein Zeichen wechselt.
-
-**Eine neue Karte** braucht in der Python-Datei zusätzlich ihr eigenes
-Wörterbuch und einen Platz in `XYMAP_DATA_LIST`. Das schreibt der Editor
-nicht.
-
 ## Was der Editor nicht kann
 
-- Die Python-Datei selbst lesen oder schreiben. Er erzeugt nur die Blöcke.
+- Die Karte ins Spiel bringen oder ins Repository; das sind die Befehle
+  oben, von Hand.
+- Ein Kartenmodul für eine neue Datei anlegen.
 - Eintragen, wer in welchem Raum lebt, wo eine Tür ist oder was dort
   wächst. Das kommt mit den Paketen Bestände, Tür und Loch, Vorkommen.
 - Karten mit mehr als 20 mal 20 Räumen.
+- Die Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) und
+  die Wildnis; dort kommen Dinge vor, die er noch nicht kennt.
 
 ## Das JSON-Format
 
@@ -182,7 +264,6 @@ Für den Fall, dass du die Datei von Hand ansiehst:
   "maps": [
     {
       "zcoord": "baumbar_keller",
-      "variable": "KELLER",
       "rooms": [
         {"x": 0, "y": 1, "key": "…", "desc": "…",
          "details": [{"words": ["fass"], "text": "…"}]}

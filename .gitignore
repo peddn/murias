@@ -57,3 +57,7 @@ nosetests.xml
 
 # Zwischenspeicher des XYZGrid (wird beim Laden der Karten neu erzeugt)
 server/.cache/
+
+# Karteneditor (tools/karteneditor): Pakete und gebaute Dateien
+node_modules
+!tools/karteneditor/src/lib/

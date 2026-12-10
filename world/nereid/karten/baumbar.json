@@ -4,7 +4,6 @@
   "maps": [
     {
       "zcoord": "baumbar",
-      "variable": "BAUMBAR",
       "rooms": [
         {
           "x": 0,
@@ -36,7 +35,6 @@
     },
     {
       "zcoord": "baumbar_keller",
-      "variable": "KELLER",
       "rooms": [
         {
           "x": 0,
@@ -107,7 +105,6 @@
     },
     {
       "zcoord": "baumbar_gaenge",
-      "variable": "GAENGE",
       "rooms": [
         {
           "x": 0,

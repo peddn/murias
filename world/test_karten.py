@@ -1,0 +1,271 @@
+"""
+Tests für `world/karten.py`: aus einer Kartendatei des Karteneditors wird,
+was das Contrib `grid/xyzgrid` braucht.
+
+    evennia test --settings settings.py world
+
+"""
+
+import copy
+import json
+import pickle
+
+from django.test import SimpleTestCase
+
+from evennia.contrib.grid.xyzgrid import xymap_legend
+from evennia.contrib.grid.xyzgrid.xymap import XYMap
+from evennia.utils.test_resources import EvenniaTest
+
+from . import karten
+
+
+def room(x, y, **more):
+    """Ein Raum, wie er in der Kartendatei steht."""
+    return {"x": x, "y": y, "key": "Raum", "desc": "Text.", "details": [], **more}
+
+
+def area(zcoord, rooms=(), transitions=(), links=()):
+    """Eine Karte, wie sie in der Kartendatei steht."""
+    return {
+        "zcoord": zcoord,
+        "rooms": list(rooms),
+        "transitions": list(transitions),
+        "links": list(links),
+    }
+
+
+def project(*maps):
+    """Der Inhalt einer Kartendatei."""
+    return {"format": karten.FORMAT, "version": karten.VERSION, "maps": list(maps)}
+
+
+# Zwei Karten: oben zwei Räume und ein Übergang nach unten, unten ein Raum
+# und der Übergang zurück.
+OBEN = area(
+    "oben",
+    rooms=[
+        room(0, 1, key="Erster"),
+        room(
+            1,
+            1,
+            key="Zweiter",
+            desc="Absatz eins.\n\nAbsatz zwei.",
+            details=[{"words": ["fass", "fässer"], "text": "Ein Fass."}],
+        ),
+    ],
+    transitions=[{"x": 0, "y": 0, "symbol": "T", "target": {"zcoord": "unten", "x": 0, "y": 0}}],
+    links=[{"gx": 1, "gy": 2, "symbol": "-"}, {"gx": 0, "gy": 1, "symbol": "d"}],
+)
+UNTEN = area(
+    "unten",
+    rooms=[room(0, 0, key="Tief")],
+    transitions=[{"x": 0, "y": 1, "symbol": "T", "target": {"zcoord": "oben", "x": 0, "y": 1}}],
+    links=[{"gx": 0, "gy": 1, "symbol": "u"}],
+)
+
+
+class TestCheck(SimpleTestCase):
+    """Die Prüfung einer Kartendatei, ohne Datenbank."""
+
+    def test_good_data_passes_unchanged(self):
+        data = project(OBEN, UNTEN)
+        before = copy.deepcopy(data)
+        self.assertIs(karten.check(data), data)
+        self.assertEqual(data, before)
+
+    def test_the_old_prefix_for_blocks_is_accepted(self):
+        # Dateien der ersten Fassung des Editors nennen je Karte eine "variable"
+        old = copy.deepcopy(OBEN)
+        old["variable"] = "OBEN"
+        karten.check(project(old, UNTEN))
+
+    def test_bad_data_is_refused_with_a_reason(self):
+        def changed(**fields):
+            return project({**copy.deepcopy(OBEN), **fields}, UNTEN)
+
+        target = {"zcoord": "unten", "x": 0, "y": 0}
+        cases = {
+            "keine Kartendatei": {"format": "anders"},
+            "Unbekannte Version": {**project(OBEN), "version": 2},
+            "keine Karte": project(),
+            "ist keine Liste": {**project(), "maps": "text"},
+            "Name der Karte": changed(zcoord="Oben!"),
+            "kommt doppelt vor": project(OBEN, OBEN),
+            "keine Koordinate": changed(rooms=[room(20, 0)]),
+            "keine Koordinate von 0 bis 38": changed(links=[{"gx": 39, "gy": 0, "symbol": "-"}]),
+            "doppelt belegt": changed(rooms=[room(0, 0), room(0, 0)], transitions=[]),
+            "kein Zeichen für einen Weg": changed(links=[{"gx": 1, "gy": 0, "symbol": "#"}]),
+            "kein Zeichen für einen Übergang": changed(
+                transitions=[{"x": 0, "y": 0, "symbol": "I", "target": target}]
+            ),
+            "Zeichen T kommt doppelt vor": changed(
+                transitions=[
+                    {"x": 0, "y": 0, "symbol": "T", "target": target},
+                    {"x": 3, "y": 0, "symbol": "T", "target": target},
+                ]
+            ),
+            "Das Ziel fehlt": changed(
+                transitions=[{"x": 0, "y": 0, "symbol": "T", "target": None}]
+            ),
+            "steht kein Raum": changed(
+                transitions=[
+                    {"x": 0, "y": 0, "symbol": "T", "target": {"zcoord": "unten", "x": 5, "y": 5}}
+                ]
+            ),
+            "muss ein Text sein": changed(rooms=[room(0, 1, key=7)]),
+            "Einzelheit": changed(rooms=[room(0, 1, details=[{"words": "fass", "text": "x"}])]),
+        }
+        for message, data in cases.items():
+            with self.subTest(message=message):
+                with self.assertRaisesMessage(karten.MapError, message):
+                    karten.check(data)
+
+
+class TestBuild(SimpleTestCase):
+    """Zeichnung, Räume und Übergänge, ohne Datenbank."""
+
+    def test_map_text(self):
+        self.assertEqual(
+            karten.map_text(OBEN),
+            "\n".join(["", " + 0 1", "", " 1 #-#", "   d", " 0 T", "", " + 0 1", ""]),
+        )
+        self.assertEqual(karten.map_text(area("leer")), "\n + 0\n\n 0\n\n + 0\n")
+
+    def test_map_text_with_two_digit_coordinates(self):
+        wide = area(
+            "weit", rooms=[room(0, 0), room(12, 11)], links=[{"gx": 1, "gy": 1, "symbol": "\\"}]
+        )
+        lines = karten.map_text(wide).split("\n")
+        self.assertEqual(lines[1], " + 0 1 2 3 4 5 6 7 8 9 0 1 2")
+        self.assertEqual(lines[3], "11" + " " * 25 + "#")
+        self.assertEqual(lines[-5:-1], ["    \\", " 0 #", "", lines[1]])
+        # zwischen zwei Raumzeilen steht immer genau eine Zeile für Wege
+        self.assertEqual(len(lines), 29)
+
+    def test_prototypes(self):
+        self.assertEqual(
+            karten.prototypes(OBEN),
+            {
+                (0, 1): {"key": "Erster", "desc": "Text."},
+                (1, 1): {
+                    "key": "Zweiter",
+                    "desc": "Absatz eins.\n\nAbsatz zwei.",
+                    # ein Eintrag je Wort, alle mit demselben Text
+                    "attrs": [("details", {"fass": "Ein Fass.", "fässer": "Ein Fass."})],
+                },
+            },
+        )
+
+    def test_legend(self):
+        legend = karten.legend(OBEN, __name__)
+        self.assertEqual(list(legend), ["T"])
+        node = legend["T"]
+        self.assertTrue(issubclass(node, xymap_legend.TransitionMapNode))
+        self.assertEqual((node.symbol, node.target_map_xyz), ("T", (0, 0, "unten")))
+        self.assertEqual(karten.legend(area("leer"), __name__), {})
+
+    def test_transitions_can_be_stored_in_the_database(self):
+        # das XYZGrid legt die Karten in der Datenbank ab; dafür muss sich
+        # eine Klasse über Modul und Namen wiederfinden lassen
+        built = karten.build(project(OBEN, UNTEN), __name__)
+        node = built[0]["legend"]["T"]
+        self.assertEqual((node.__module__, node.__name__), (__name__, "Transition_oben_T"))
+        self.assertEqual(pickle.loads(pickle.dumps(built)), built)
+        # ein zweites Bauen (wie nach einem Neuladen) ergibt gleiche Karten
+        self.assertEqual(
+            pickle.loads(pickle.dumps(built))[0]["legend"]["T"].target_map_xyz, (0, 0, "unten")
+        )
+
+    def test_a_transition_the_file_no_longer_has_can_still_be_loaded(self):
+        from world.nereid import baumbar
+
+        gone = baumbar.Transition_baumbar_keller_Z
+        self.assertTrue(issubclass(gone, xymap_legend.TransitionMapNode))
+        self.assertEqual(gone.symbol, "Z")
+        with self.assertRaises(AttributeError):
+            baumbar.gibt_es_nicht
+        with self.assertRaises(AttributeError):
+            karten.missing_transition("x", "anderes")
+
+    def test_build(self):
+        seen = []
+
+        def finish(prototypes):
+            seen.append(prototypes)
+            return {**prototypes, "fertig": True}
+
+        options = {"map_visual_range": 1, "wildlands": {"outdoor": False}}
+        built = karten.build(project(OBEN, UNTEN), __name__, finish=finish, options=options)
+        self.assertEqual([entry["zcoord"] for entry in built], ["oben", "unten"])
+        first = built[0]
+        self.assertEqual(first["map"], karten.map_text(OBEN))
+        self.assertEqual(first["prototypes"], {**karten.prototypes(OBEN), "fertig": True})
+        self.assertEqual(first["legend"]["T"].target_map_xyz, (0, 0, "unten"))
+        # jede Karte bekommt ihre eigene Kopie der Einstellungen
+        self.assertEqual(first["options"], options)
+        self.assertIsNot(first["options"]["wildlands"], built[1]["options"]["wildlands"])
+        self.assertEqual(len(seen), 2)
+        # ohne Zutaten: keine Einstellungen, Prototypen unverändert
+        plain = karten.build(project(OBEN, UNTEN), __name__)
+        self.assertEqual(plain[1]["prototypes"], karten.prototypes(UNTEN))
+        self.assertNotIn("options", plain[1])
+
+    def test_build_refuses_bad_data(self):
+        with self.assertRaises(karten.MapError):
+            karten.build({"format": "anders"}, __name__)
+
+    def test_read_and_dump(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "probe.json"
+            text = karten.dump(project(OBEN, UNTEN))
+            path.write_text(text, encoding="utf-8")
+            self.assertEqual(karten.read(path), project(OBEN, UNTEN))
+            # so schreibt auch der Editor: eingerückt, Umlaute lesbar, Zeilenende
+            self.assertEqual(
+                text, json.dumps(project(OBEN, UNTEN), indent=2, ensure_ascii=False) + "\n"
+            )
+            self.assertIn("fässer", text)
+            path.write_text("kein json", encoding="utf-8")
+            with self.assertRaisesMessage(karten.MapError, "probe.json"):
+                karten.read(path)
+
+
+class TestParse(EvenniaTest):
+    """Was `build` liefert, liest das Contrib ein."""
+
+    def test_the_contrib_reads_the_result(self):
+        links = [
+            # hoch und runter zwischen zwei Räumen: oben d, dazwischen |, unten u
+            {"gx": 0, "gy": 3, "symbol": "d"},
+            {"gx": 0, "gy": 2, "symbol": "|"},
+            {"gx": 0, "gy": 1, "symbol": "u"},
+            # ein langer Weg, ein schräger, ein Einbahnweg
+            {"gx": 1, "gy": 4, "symbol": "-"},
+            {"gx": 2, "gy": 4, "symbol": "-"},
+            {"gx": 3, "gy": 4, "symbol": "-"},
+            {"gx": 3, "gy": 3, "symbol": "/"},
+            {"gx": 3, "gy": 1, "symbol": "\\"},
+            {"gx": 5, "gy": 0, "symbol": ">"},
+        ]
+        rooms = [room(0, 0), room(0, 2), room(2, 2), room(1, 1), room(2, 0), room(3, 0)]
+        built = karten.build(project(area("probe", rooms=rooms, links=links)), __name__)[0]
+        xymap = XYMap(built, Z="probe")
+        xymap.parse()
+        found = {
+            (node.X, node.Y): sorted((key, (other.X, other.Y)) for key, other in node.links.items())
+            for node in xymap.node_index_map.values()
+        }
+        self.assertEqual(
+            found,
+            {
+                (0, 0): [("n", (0, 2))],
+                (2, 0): [("e", (3, 0)), ("nw", (1, 1))],
+                (3, 0): [],
+                (1, 1): [("ne", (2, 2)), ("se", (2, 0))],
+                (0, 2): [("e", (2, 2)), ("s", (0, 0))],
+                (2, 2): [("sw", (1, 1)), ("w", (0, 2))],
+            },
+        )
