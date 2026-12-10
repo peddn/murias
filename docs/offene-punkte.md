@@ -9,25 +9,52 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 08.12.2026)
+## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
-**Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
-(beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
-Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 300, dazu 49 im Karteneditor (`npm test`).
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
+nichts liegt halb fertig. In *murias* hat `main` 300 Tests, dazu 49 im
+Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
+`feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
+nicht angefasst.
 
-**Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
-beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
-Texte der Dinge und Völker), dann das Spiel auf der VM bespielen. Dabei
-braucht er Hilfe beim Schreiben in die richtigen Dateien und bei
-Fehlern, aber keine Inhalte: Beschreibungen und Gestaltung stammen von
-ihm (siehe `CLAUDE.md`). Wo er schreibt, steht unten unter „Das Gerüst
-zum Schreiben“; was im Spiel los ist, in `docs/welt.md`.
+**Seit der letzten Übergabe dazugekommen** (Einzelheiten weiter unten in
+diesem Abschnitt):
 
-**Danach geplant**, in dieser Reihenfolge: Bestände und Nachwachsen
-(Paket 2), Tür und Loch (Paket 3), Vorkommen (Paket 4), Herstellen mit
-Rezepten (Paket 5). Der Plan steht unten unter „Laufendes Vorhaben: der
-erste Dungeon“.
+- Texte aller acht Gegner vom Besitzer: Beschreibungen, Raummeldungen,
+  Varianten (`world/gegnertexte.py`).
+- Rüstungsteile mit Trefferzonen, 24 Stücke mit Namen und Beschreibungen;
+  `rüste` nimmt mehrere Gegenstände; Erholung langsamer
+  (`RECOVERY_BASE` 120).
+- Der Karteneditor: in Vue, auf der Webseite des Spiels unter
+  `/karteneditor/`, speichert auf dem Server, mit Rückgängig und
+  Wiederholen. Die Karten stehen als JSON in `world/nereid/karten/`, das
+  Spiel liest sie über `world/karten.py`. Anleitung:
+  `docs/karteneditor.md`.
+
+**Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
+Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
+Texte der Dinge und Völker) und bespielt sie. Er braucht Hilfe bei
+Fehlern, die er beim Spielen meldet, beim Editor und bei den Schritten
+für die VM, aber keine Inhalte: Beschreibungen und Gestaltung stammen von
+ihm (siehe `CLAUDE.md`). Karten committet er auf der VM selbst nach
+`main`; vor jeder Arbeit an Kartendateien den Stand von `main` holen.
+
+**Noch von ihm zu schreiben:** die Räume der drei Karten (bisher
+Platzhalter), die Beschreibungen von Edelstein, Rattenfell,
+Fledermausflügel, Chitinplatte und Spinnenseide (`world/prototypes.py`),
+der Satz je Volk (`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
+
+**Danach geplant**, in dieser Reihenfolge, jedes erst auf sein Wort:
+Bestände und Nachwachsen (Paket 2), Tür und Loch (Paket 3), Vorkommen
+(Paket 4), Herstellen mit Rezepten (Paket 5). Der Plan steht unten unter
+„Laufendes Vorhaben: der erste Dungeon“. Beim Karteneditor denkbar: ein
+Knopf, der die Karte ins Spiel bringt, und die Wildnis.
+
+**Auf der VM nach einem Mergen:** `git pull`; hat sich der Editor
+geändert, in `tools/karteneditor` `npm ci` und `npm run build`; dann
+`evennia reload`, bei neuen Adressen der Webseite oder geänderten
+Einstellungen `evennia reboot`; bei geänderten Karten `evennia xyzgrid
+add world.nereid.baumbar`, `evennia xyzgrid spawn`, `evennia reload`.
 
 **Das Figurensystem** aus der älteren Fassung des Spiels ist eingebaut;
 die folgenden Punkte beschreiben es Stufe für Stufe.
