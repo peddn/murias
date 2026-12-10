@@ -55,6 +55,10 @@ GLOBAL_SCRIPTS = {
     "ambient": {
         "typeclass": "world.ambient.Ambient",
     },
+    # Gegner wachsen nach, nach den Regeln der Kartendateien (world/bestaende.py)
+    "bestaende": {
+        "typeclass": "world.bestaende.Bestaende",
+    },
 }
 
 # Deutsch. Die ersten beiden schalten Evennias eigene Übersetzung ein

@@ -8,18 +8,21 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 2)
+Das Format (Version 3)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 2,
+      "format": "murias-karten", "version": 3,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
+      "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
+                  "count": 2, "delay": 300}],
       "maps": [{
         "zcoord": "baumbar_keller",
         "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
                    "details": [{"words": ["fass"], "text": "…"}],
-                   "template": "Kellerraum"}],
+                   "template": "Kellerraum", "territory": "keller",
+                   "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
         "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
@@ -33,8 +36,18 @@ lässt sich jedes Zeichen der Zeichnung genau festhalten.
 Vorlagen (`templates`) gelten für alle Karten der Datei. Ein Raum mit einer
 Vorlage (`template`, ihr Name) übernimmt von ihr, was er selbst leer lässt:
 Name und Beschreibung, und die Einzelheiten der Vorlage, soweit er kein
-Wort davon selbst belegt. Version 1 kannte keine Vorlagen und wird weiter
-gelesen.
+Wort davon selbst belegt.
+
+Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Revier
+leben sollen und wie lange es dauert, bis ein getöteter ersetzt ist
+(`delay`, in Sekunden). Ein Revier sind alle Räume mit demselben
+`territory`; im Spiel trägt jeder Raum sein Revier als Marke in der Gruppe
+`revier` (`PlaceRoom.at_object_post_spawn`). Ein fester Gegner (`fixed`)
+steht in genau einem Raum und kommt nach seiner Wartezeit dorthin zurück.
+Der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln über
+`rules` aus der Datei.
+
+Versionen 1 (ohne Vorlagen) und 2 (ohne Bestände) werden weiter gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -48,9 +61,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 2
+VERSION = 3
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2)
+VERSIONS = (1, 2, 3)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -90,6 +103,26 @@ def _items(holder, field, where):
     if not isinstance(value, list):
         raise MapError(f"{where}: „{field}“ ist keine Liste.")
     return value
+
+
+def _territory(value, at):
+    """Prüft den Namen eines Reviers und liefert ihn."""
+    if not isinstance(value, str) or not _NAME.fullmatch(value):
+        raise MapError(f"{at}: Ein Revier heißt nur mit Kleinbuchstaben, Ziffern und _.")
+    return value
+
+
+def _prototype(value, at):
+    """Prüft den Namen eines Prototyps für einen Gegner und liefert ihn."""
+    if not isinstance(value, str) or not value.strip():
+        raise MapError(f"{at} braucht einen Prototyp (etwa RATTE).")
+    return value
+
+
+def _count(value, at):
+    """Prüft eine Zahl, die nicht negativ sein darf (Sollzahl, Wartezeit)."""
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise MapError(f"{at} muss eine ganze Zahl ab 0 sein, nicht {value!r}.")
 
 
 def _check_texts(holder, at):
@@ -137,6 +170,18 @@ def check(data):
             raise MapError(f"Der Name der Vorlage „{name}“ kommt doppelt vor.")
         names.add(name)
         _check_texts(template, f"Vorlage „{name}“")
+    stocks = set()
+    for stock in _items(data, "stocks", "Die Datei"):
+        if not isinstance(stock, dict):
+            raise MapError("Ein Bestand ist kein Eintrag mit Feldern.")
+        territory = _territory(stock.get("territory"), "Ein Bestand")
+        prototype = _prototype(stock.get("prototype"), f"Bestand im Revier „{territory}“")
+        at = f"Bestand „{territory}/{prototype}“"
+        _count(stock.get("count"), f"{at}: Die Sollzahl")
+        _count(stock.get("delay"), f"{at}: Die Wartezeit")
+        if (territory, prototype) in stocks:
+            raise MapError(f"{at} kommt doppelt vor.")
+        stocks.add((territory, prototype))
     maps = _items(data, "maps", "Die Datei")
     if not maps:
         raise MapError("Die Datei enthält keine Karte.")
@@ -173,6 +218,13 @@ def check(data):
             _check_texts(room, at)
             if "template" in room and room["template"] not in names:
                 raise MapError(f"{at}: Eine Vorlage „{room['template']}“ gibt es nicht.")
+            if "territory" in room:
+                _territory(room["territory"], at)
+            for fixed in _items(room, "fixed", at):
+                if not isinstance(fixed, dict):
+                    raise MapError(f"{at}: Ein fester Gegner ist kein Eintrag mit Feldern.")
+                _prototype(fixed.get("prototype"), f"{at}: Ein fester Gegner")
+                _count(fixed.get("delay"), f"{at}: Die Wartezeit eines festen Gegners")
         symbols = set()
         for transition in _items(entry, "transitions", where):
             x = _coordinate(transition.get("x"), SIZE, f"{where}, Übergang")
@@ -299,18 +351,71 @@ def prototypes(entry, templates=()):
             übernimmt von seiner, was er selbst leer lässt (`resolve`).
 
     Returns:
-        dict: `{(x, y): {"key": …, "desc": …}}`; hat der Raum Einzelheiten,
-        dazu `"attrs": [("details", {wort: text})]` mit einem Eintrag je
-        Wort.
+        dict: `{(x, y): {"key": …, "desc": …, "territory": …}}`; hat der Raum
+        Einzelheiten, dazu `"attrs": [("details", {wort: text})]` mit einem
+        Eintrag je Wort. `territory` ist das Revier oder leer; Evennia
+        macht daraus ein Attribut, und der Raum daraus seine Marke
+        (`PlaceRoom.at_object_post_spawn`).
 
     """
     found = {}
     for room in entry.get("rooms", []):
         key, desc, details = resolve(room, templates)
-        prototype = {"key": key, "desc": desc}
+        # das Revier immer, auch leer: Beim Aktualisieren lässt Evennia einen
+        # Wert stehen, der im Prototyp fehlt; die Marke bliebe dann am Raum
+        prototype = {"key": key, "desc": desc, "territory": room.get("territory", "")}
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype
+    return found
+
+
+def rules(data, module):
+    """
+    Die Regeln für den Verwalter der Bestände (`world/bestaende.py`).
+
+    Args:
+        data (dict): Der Inhalt einer Kartendatei, schon geprüft.
+        module (str): Der Name des Kartenmoduls; er macht die Kennung jeder
+            Regel im ganzen Spiel eindeutig.
+
+    Returns:
+        list: Je Regel ein Wörterbuch mit `key` (Kennung; Gegner aus dieser
+        Regel tragen sie als Marke), `prototype`, `count` (Sollzahl),
+        `delay` (Wartezeit in Sekunden), `territory` (das Revier, in dessen
+        Räume ein Gegner gesetzt werden darf), `rooms` und `fixed`. Erst die
+        Bestände der Datei, dann je fester Gegner eine Regel mit Sollzahl 1,
+        ohne Revier und mit seinem einen Raum in `rooms` als `(x, y, karte)`.
+
+    """
+    found = []
+    for stock in data.get("stocks", []):
+        found.append(
+            {
+                "key": f"{module}:{stock['territory']}/{stock['prototype']}",
+                "prototype": stock["prototype"],
+                "count": stock["count"],
+                "delay": stock["delay"],
+                "territory": stock["territory"],
+                "rooms": [],
+                "fixed": False,
+            }
+        )
+    for entry in data["maps"]:
+        for room in entry.get("rooms", []):
+            for index, fixed in enumerate(room.get("fixed", [])):
+                place = f"{entry['zcoord']}({room['x']},{room['y']})"
+                found.append(
+                    {
+                        "key": f"{module}:{place}#{index}/{fixed['prototype']}",
+                        "prototype": fixed["prototype"],
+                        "count": 1,
+                        "delay": fixed["delay"],
+                        "territory": None,
+                        "rooms": [(room["x"], room["y"], entry["zcoord"])],
+                        "fixed": True,
+                    }
+                )
     return found
 
 

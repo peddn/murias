@@ -34,8 +34,9 @@ Was noch fehlt
 - Die schwere Tür zwischen Baumbar und Keller und das Loch im Kellerboden
   sind bisher gewöhnliche Wege nach unten und oben. Tür (`öffne`,
   `schließe`) und Loch (`klettere loch runter`) kommen später.
-- Wer in welchem Raum lebt, lässt sich noch nicht eintragen; bis dahin
-  erzeugt ein Builder Gegner mit `spawn`.
+- Wer in welchem Raum lebt, steht als Bestände und feste Gegner in der
+  Datei (`world/bestaende.py`); im Editor lässt es sich noch nicht
+  bearbeiten.
 
 """
 
@@ -65,4 +66,9 @@ def __getattr__(name):
     return karten.missing_transition(__name__, name)
 
 
-XYMAP_DATA_LIST = karten.build(karten.read(SOURCE), __name__, finish=_finish, options=_OPTIONS)
+_DATA = karten.read(SOURCE)
+
+XYMAP_DATA_LIST = karten.build(_DATA, __name__, finish=_finish, options=_OPTIONS)
+
+# Die Bestände und festen Gegner der Datei, für world/bestaende.py.
+RULES = karten.rules(_DATA, __name__)

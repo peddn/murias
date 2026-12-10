@@ -13,6 +13,7 @@ import random
 from evennia.contrib.rpg.dice import roll
 from evennia.prototypes.spawner import spawn
 
+from world import bestaende
 from world.ambient import render
 from world.gegnertexte import GEGNER
 from world.regeln import armour_set
@@ -215,6 +216,8 @@ class Mob(Character):
         for prototype_key, chance in self.loot:
             if roll(1, 100) <= chance:
                 spawn(prototype_key)[0].location = corpse
+        # gehört er zu einem Bestand, wächst er nach (world/bestaende.py)
+        bestaende.note_death(self)
         self.delete()
 
 

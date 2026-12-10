@@ -1,17 +1,20 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 2):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 3):
  *
  *   {
- *     "format": "murias-karten", "version": 2,
+ *     "format": "murias-karten", "version": 3,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
+ *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
+ *                 "count": 2, "delay": 300}],
  *     "maps": [{
  *       "zcoord": "baumbar_keller",      Name der Karte im XYZGrid
  *       "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
  *                  "details": [{"words": ["fass"], "text": "…"}],
- *                  "template": "Kellerraum"}],
+ *                  "template": "Kellerraum", "territory": "keller",
+ *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
  *       "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
@@ -23,17 +26,24 @@
  * lässt sich jedes Zeichen der Karte genau festhalten.
  *
  * Vorlagen gelten für alle Karten der Datei. Ein Raum mit einer Vorlage
- * übernimmt von ihr, was er selbst leer lässt (`resolveRoom`). Version 1
- * kannte keine Vorlagen und wird weiter gelesen.
+ * übernimmt von ihr, was er selbst leer lässt (`resolveRoom`).
+ *
+ * Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Revier
+ * leben (Sollzahl) und nach wie vielen Sekunden ein getöteter ersetzt ist
+ * (Wartezeit). Ein Revier sind alle Räume der Datei mit demselben `territory`.
+ * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
+ * sich `world/bestaende.py` darum.
+ *
+ * Versionen 1 (ohne Vorlagen) und 2 (ohne Bestände) werden weiter gelesen.
  *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 2;
+export const VERSION = 3;
 /** Diese Versionen lassen sich lesen. */
-export const VERSIONS = [1, 2];
+export const VERSIONS = [1, 2, 3];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
@@ -48,7 +58,7 @@ export function emptyMap(zcoord) {
 
 /** Ein leeres Projekt mit einer Karte. */
 export function emptyProject() {
-  return { format: FORMAT, version: VERSION, templates: [], maps: [emptyMap("karte")] };
+  return { format: FORMAT, version: VERSION, templates: [], stocks: [], maps: [emptyMap("karte")] };
 }
 
 function fail(message) {
@@ -88,6 +98,12 @@ export function normalize(data) {
     name: String(template.name || ""),
     ...texts(template),
   }));
+  const stocks = (data.stocks || []).map((stock) => ({
+    territory: String(stock.territory || ""),
+    prototype: String(stock.prototype || ""),
+    count: stock.count,
+    delay: stock.delay,
+  }));
   const fine = 2 * SIZE - 1;
   const maps = data.maps.map((map, index) => {
     const where = `Karte ${index + 1}`;
@@ -103,6 +119,10 @@ export function normalize(data) {
       claim(2 * x, 2 * y, "Raum");
       const result = { x, y, ...texts(room) };
       if (room.template) result.template = String(room.template);
+      if (room.territory) result.territory = String(room.territory);
+      if (room.fixed?.length) {
+        result.fixed = room.fixed.map((fixed) => ({ prototype: String(fixed.prototype || ""), delay: fixed.delay }));
+      }
       return result;
     });
     const transitions = (map.transitions || []).map((transition) => {
@@ -131,7 +151,7 @@ export function normalize(data) {
     // die "variable" aus Dateien der ersten Fassung des Editors entfällt
     return { zcoord: String(map.zcoord || ""), rooms, transitions, links };
   });
-  return { format: FORMAT, version: VERSION, templates, maps };
+  return { format: FORMAT, version: VERSION, templates, stocks, maps };
 }
 
 /** Der Text der JSON-Datei zu einem Projekt. */
@@ -229,9 +249,31 @@ function detailProblems(holder, at, desc) {
   return [...new Set(hints.flatMap((hint) => hint.problems))].map((problem) => `${at}, Einzelheiten: ${problem}`);
 }
 
+/** Ob ein Wert als Sollzahl oder Wartezeit taugt: eine ganze Zahl ab 0. */
+function isCount(value) {
+  return Number.isInteger(value) && value >= 0;
+}
+
+/** Was an Bestand oder festem Gegner nicht stimmt, als Sätze. */
+function spawnProblems(entry, at) {
+  const found = [];
+  if (!entry.prototype.trim()) found.push(`${at}: Der Prototyp fehlt.`);
+  if ("count" in entry && !isCount(entry.count)) found.push(`${at}: Die Sollzahl muss eine ganze Zahl ab 0 sein.`);
+  if (!isCount(entry.delay)) found.push(`${at}: Die Wartezeit muss eine ganze Zahl ab 0 sein.`);
+  return found;
+}
+
 /** Was an einem Projekt noch nicht stimmt, als Liste von Sätzen. */
 export function problems(project) {
   const found = [];
+  const territories = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.territory).filter(Boolean)));
+  const stockKeys = (project.stocks || []).map((stock) => `${stock.territory}/${stock.prototype}`);
+  (project.stocks || []).forEach((stock, index) => {
+    const at = `Bestand „${stockKeys[index]}“`;
+    if (stockKeys.indexOf(stockKeys[index]) !== index) found.push(`${at} kommt doppelt vor.`);
+    if (!territories.has(stock.territory)) found.push(`${at}: Kein Raum gehört zum Revier „${stock.territory}“.`);
+    found.push(...spawnProblems(stock, at));
+  });
   const templates = project.templates || [];
   const names = templates.map((template) => template.name);
   templates.forEach((template, index) => {
@@ -255,6 +297,12 @@ export function problems(project) {
       const at = `${name}, Raum (${room.x}, ${room.y})`;
       const resolved = resolveRoom(room, templates);
       if (room.template && !resolved.template) found.push(`${at}: Die Vorlage „${room.template}“ gibt es nicht.`);
+      if (room.territory && !/^[a-z0-9_]+$/.test(room.territory)) {
+        found.push(`${at}: Das Revier „${room.territory}“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
+      }
+      (room.fixed || []).forEach((fixed, number) => {
+        found.push(...spawnProblems(fixed, `${at}, fester Gegner ${number + 1}`));
+      });
       if (!resolved.key.trim()) found.push(`${at}: Der Name fehlt.`);
       if (!resolved.desc.trim()) found.push(`${at}: Die Beschreibung fehlt.`);
       found.push(...detailProblems(room, at, resolved.desc));
