@@ -239,6 +239,16 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      wiederkommen. Für die Wildnis später: Tiere erst entstehen lassen,
      wenn ein Spieler in die Nähe kommt, weil dort jedes Ding einen Raum
      belegt.
+     **Mit dem Karteneditor** (Entscheidungen des Besitzers, 10.12.2026):
+     Die Regeln stehen in der Kartendatei, nicht in Python: je Datei eine
+     Liste der Bestände (Gebiet, Gegnerart, Sollzahl, Wartezeit), je Raum
+     sein Gebiet und wahlweise ein fester Gegner. Das Gebiet bekommt ein
+     Raum über ein Werkzeug zum Anklicken, wie „Übertragen“ bei den
+     Vorlagen; im Gitter mit eigener Farbe je Gebiet. Im Spiel wird das
+     Gebiet eine Marke am Raum. Reihenfolge: erst der Verwalter im Spiel,
+     am Keller ausprobiert, mit Regeln von Hand in der Kartendatei; dann
+     der Editor dafür; dann Tür und Loch (im Editor als Wege mit Zusatz);
+     dann die Vorkommen.
   3. **Der Dungeon** auf zwei Karten im XYZGrid: Ebene 1 ein
      Vorratskeller unter einer Wirtschaft, erreichbar über eine
      Kellertreppe und eine schwere, nicht abgeschlossene Tür (der Wirt und
@@ -261,6 +271,9 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      Nachwachsen über die Bestände, derselbe Kern wie `verwerte`.
      Ein Ressourcensystem der Wildlands gibt es nur als Erwähnung in
      `world/wildlands/noise.py`; es wird neu entworfen.
+     **Mit dem Karteneditor** (Entscheidung des Besitzers, 10.12.2026):
+     Vorkommen stehen am Raum und auch an Vorlagen; eine Vorlage bringt
+     ihre Vorkommen in jeden Raum mit, der sie benutzt.
   5. **Herstellen:** Evennias `game_systems/crafting` einbinden, erste
      Rezepte, zeitlich begrenzte Wirkungen (Contrib `rpg/buffs` prüfen).
      Handwerke: zum Gewinnen Jagen und Kräuterkunde (später Bergbau), zum
@@ -1327,3 +1340,6 @@ README des Contribs nennt sie als Voraussetzung.
   `german` (08.12.2026).
 - Die Tests laufen nicht mehr vor jedem Commit; die Regel „Vor jedem
   Commit: `evennia test …`“ ist aus `CLAUDE.md` gestrichen (10.12.2026).
+- Bestände und Vorkommen kommen in die Kartendatei und in den Editor:
+  Gebiete per Werkzeug, Vorkommen auch an Vorlagen; erst der Verwalter im
+  Spiel, dann der Editor, dann Tür und Loch, dann Vorkommen (10.12.2026).
