@@ -56,7 +56,7 @@ class TestFormat(SimpleTestCase):
     def test_doors_and_passages_pass(self):
         for link in (
             door(),
-            door(closed=False, noun="Gitter", gender="n"),
+            door(closed=False, noun="Gitter", gender="n", desc="Text."),
             door(key="kellertuer", locked=True),
             passage(),
             passage(mobs=True, text_self="Du.", text_others="{Wer}.", text_arrive="{Wer}."),
@@ -76,6 +76,8 @@ class TestFormat(SimpleTestCase):
             "Geschlecht": door(gender="x"),
             "Wort der Tür": door(noun=""),
             "Schlüssel": door(key=7),
+            "Beschreibung": door(desc=None),
+            "„desc“ gibt es nur bei einer Tür": passage(desc="Text."),
             "sein kann nur eine geschlossene Tür": door(closed=False, locked=True),
             "mindestens eine Eingabe": passage(commands=[]),
             "Eingaben": passage(commands="zwänge durch spalt"),
@@ -96,7 +98,16 @@ class TestFormat(SimpleTestCase):
                 # eine Tür zwischen zwei Räumen: beide Ausgänge werden Türen
                 door(),
                 # ein offenes Gitter mit Schlüssel, schräg: nur die Räume an den Enden
-                door(gx=1, gy=1, symbol="/", closed=False, noun="Gitter", gender="n", key="k"),
+                door(
+                    gx=1,
+                    gy=1,
+                    symbol="/",
+                    closed=False,
+                    noun="Gitter",
+                    gender="n",
+                    key="k",
+                    desc="Text.",
+                ),
                 # ein Durchgang, von (1, 0) nach unten
                 {
                     "gx": 3,
@@ -117,6 +128,7 @@ class TestFormat(SimpleTestCase):
             "door_noun": "Tür",
             "door_gender": "f",
             "door_key": "",
+            "desc": "",
         }
         gitter = {
             **tuer,
@@ -124,6 +136,7 @@ class TestFormat(SimpleTestCase):
             "door_noun": "Gitter",
             "door_gender": "n",
             "door_key": "k",
+            "desc": "Text.",
         }
         self.assertEqual(
             karten.exits(entry),
@@ -292,6 +305,12 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.call(CmdSchliesse(), "luke ab", "Die Luke hat kein Schloss.")
         self.assertFalse(plain.is_locked())
 
+    def test_a_door_has_its_description_and_state(self):
+        self.assertIn("Die Tür ist geschlossen.", self.down.return_appearance(self.char1))
+        described = self.make_door("east", self.oben, self.unten, desc="Text A.")
+        appearance = described.return_appearance(self.char1)
+        self.assertIn("Text A. Die Tür ist geschlossen.", appearance)
+
     def test_a_door_can_start_locked(self):
         locked = self.make_door(
             "south", self.oben, self.unten, door_noun="Luke", locked_at_start=True
@@ -334,6 +353,14 @@ class TestPassages(NeutralTexts, EvenniaCommandTest):
         # nicht unter den Ausgängen, und keine Richtung führt hindurch
         self.assertNotIn("Unten", self.oben.get_display_exits(self.char1))
         self.assertEqual(len(self.hole.create_exit_cmdset(self.hole).commands), 0)
+
+    def test_nothing_finds_it(self):
+        # weder die Richtung noch ihr interner Name, auch nicht für Superuser
+        for word in ("runter", "unten", "down", "d"):
+            with self.subTest(word=word):
+                self.assertEqual(self.char1.search(word, quiet=True), [])
+        with patch.object(type(self.char1.account), "is_superuser", True):
+            self.assertFalse(self.hole.access(self.char1, "search"))
 
     def test_its_inputs_are_recognised(self):
         for text in ("klettere loch runter", "  Klettere   LOCH runter ", "steige ins loch"):
@@ -404,3 +431,23 @@ class TestSpawnChangesTheClass(EvenniaTest):
         update("world.wildlands.places.PlaceExit")
         self.assertNotIsInstance(exit_obj, (DoorExit, PassageExit))
         self.assertIn("runter", exit_obj.aliases.all())
+
+
+class TestClassesAreLoaded(SimpleTestCase):
+    """
+    Das XYZGrid erkennt vorhandene Ausgänge nur unter den Unterklassen von
+    XYZExit, die Python schon geladen hat. `evennia xyzgrid spawn` läuft als
+    eigener Prozess; lädt dort niemand die Klassen der Türen und Durchgänge,
+    legt es neben jeder vorhandenen Tür eine zweite an.
+    """
+
+    def test_reading_a_map_file_loads_the_exit_classes(self):
+        import sys
+
+        module = karten.DOOR_EXIT.rsplit(".", 1)[0]
+        loaded = sys.modules.pop(module)
+        try:
+            karten.build(with_links(door()), __name__)
+            self.assertIn(module, sys.modules)
+        finally:
+            sys.modules[module] = loaded

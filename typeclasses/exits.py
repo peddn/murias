@@ -66,7 +66,8 @@ class DoorExit(PlaceExit):
 
     Attribute aus der Kartendatei: `door_noun` und `door_gender` (das Wort,
     etwa „Luke“, „f“), `door_key` (die Kennung der Schlüssel, die passen),
-    `closed_at_start` und `locked_at_start`. Der Zustand steht in
+    `closed_at_start`, `locked_at_start` und `desc` (die Beschreibung bei
+    `schau tür`, vor dem Zustand). Der Zustand steht in
     `db.closed` und `db.locked`; ohne ihn gilt der Anfangszustand. So ändert
     ein erneutes `spawn` eine Tür nicht, die schon jemand geöffnet hat.
 
@@ -180,8 +181,10 @@ class PassageExit(PlaceExit):
     """
     Ein Durchgang: ein Ausgang, durch den man nur mit einer seiner Eingaben
     kommt, etwa „klettere loch runter“ oder „zwänge durch spalt“. Er steht
-    nicht unter den Ausgängen des Raums, und keine Richtung führt hindurch;
-    erkannt werden die Eingaben in `commands/parser.py` (`cmdparser`).
+    nicht unter den Ausgängen des Raums, keine Richtung führt hindurch, und
+    die Suche (`schau runter`) findet ihn nicht; beschrieben wird er über
+    eine Einzelheit des Raums. Erkannt werden die Eingaben in
+    `commands/parser.py` (`cmdparser`).
 
     Attribute aus der Kartendatei: `commands` (die Eingaben), `mobs` (ob
     Gegner hindurch dürfen) und die Texte `text_self` (für den, der
@@ -191,6 +194,24 @@ class PassageExit(PlaceExit):
 
     # in der Zeile „Ausgänge“ nicht genannt (world/wildlands/rooms.py)
     hidden = True
+
+    def access(
+        self, accessing_obj, access_type="read", default=False, no_superuser_bypass=False, **kwargs
+    ):
+        """
+        Niemand findet einen Durchgang, über kein Wort, auch kein Superuser:
+        Er ist nur über seine Eingaben zu benutzen. Sonst gelten die Sperren
+        wie immer.
+        """
+        if access_type == "search":
+            return False
+        return super().access(
+            accessing_obj,
+            access_type=access_type,
+            default=default,
+            no_superuser_bypass=no_superuser_bypass,
+            **kwargs,
+        )
 
     def create_exit_cmdset(self, exidbobj):
         """Keine Richtung führt hindurch: der Ausgang bringt keinen Befehl mit."""

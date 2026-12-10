@@ -54,8 +54,9 @@ Enden verändert:
 
 - `"door"`: eine Tür (`typeclasses.exits.DoorExit`). Wahlweise `noun` (das
   Wort, Vorgabe „Tür“) und `gender` (`m`, `f`, `n`), `closed` (am Anfang
-  geschlossen, Vorgabe `true`), `key` (welcher Schlüssel passt) und
-  `locked` (am Anfang abgeschlossen).
+  geschlossen, Vorgabe `true`), `key` (welcher Schlüssel passt),
+  `locked` (am Anfang abgeschlossen) und `desc` (was man bei `schau tür`
+  liest, vor dem Zustand der Tür).
 - `"passage"`: ein Durchgang (`PassageExit`), durch den man nur mit einer
   seiner Eingaben kommt (`commands`, etwa „klettere loch runter“), nicht
   über die Richtung. Wahlweise `mobs` (Gegner dürfen hindurch) und die
@@ -69,6 +70,7 @@ Alles hier sind reine Funktionen ohne Datenbank.
 """
 
 import copy
+import importlib
 import json
 import re
 import sys
@@ -93,7 +95,7 @@ DOOR_EXIT = "typeclasses.exits.DoorExit"
 PASSAGE_EXIT = "typeclasses.exits.PassageExit"
 FEATURES = {"door": DOOR_EXIT, "passage": PASSAGE_EXIT}
 # Was zu welchem Zusatz gehört.
-_DOOR_FIELDS = ("closed", "locked", "noun", "gender", "key")
+_DOOR_FIELDS = ("closed", "locked", "noun", "gender", "key", "desc")
 _PASSAGE_FIELDS = ("commands", "mobs", "text_self", "text_others", "text_arrive")
 GENDERS = ("m", "f", "n")
 # Himmelsrichtung von einem Raum zu einem Feld neben ihm, wie das XYZGrid
@@ -210,6 +212,7 @@ def _check_feature(link, at):
             raise MapError(f"{at}: Das Geschlecht des Worts ist m, f oder n.")
         if "key" in link and not isinstance(link["key"], str):
             raise MapError(f"{at}: Der Schlüssel muss ein Text sein.")
+        _text(link.get("desc", ""), f"{at}: Die Beschreibung der Tür")
         return
     commands = link.get("commands")
     if not isinstance(commands, list) or not all(isinstance(text, str) for text in commands):
@@ -483,7 +486,7 @@ def exits(entry):
     Returns:
         dict: `{(x, y, richtung): {"typeclass": …, …}}`. Eine Tür dazu mit
         `closed_at_start`, `locked_at_start` (ihr Zustand beim ersten Mal im
-        Spiel), `door_noun`, `door_gender` und `door_key`; ein Durchgang mit
+        Spiel), `door_noun`, `door_gender`, `door_key` und `desc`; ein Durchgang mit
         `commands` (in der Form, in der das Spiel vergleicht), `mobs` und
         seinen Texten. Alle Angaben stehen immer da, auch leer: Beim
         Aktualisieren ließe Evennia sonst einen alten Wert stehen.
@@ -503,6 +506,7 @@ def exits(entry):
                 "door_noun": link.get("noun", "Tür"),
                 "door_gender": link.get("gender", "f"),
                 "door_key": link.get("key", ""),
+                "desc": link.get("desc", ""),
             }
         else:
             prototype = {
@@ -687,6 +691,12 @@ def build(data, module, finish=None, options=None):
 
     """
     check(data)
+    # Das XYZGrid erkennt vorhandene Ausgänge nur unter den Unterklassen von
+    # XYZExit, die Python schon geladen hat. `evennia xyzgrid spawn` läuft als
+    # eigener Prozess; ohne die Klassen der Türen und Durchgänge legte es
+    # neben jeder vorhandenen Tür eine zweite an.
+    for path in FEATURES.values():
+        importlib.import_module(path.rsplit(".", 1)[0])
     built = []
     templates = data.get("templates", [])
     for entry in data["maps"]:

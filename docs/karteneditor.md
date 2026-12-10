@@ -417,6 +417,11 @@ Ein Weg kann eine **Tür** oder ein **Durchgang** sein. Mit dem Werkzeug
   `schließe tür auf` ab- und aufschließen; eine abgeschlossene Tür lässt
   sich nicht öffnen. Ohne Kennung hat die Tür kein Schloss.
 - **Am Anfang abgeschlossen:** nur bei einer geschlossenen Tür.
+- **Beschreibung:** was man bei `schau tür` (oder `schau luke` …) liest;
+  dahinter steht der Zustand, etwa „Die Tür ist abgeschlossen.“ Eine
+  Einzelheit „tür“ im Raum käme nie zum Zug, weil `schau` zuerst die Tür
+  selbst findet; andere Wörter rund um die Tür („schloss“, „klinke“)
+  legst du als Einzelheiten im Raum an.
 - Der **Schlüssel selbst** ist ein Ding in `world/prototypes.py`, gebaut mit
   `_schluessel("kellertuer", key=…, desc=…)`; `KELLERSCHLUESSEL` steht dort
   schon als Platzhalter. Ein Builder erzeugt ihn mit `spawn
@@ -432,8 +437,9 @@ kommt, etwa `klettere loch runter` oder `zwänge durch spalt`.
   Kleinschreibung und doppelte Leerzeichen spielen keine Rolle; sonst muss
   die Eingabe genau so getippt werden. Das Verb ist frei, es darf auch
   eines sein, das schon ein Befehl ist (`klettere`).
-- Ein Durchgang steht **nicht unter „Ausgänge“**, und keine Richtung führt
-  hindurch. Von ihm erfahren Spieler nur aus der Beschreibung des Raums,
+- Ein Durchgang steht **nicht unter „Ausgänge“**, keine Richtung führt
+  hindurch, und `schau` findet ihn über kein Wort (auch nicht als
+  Superuser). Von ihm erfahren Spieler nur aus der Beschreibung des Raums,
   etwa über eine Einzelheit „loch“.
 - **Gegner dürfen hindurch:** ohne Haken nicht.
 - **Texte:** was du liest, wenn du hindurchgehst; was die anderen im Raum
@@ -524,7 +530,7 @@ also auf `(1, 2)`.
 
 `template` steht nur bei Räumen mit Vorlage. Ein Weg mit Zusatz trägt
 `"feature": "door"` (wahlweise `noun`, `gender`, `closed`, `key`,
-`locked`) oder `"feature": "passage"` (`commands`, wahlweise `mobs`,
+`locked`, `desc`) oder `"feature": "passage"` (`commands`, wahlweise `mobs`,
 `text_self`, `text_others`, `text_arrive`). Dateien der Version 1 haben keine
 Vorlagen, Dateien der Version 2 keine Bestände, Dateien der Version 3
 keine Zusätze an Wegen; der Editor und das Spiel lesen sie weiter, und

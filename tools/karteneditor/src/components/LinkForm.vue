@@ -76,6 +76,16 @@ function setText(field, value) {
             </select>
           </label>
         </div>
+        <label class="block">
+          <span class="label">Beschreibung (bei „schau {{ (link.noun || 'Tür').toLowerCase() }}“, vor dem Zustand)</span>
+          <textarea
+            class="field"
+            rows="3"
+            :value="link.desc ?? ''"
+            data-test="door-desc"
+            @input="setText('desc', $event.target.value)"
+          ></textarea>
+        </label>
         <label class="mt-3 flex items-center gap-2 text-sm">
           <input
             type="checkbox"
