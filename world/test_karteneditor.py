@@ -131,10 +131,16 @@ class TestEditorApi(EvenniaTest):
         self.account.permissions.add("Builder")
         self.client.force_login(self.account)
 
-    def put(self, name, data):
-        """Schickt eine Karte zum Speichern."""
+    def put(self, name, data, version=None):
+        """
+        Schickt eine Karte zum Speichern; mit `version` nur unter der
+        Bedingung, dass die Datei noch diese Fassung hat (`If-Match`).
+        """
         body = data if isinstance(data, str) else json.dumps(data)
-        return self.client.put(f"{self.url}{name}/", body, content_type="application/json")
+        headers = {"If-Match": version} if version else {}
+        return self.client.put(
+            f"{self.url}{name}/", body, content_type="application/json", headers=headers
+        )
 
     def test_only_builders_get_an_answer(self):
         for url in (self.url, self.url + "probe/"):
@@ -172,6 +178,17 @@ class TestEditorApi(EvenniaTest):
         self.assertEqual(self.client.get(self.url + "fehlt/").status_code, 404)
         self.assertEqual(self.client.get(self.url + "kaputt/").status_code, 400)
 
+    def test_read_names_the_version(self):
+        self.builder()
+        version = self.client.get(self.url + "probe/")["ETag"]
+        # ein Kennzeichen in Anführungszeichen, wie HTTP es will
+        self.assertRegex(version, r'^"[0-9a-f]{64}"$')
+        self.assertEqual(self.client.get(self.url + "probe/")["ETag"], version)
+        changed = json.loads(json.dumps(self.good))
+        changed["maps"][0]["rooms"][0]["key"] = "Anders"
+        (self.folder / "probe.json").write_text(karten.dump(changed), encoding="utf-8")
+        self.assertNotEqual(self.client.get(self.url + "probe/")["ETag"], version)
+
     def test_save(self):
         self.builder()
         changed = json.loads(json.dumps(self.good))
@@ -187,6 +204,49 @@ class TestEditorApi(EvenniaTest):
             sorted(p.name for p in self.folder.iterdir()),
             sorted(["kaputt.json", "notiz.txt", "probe.json"]),
         )
+
+    def test_save_the_version_that_was_read(self):
+        self.builder()
+        version = self.client.get(self.url + "probe/")["ETag"]
+        changed = json.loads(json.dumps(self.good))
+        changed["maps"][0]["rooms"][0]["key"] = "Anders"
+        response = self.put("probe", changed, version)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(karten.read(self.folder / "probe.json"), changed)
+        # das neue Kennzeichen kommt mit, damit das nächste Speichern gelingt
+        newer = response["ETag"]
+        self.assertNotEqual(newer, version)
+        self.assertEqual(self.client.get(self.url + "probe/")["ETag"], newer)
+        changed["maps"][0]["rooms"][0]["key"] = "Noch anders"
+        self.assertEqual(self.put("probe", changed, newer).status_code, 200)
+
+    def test_a_file_changed_since_reading_is_not_overwritten(self):
+        self.builder()
+        version = self.client.get(self.url + "probe/")["ETag"]
+        # inzwischen ändert sich die Datei, etwa durch git pull
+        path = self.folder / "probe.json"
+        meanwhile = json.loads(json.dumps(self.good))
+        meanwhile["maps"][0]["rooms"][0]["key"] = "Von woanders"
+        path.write_text(karten.dump(meanwhile), encoding="utf-8")
+        before = path.read_text(encoding="utf-8")
+        response = self.put("probe", self.good, version)
+        self.assertEqual(response.status_code, 412)
+        self.assertIn("geändert", response.json()["error"])
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
+        # eine Datei, die es nicht mehr gibt, hat sich auch geändert
+        path.unlink()
+        self.assertEqual(self.put("probe", self.good, version).status_code, 412)
+        self.assertFalse(path.exists())
+
+    def test_without_a_version_the_file_is_overwritten(self):
+        self.builder()
+        path = self.folder / "probe.json"
+        meanwhile = json.loads(json.dumps(self.good))
+        meanwhile["maps"][0]["rooms"][0]["key"] = "Von woanders"
+        path.write_text(karten.dump(meanwhile), encoding="utf-8")
+        response = self.put("probe", self.good)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(karten.read(path), self.good)
 
     def test_save_a_new_file(self):
         self.builder()

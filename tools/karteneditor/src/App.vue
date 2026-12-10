@@ -22,8 +22,26 @@ function onKey(event) {
   else store.undo();
 }
 
-onMounted(() => window.addEventListener("keydown", onKey));
-onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
+/**
+ * Wer die Seite verlässt oder neu lädt, solange etwas ungespeichert ist,
+ * bekommt die Rückfrage des Browsers. Der Editor merkt sich den Stand nicht
+ * selbst; was nicht auf dem Server gespeichert ist, wäre sonst verloren.
+ */
+function onLeave(event) {
+  if (!store.dirty) return;
+  event.preventDefault();
+  // ältere Browser fragen nur, wenn hier etwas steht
+  event.returnValue = "";
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("beforeunload", onLeave);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onKey);
+  window.removeEventListener("beforeunload", onLeave);
+});
 </script>
 
 <template>

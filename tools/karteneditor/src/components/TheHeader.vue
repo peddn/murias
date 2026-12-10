@@ -47,7 +47,20 @@ async function saveToServer() {
       return;
     }
   }
-  await store.saveToServer(name);
+  if ((await store.saveToServer(name)) !== "changed") return;
+  const overwrite = confirm(
+    "Die Datei hat sich auf dem Server geändert, seit du sie geladen hast " +
+      "(etwa durch git pull oder in einem anderen Fenster).\n\n" +
+      "Trotzdem mit deinem Stand überschreiben? Was sich auf dem Server geändert hat, geht dann verloren.",
+  );
+  if (overwrite) {
+    await store.saveToServer(name, { overwrite: true });
+  } else {
+    store.say(
+      "Nicht gespeichert, die Datei auf dem Server hat sich geändert. „Laden“ holt ihren Stand, " +
+        "deine Änderungen gehen dabei verloren; „Als Datei holen“ sichert sie vorher auf deinem Rechner.",
+    );
+  }
 }
 
 async function importFile() {

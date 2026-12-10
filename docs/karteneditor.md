@@ -85,9 +85,33 @@ Der Server nimmt nur an, was das Spiel auch einlesen kann. Ein Übergang
 ohne Ziel zum Beispiel wird nicht gespeichert; der Editor zeigt dann die
 Begründung des Servers an, und die Datei bleibt, wie sie war.
 
-Der Editor merkt sich den Stand zusätzlich im Browser. Nach einem
-versehentlich geschlossenen Fenster ist er beim nächsten Öffnen wieder da.
-Verlass dich nicht darauf: Die gespeicherte Datei ist die Quelle.
+**Die Datei auf dem Server ist die Quelle.** Der Editor merkt sich im
+Browser nur, welche Datei zuletzt offen war, und lädt sie beim nächsten
+Öffnen frisch vom Server, auch nach einem `git pull` auf der VM. Die
+Adresse bleibt dabei, wie sie war (`/karteneditor/karte/2` zeigt wieder
+die dritte Karte). Was nicht gespeichert ist, steht nur in der offenen
+Seite: Wer sie schließt oder neu lädt, solange „● ungespeichert“
+dasteht, bekommt die Rückfrage des Browsers, ob er die Seite wirklich
+verlassen will.
+
+**Wenn sich die Datei inzwischen geändert hat.** Beim Laden merkt sich
+der Editor, welche Fassung der Datei er bekommen hat. Hat sie sich auf
+dem Server seitdem geändert (durch `git pull` oder durch Speichern in
+einem anderen Fenster), speichert der Server nicht einfach darüber,
+sondern der Editor fragt:
+
+> Die Datei hat sich auf dem Server geändert, seit du sie geladen hast
+> (etwa durch git pull oder in einem anderen Fenster). Trotzdem mit
+> deinem Stand überschreiben? Was sich auf dem Server geändert hat, geht
+> dann verloren.
+
+- **OK** schreibt deinen Stand über die Datei.
+- **Abbrechen** speichert nichts. Dann kannst du mit **Laden** den Stand
+  des Servers holen (deine Änderungen gehen dabei verloren) oder vorher
+  mit **Als Datei holen** deinen Stand auf deinem Rechner sichern.
+
+Zwei Fassungen zusammenführen kann der Editor nicht; das geht nur mit
+`git`.
 
 **Eine neue Datei:** **Neu**, zeichnen, **Speichern**; der Editor fragt
 nach dem Namen (Kleinbuchstaben, Ziffern, Unterstrich). Damit das Spiel
