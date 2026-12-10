@@ -31,7 +31,6 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
   Meldungen der Spielmechanik („Du triffst …“, Fehlermeldungen,
   Hilfetexte der Befehle) (Entscheidung des Besitzers, 08.12.2026).
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
-  Vor jedem Commit: `evennia test --settings settings.py world`.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
   dazuschreiben, dass es ungeprüft ist.
 
