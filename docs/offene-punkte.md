@@ -267,7 +267,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     Raum), `baumbar_keller` (Ebene 1, drei Räume), `baumbar_gaenge`
     (Ebene 2, drei Räume, der letzte die Höhle), verbunden durch Übergänge
     nach unten und oben. Die Quelle ist `world/nereid/karten/baumbar.json`;
-    bearbeitet wird sie im Karteneditor (`tools/karteneditor.html`), der
+    bearbeitet wird sie im Karteneditor (`tools/karteneditor`), der
     daraus die Blöcke für `world/nereid/baumbar.py` erzeugt. Anleitung:
     `docs/karteneditor.md`. Einrichten: `evennia xyzgrid add
     world.nereid.baumbar`, dann `evennia xyzgrid spawn`, dann
@@ -486,23 +486,41 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   Das Mixin `NeutralTexts` (`world/testhilfe.py`) gibt allen Arten für die
   Dauer eines Tests nichtssagende Texte ohne Varianten. Eine neue
   Testklasse mit Gegnern bekommt es als erste Basisklasse.
-- **Der Karteneditor** (`tools/karteneditor.html`, gebaut am 08.12.2026
-  auf Wunsch des Besitzers) ist eine einzelne HTML-Datei ohne
-  Abhängigkeiten. Er hat keine Tests im Repository; geprüft wurde er mit
-  dem Browser des Containers (Playwright): Bedienung per Klick, und die
-  erzeugten Blöcke liefen durch `black` und durch `XYMap.parse()` des
-  Contribs. Die Skripte dazu lagen außerhalb des Repositorys. Im
-  Repository prüft `test_python_file_matches_the_json_source`, dass
-  `baumbar.py` und `karten/baumbar.json` übereinstimmen. Auf der
-  Webseite des Spiels steht er unter `/karteneditor/`, nur für Builder
-  (`web/website/views/karteneditor.py`, Tests in
-  `world/test_karteneditor.py`; am Wegwerf-Server mit Anmeldung
-  ausprobiert, 08.12.2026). Im Menü der Webseite ist er nicht verlinkt.
-  Der Server speichert keine Karten; das wäre der nächste Schritt, falls
-  der Besitzer es will. Offen: Die
-  Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) haben
-  keine JSON-Datei; der Editor kennt weder `$state(...)` noch die
-  Angabe `outdoor` je Raum, die dort vorkommen.
+- **Der Karteneditor** (`tools/karteneditor`, Anleitung
+  `docs/karteneditor.md`) ist seit dem 10.12.2026 auf Wunsch des Besitzers
+  in Vue geschrieben, mit Pinia (zentraler Stand), Vue Router (eine
+  Adresse je Karte), Tailwind (Aussehen) und Vite (Bauen und Testen). Die
+  erste Fassung vom 08.12.2026 war eine einzelne HTML-Datei.
+  - Aufbau: `src/lib/karten.js` (reine Funktionen: Format prüfen, Blöcke
+    erzeugen, Hinweise), `src/stores/editor.js` (der Stand und alles, was
+    ihn ändert), `src/components` und `src/views` (die Oberfläche),
+    `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 41 Tests für Logik
+    und Stand). Die Oberfläche hat keine Tests im Repository; sie wurde
+    am Wegwerf-Server mit dem Browser des Containers (Playwright)
+    durchgespielt, das Skript lag außerhalb des Repositorys.
+  - Der gebaute Editor (`dist`) steht nicht im Repository (Entscheidung
+    des Besitzers, 10.12.2026); gebaut wird auf der VM, die dafür
+    Node.js braucht. Ob Alpine 3.25 eine passende Version mitbringt, ist
+    ungeprüft.
+  - Die Webseite liefert ihn unter `/karteneditor/` aus, nur für Builder
+    (`web/website/views/karteneditor.py`, Tests in
+    `world/test_karteneditor.py`). Im Menü der Webseite ist er nicht
+    verlinkt.
+  - Einzelheiten: Liste zum Aufklappen, Wörter als einzelne Marken,
+    Abgleich mit der Beschreibung des Raums (10.12.2026).
+  - **Geplant, in dieser Reihenfolge, jedes erst auf Zuruf des Besitzers:**
+    (1) `baumbar.py` liest die JSON-Datei selbst, das Kopieren der Blöcke
+    entfällt; der Test `test_python_file_matches_the_json_source` und die
+    drei Felder mit den Blöcken werden dann überflüssig. (2) Speichern
+    auf dem Server: Der Editor lädt und schreibt die JSON-Dateien im
+    Ordner des Spiels auf der VM; committet und gepusht wird von dort.
+    (3) Später soll der Editor auch die Wildnis (Wildlands) unterstützen;
+    dafür ist der Router da.
+  - Offen: Die Karten von Furtheim und dem Wachturm
+    (`world/nereid/places.py`) haben keine JSON-Datei; der Editor kennt
+    weder `$state(...)` noch die Angabe `outdoor` je Raum, die dort
+    vorkommen.
 - Die meisten Tests laufen mit Evennias Vorgaben statt mit den
   Einstellungen des Spiels (englische Meldungen). Wer die Einstellungen
   braucht, nimmt `EvenniaCommandTest` statt `BaseEvenniaCommandTest`.

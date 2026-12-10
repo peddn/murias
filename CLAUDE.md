@@ -101,7 +101,7 @@ erklären, besprechen, Fragen beantworten.
   gemeinsamen Durchgehen; Plan und Stand stehen dort am Anfang. Nach jedem
   besprochenen Teil den Abschnitt schreiben und den Stand nachziehen.
 - `docs/karteneditor.md` beschreibt den Karteneditor
-  (`tools/karteneditor.html`). Karten mit einer JSON-Datei unter
+  (`tools/karteneditor`, Vue; Tests dort mit `npm test`). Karten mit einer JSON-Datei unter
   `world/nereid/karten/` werden dort geändert und die Blöcke der
   Python-Datei daraus exportiert, nie nur in der Python-Datei.
 - `docs/welt.md` hält Welt und Hintergrundgeschichte fest: Orte, Figuren,

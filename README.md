@@ -55,9 +55,9 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - Besserwerden: Erfahrung für besiegte Gegner, Stufen, Wachstumspunkte;
   `steigere` gibt sie aus, `spielstand` zeigt den Stand. Die Zahlen stehen
   in `world/regeln.py`.
-- `tools/karteneditor.html` – Karteneditor für das XYZGrid, im Browser zu
-  öffnen oder auf der Webseite des Spiels unter `/karteneditor/` (nur für
-  Builder); Anleitung in `docs/karteneditor.md`.
+- `tools/karteneditor/` – Karteneditor für das XYZGrid (Vue, gebaut mit
+  Vite), auf der Webseite des Spiels unter `/karteneditor/` (nur für
+  Builder); Bauen und Bedienung in `docs/karteneditor.md`.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 

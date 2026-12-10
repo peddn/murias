@@ -16,6 +16,7 @@ from web.website.views.karteneditor import karteneditor
 urlpatterns = [
     # der Karteneditor für das XYZGrid, nur für Builder (docs/karteneditor.md)
     path("karteneditor/", karteneditor, name="karteneditor"),
+    path("karteneditor/<path:path>", karteneditor),
 ]
 
 # read by Django

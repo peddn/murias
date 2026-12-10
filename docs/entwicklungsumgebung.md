@@ -324,7 +324,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world
 ```
 
-**Woran du es erkennst:** `Ran 274 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) des Handwerks (`world/test_handwerk.py`) und der Seite des Karteneditors (`world/test_karteneditor.py`) zusammen.
+**Woran du es erkennst:** `Ran 278 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) des Handwerks (`world/test_handwerk.py`) und der Seite des Karteneditors (`world/test_karteneditor.py`) zusammen.
 
 ## Teil E – Täglicher Gebrauch
 
@@ -336,6 +336,7 @@ evennia test --settings settings.py world
 | Python-Konsole mit geladenem Spiel | `evennia shell` |
 | Datenbank der Spielwiese wegwerfen | `evennia stop`, `rm server/evennia.db3`, `evennia migrate`, `evennia start` |
 | neuesten Stand von GitHub holen | `git pull` im jeweiligen Ordner, danach `evennia reload` |
+| Karteneditor neu bauen (nach einem `git pull`, der ihn ändert) | in `murias/tools/karteneditor`: `npm ci`, dann `npm run build`; einmalig vorher `doas apk add nodejs npm` (ungeprüft auf Alpine 3.25; nötig ist Node.js ab 22). Siehe [karteneditor.md](karteneditor.md) |
 
 Nach einem **Neustart der VM** läuft Evennia nicht von selbst wieder an – für eine Testumgebung ist das Absicht. Starten wie oben.
 

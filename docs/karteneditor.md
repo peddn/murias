@@ -5,16 +5,15 @@ Contrib `grid/xyzgrid`) im Browser und gibst Namen, Beschreibungen und
 Einzelheiten der Räume in Feldern ein, statt sie in einer Python-Datei zu
 tippen.
 
-- **Der Editor:** `tools/karteneditor.html`. Eine einzelne Datei; per
-  Doppelklick im Browser öffnen. Er braucht keinen Server und kein Internet.
-- **Auf der Webseite des Spiels** steht derselbe Editor unter
-  `/karteneditor/`, auf der VM also
-  `http://gaming.lan.seegson.net:4001/karteneditor/`. Zu sehen bekommt ihn,
-  wer auf der Webseite angemeldet ist und im Spiel bauen darf (Berechtigung
-  `Builder` oder höher); alle anderen landen bei der Anmeldung oder
-  bekommen eine Absage. Der Server liest und schreibt dabei keine Karten:
-  Auch hier öffnest du die JSON-Datei von deinem Rechner und speicherst
+- **Der Editor** steht auf der Webseite des Spiels unter `/karteneditor/`,
+  auf der VM also `http://gaming.lan.seegson.net:4001/karteneditor/`. Zu
+  sehen bekommt ihn, wer auf der Webseite angemeldet ist und im Spiel bauen
+  darf (Berechtigung `Builder` oder höher); alle anderen landen bei der
+  Anmeldung oder bekommen eine Absage. Der Server liest und schreibt dabei
+  keine Karten: Du öffnest die JSON-Datei von deinem Rechner und speicherst
   sie dorthin.
+- **Sein Quelltext** liegt in `tools/karteneditor` und muss gebaut werden,
+  bevor die Webseite ihn ausliefern kann (siehe „Bauen“).
 - **Die Quelle der Karten:** eine JSON-Datei, für die Baumbar
   `world/nereid/karten/baumbar.json`. Der Editor liest und schreibt sie.
 - **Was das Spiel liest:** weiterhin die Python-Datei, für die Baumbar
@@ -25,17 +24,47 @@ Eine JSON-Datei kann mehrere Karten enthalten, die zusammengehören, etwa
 die drei Ebenen der Baumbar. Nur so kann ein Übergang sein Ziel auf einer
 anderen Karte kennen.
 
+## Bauen
+
+Der Editor ist in Vue geschrieben und wird mit Vite gebaut: Aus dem
+Quelltext in `tools/karteneditor/src` entstehen die Dateien, die der
+Browser lädt, im Ordner `tools/karteneditor/dist`. Dieser Ordner steht
+nicht im Repository. Gebaut wird deshalb auf der VM, einmal am Anfang und
+nach jedem `git pull`, der den Editor ändert. Dafür braucht die VM Node.js
+(ab Version 22) mit `npm`.
+
+Im Ordner des Spiels:
+
+```bash
+cd tools/karteneditor
+```
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+`npm ci` lädt die Pakete in genau den Versionen, die in
+`package-lock.json` stehen; `npm run build` baut. Der Server muss danach
+nicht neu gestartet werden, die Seite neu laden genügt. Ist der Editor
+nicht gebaut, sagt die Seite das und nennt diese drei Befehle.
+
+**Woran du es erkennst:** `npm run build` endet mit `✓ built in …`, und es
+gibt `tools/karteneditor/dist/index.html`.
+
 ## Der Ablauf
 
-1. `tools/karteneditor.html` im Browser öffnen.
+1. Im Browser `/karteneditor/` auf der Webseite des Spiels öffnen und
+   anmelden.
 2. **Datei öffnen …** und `world/nereid/karten/baumbar.json` wählen.
 3. Zeichnen und Texte eingeben (siehe unten).
-4. **Speichern.** Als lokale Datei in Chrome oder Edge geöffnet, schreibt
-   der Editor direkt in die geöffnete Datei. In anderen Browsern (Firefox,
-   Safari) und auf der Webseite des Spiels lädt er die Datei stattdessen
-   herunter; dann legst du sie von Hand an ihren Platz. (Direktes
-   Schreiben erlaubt der Browser einer Webseite nur über HTTPS; die VM
-   liefert bisher HTTP.)
+4. **Speichern.** Der Editor lädt die Datei herunter; du legst sie an
+   ihren Platz im Repository. (Direkt in die geöffnete Datei schreiben
+   können nur Chrome und Edge, und nur über HTTPS; die VM liefert bisher
+   HTTP.)
 5. Die Blöcke rechts in die Python-Datei kopieren (siehe „Die Blöcke“).
 6. Prüfen, im Ordner `murias`:
 
@@ -67,7 +96,9 @@ Verlass dich nicht darauf: Die gespeicherte JSON-Datei ist die Quelle.
 ## Zeichnen
 
 Oben wählst du die Karte (ein Reiter je Karte, **+ Karte** legt eine neue
-an), darunter das Werkzeug. Dann klickst du ins Gitter. Norden ist oben;
+an); jede Karte hat ihre eigene Adresse (`/karteneditor/karte/0`,
+`/karte/1` …), die du als Lesezeichen ablegen kannst. Darunter wählst du
+das Werkzeug. Dann klickst du ins Gitter. Norden ist oben;
 die Zahlen am Rand sind die Koordinaten.
 
 Die großen, gepunkteten Felder sind Plätze für Räume. Die schmalen Felder
@@ -112,12 +143,31 @@ Einen Raum auswählen; rechts erscheinen seine Felder.
 
 - **Name:** die Überschrift des Raums im Spiel.
 - **Beschreibung:** der Text bei `schau`. Eine Leerzeile trennt Absätze.
-- **Einzelheiten:** was man mit `schau <wort>` ansehen kann. Je Einzelheit
-  ein Wort oder mehrere, mit Komma getrennt und kleingeschrieben, und der
-  Text dazu.
+- **Einzelheiten:** was man mit `schau <wort>` ansehen kann, siehe unten.
 
 Anführungszeichen, Umlaute und Zeilenumbrüche schreibst du, wie sie
 erscheinen sollen; der Editor setzt sie richtig in die Blöcke.
+
+## Einzelheiten
+
+Die Einzelheiten eines Raums stehen als Liste unter der Beschreibung: je
+Einzelheit eine Zeile mit ihren Wörtern und dem Anfang ihres Textes. Ein
+Klick auf eine Zeile klappt sie zum Bearbeiten auf; immer nur eine ist
+offen.
+
+- **+ Einzelheit** legt eine neue an und klappt sie auf.
+- **Wörter:** Ein Wort tippen und mit Enter oder Komma abschließen; es
+  steht dann als Marke da. Das `×` an einer Marke entfernt das Wort, die
+  Rücktaste im leeren Feld das letzte. Mehrere Wörter für dasselbe Ding
+  (`fass`, `fässer`) zeigen denselben Text. Wörter werden kleingeschrieben,
+  und jedes gibt es in einem Raum nur einmal.
+- **Markiertes Wort als Einzelheit:** In der Beschreibung ein Wort
+  markieren, dann den Knopf drücken. Es entsteht eine Einzelheit mit
+  diesem Wort.
+- **Zeichen am Ende einer Zeile:** Ein roter Punkt heißt, dass etwas fehlt
+  (Wort oder Text). Ein gelber Kreis heißt, dass keines der Wörter in der
+  Beschreibung des Raums vorkommt; so eine Einzelheit findet ein Spieler
+  kaum. Fährst du mit der Maus darüber, steht da, was gemeint ist.
 
 ## Übergänge
 
