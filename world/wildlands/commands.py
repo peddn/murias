@@ -54,7 +54,10 @@ class _CmdMoveMode(MuxCommand):
             caller.msg(f"Wohin? ({self.key} <richtung>)")
             return
         if not isinstance(location, WildlandsRoom):
-            caller.msg(self.not_needed)
+            if self.mode == CLIMB:
+                self.climb_through(caller, location, direction.split())
+            else:
+                caller.msg(self.not_needed)
             return
 
         exit_obj = None
@@ -75,6 +78,38 @@ class _CmdMoveMode(MuxCommand):
         finally:
             del caller.ndb.wild_move_mode
 
+    def climb_through(self, caller, location, words):
+        """
+        Klettern außerhalb der Wildnis: durch einen Ausgang, der es verlangt
+        (`needs_climbing`), etwa ein Loch: `klettere loch runter`. Das letzte
+        Wort ist die Richtung; Wörter davor müssen den Ausgang benennen.
+
+        Args:
+            caller (Object): Wer klettert.
+            location (Object): Der Raum, in dem er steht.
+            words (list): Was hinter `klettere` steht, in Wörtern.
+
+        """
+        direction, nouns = words[-1], words[:-1]
+        exit_obj = None
+        for candidate in location.exits:
+            names = [candidate.key, *candidate.aliases.all()]
+            if direction in names and all(noun in names for noun in nouns):
+                exit_obj = candidate
+                break
+        if not exit_obj or not exit_obj.access(caller, "traverse"):
+            caller.msg(BLOCKED_TEXT)
+            return
+        if not getattr(exit_obj, "needs_climbing", False):
+            caller.msg(self.not_needed)
+            return
+        caller.msg(exit_obj.climb_text())
+        caller.ndb.climbing = True
+        try:
+            exit_obj.at_traverse(caller, exit_obj.destination)
+        finally:
+            del caller.ndb.climbing
+
 
 class CmdClimb(_CmdMoveMode):
     """
@@ -82,9 +117,12 @@ class CmdClimb(_CmdMoveMode):
 
     Verwendung:
       klettere <richtung>
+      klettere loch runter
+      klettere loch hoch
 
     Bewegt dich kletternd in eine Richtung. Nötig für jeden Schritt, der in
-    felsiges Gelände hinein, darin oder wieder hinaus führt.
+    felsiges Gelände hinein, darin oder wieder hinaus führt, und durch ein
+    Loch.
     """
 
     key = "klettere"
@@ -160,11 +198,7 @@ class CmdEnterWild(MuxCommand):
                 ),
                 None,
             )
-        if (
-            coordinates is None
-            or not world.is_valid(coordinates)
-            or world.get_portal(coordinates)
-        ):
+        if coordinates is None or not world.is_valid(coordinates) or world.get_portal(coordinates):
             caller.msg(f"Das Feld {coordinates} kann man nicht betreten.")
             return
 

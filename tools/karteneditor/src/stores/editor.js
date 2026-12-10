@@ -132,6 +132,12 @@ export const useEditorStore = defineStore("editor", {
       if (!selected || selected.kind !== "room") return null;
       return this.map.rooms.find((room) => room.x === selected.x && room.y === selected.y) ?? null;
     },
+    /** Der gewählte Weg, wenn einer gewählt ist. */
+    selectedLink() {
+      const selected = this.selected;
+      if (!selected || selected.kind !== "link") return null;
+      return this.map.links.find((entry) => entry.gx === selected.gx && entry.gy === selected.gy) ?? null;
+    },
     selectedTemplate() {
       const selected = this.selected;
       if (!selected || selected.kind !== "template") return null;
@@ -505,7 +511,7 @@ export const useEditorStore = defineStore("editor", {
         return;
       }
       if (tool === "select") {
-        this.selected = null;
+        this.selected = link ? { kind: "link", gx, gy } : null;
         return;
       }
       if (tool === "room" || tool === "transition") {
@@ -822,6 +828,21 @@ export const useEditorStore = defineStore("editor", {
       this.pending = "step";
       room.fixed.splice(index, 1);
       if (!room.fixed.length) delete room.fixed;
+    },
+
+    /** Gibt einem Weg einen Zusatz ("door", "hole"), oder mit `null` keinen. */
+    setFeature(link, feature) {
+      this.pending = "step";
+      delete link.closed;
+      if (feature) link.feature = feature;
+      else delete link.feature;
+    },
+
+    /** Sagt, ob eine Tür am Anfang geschlossen ist; geschlossen ist die Vorgabe. */
+    setDoorClosed(link, closed) {
+      this.pending = "step";
+      if (closed) delete link.closed;
+      else link.closed = false;
     },
 
     /** Setzt das Ziel eines Übergangs: Nummer der Karte und Raum, oder nichts. */

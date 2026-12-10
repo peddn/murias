@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 4, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 5, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -158,6 +158,33 @@ describe("Bestände in der Datei", () => {
         "Bestand „leer/“: Der Prototyp fehlt.",
       ]),
     );
+  });
+});
+
+describe("Türen und Löcher", () => {
+  it("behält den Zusatz eines Wegs und bei Türen, ob sie offen anfangen", () => {
+    const data = project({
+      zcoord: "a",
+      links: [
+        { gx: 1, gy: 0, symbol: "-", feature: "door", closed: false },
+        { gx: 3, gy: 0, symbol: "-", feature: "hole" },
+        { gx: 5, gy: 0, symbol: "-", feature: "" },
+      ],
+    });
+    const links = karten.normalize(data).maps[0].links;
+    expect(links).toEqual([
+      { gx: 1, gy: 0, symbol: "-", feature: "door", closed: false },
+      { gx: 3, gy: 0, symbol: "-", feature: "hole" },
+      { gx: 5, gy: 0, symbol: "-" },
+    ]);
+  });
+
+  it("meldet einen Zusatz auf einer Kreuzung", () => {
+    const a = karten.emptyMap("a");
+    a.links.push({ gx: 1, gy: 1, symbol: "x", feature: "door" });
+    expect(karten.problems(project(a))).toEqual([
+      "a, Weg bei (0.5, 0.5): Auf einer Kreuzung kann keine Tür und kein Loch sein.",
+    ]);
   });
 });
 

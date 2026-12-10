@@ -398,6 +398,33 @@ Die Hinweise unter dem Gitter melden einen Bestand ohne Raum in seinem
 Revier, eine fehlende oder unbekannte Gegnerart und eine Sollzahl oder
 Wartezeit, die keine ganze Zahl ab 0 ist.
 
+## Türen und Löcher
+
+Ein Weg kann eine **Tür** oder ein **Loch** sein. Mit dem Werkzeug
+**Auswählen** den Weg anklicken; rechts unter „Zusatz“ wählen:
+
+- **Tür:** Beide Ausgänge an den Enden des Wegs werden eine Tür. Im Spiel
+  öffnet und schließt man sie mit `öffne tür` und `schließe tür` (statt
+  „tür“ geht auch die Richtung, etwa `öffne runter`). Bei den Ausgängen
+  steht „Unten (geschlossene Tür)“ oder „Unten (Tür)“. Durch eine
+  geschlossene Tür kommt niemand, auch kein Gegner und kein Superuser.
+  **Am Anfang geschlossen** ist die Vorgabe; nimmst du den Haken weg,
+  steht sie offen, wenn sie zum ersten Mal ins Spiel kommt. Ein erneutes
+  „Ins Spiel bringen“ ändert eine Tür nicht, die schon im Spiel ist.
+- **Loch:** Durch ein Loch geht man nicht, man klettert: `klettere loch
+  runter` und `klettere loch hoch`. Mit der bloßen Richtung kommt ein
+  Hinweis darauf. Gegner kommen nicht hindurch.
+
+Führt der Weg über einen Übergang auf eine andere Karte, wie die Tür
+zwischen Baumbar und Keller, gilt der Zusatz nur für den Ausgang auf
+dieser Karte. Die Gegenseite auf der anderen Karte braucht denselben
+Zusatz: die Tür also am `d` unter der Baumbar und am `u` über dem
+Kellerraum.
+
+Im Gitter ist ein Weg mit Tür hell hinterlegt, ein Loch rund umrandet;
+fährst du mit der Maus darüber, steht „Tür“ oder „Loch“ da. Auf einer
+Kreuzung (`x`, `+`) geht kein Zusatz.
+
 ## Übergänge
 
 Ein Übergang ist kein Raum, sondern ein Sprung auf eine andere Karte.
@@ -425,8 +452,7 @@ Karte in sich stimmig.
 - Eine ganze Karte aus dem Spiel nehmen, die du aus der Datei gestrichen
   hast (`evennia xyzgrid delete`, siehe „Ins Spiel bringen“).
 - Ein Kartenmodul für eine neue Datei anlegen.
-- Eintragen, wo eine Tür ist oder was in einem Raum wächst; Tür und Loch
-  und die Vorkommen kommen später.
+- Eintragen, was in einem Raum wächst; die Vorkommen kommen später.
 - Zeigen, wie viele Gegner gerade im Spiel leben.
 - Karten mit mehr als 20 mal 20 Räumen.
 - Die Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) und
@@ -469,10 +495,12 @@ auf dem feinen Gitter (`gx`, `gy`), in dem ein Raum `(x, y)` auf
 `(2x, 2y)` liegt; der Weg zwischen den Räumen `(0, 1)` und `(1, 1)` liegt
 also auf `(1, 2)`.
 
-`template` steht nur bei Räumen mit Vorlage. Dateien der Version 1 haben
-keine Vorlagen, Dateien der Version 2 keine Bestände; der Editor und das
-Spiel lesen sie weiter, und beim nächsten Speichern werden sie zu Version
-3.
+`template` steht nur bei Räumen mit Vorlage. Ein Weg mit Zusatz trägt
+`"feature": "door"` oder `"feature": "hole"`; eine Tür, die offen
+anfängt, dazu `"closed": false`. Dateien der Version 1 haben keine
+Vorlagen, Dateien der Version 2 keine Bestände, Dateien der Version 3
+keine Zusätze an Wegen; der Editor und das Spiel lesen sie weiter, und
+beim nächsten Speichern werden sie zu Version 4.
 
 **Bestände** (Version 3) stehen so in der Datei:
 

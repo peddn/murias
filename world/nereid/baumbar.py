@@ -28,15 +28,8 @@ bei laufendem oder angehaltenem Server):
 
     tel (0,1,baumbar)
 
-Was noch fehlt
---------------
-
-- Die schwere Tür zwischen Baumbar und Keller und das Loch im Kellerboden
-  sind bisher gewöhnliche Wege nach unten und oben. Tür (`öffne`,
-  `schließe`) und Loch (`klettere loch runter`) kommen später.
-- Wer in welchem Raum lebt, steht als Bestände und feste Gegner in der
-  Datei (`world/bestaende.py`); im Editor lässt es sich noch nicht
-  bearbeiten.
+Tür und Loch (Zusatz an einem Weg), Reviere, Bestände und feste Gegner
+werden ebenfalls im Editor eingetragen und stehen in derselben Datei.
 
 """
 

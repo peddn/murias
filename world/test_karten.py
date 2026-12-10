@@ -133,7 +133,7 @@ class TestCheck(SimpleTestCase):
         target = {"zcoord": "unten", "x": 0, "y": 0}
         cases = {
             "keine Kartendatei": {"format": "anders"},
-            "Unbekannte Version": {**project(OBEN), "version": 4},
+            "Unbekannte Version": {**project(OBEN), "version": 5},
             "keine Karte": project(),
             "ist keine Liste": {**project(), "maps": "text"},
             "Name der Karte": changed(zcoord="Oben!"),

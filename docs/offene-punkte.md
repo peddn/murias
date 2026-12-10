@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 330 Tests, dazu 104 im
+nichts liegt halb fertig. In *murias* hat `main` 342 Tests, dazu 107 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -39,6 +39,8 @@ diesem Abschnitt):
 - Bestände und Nachwachsen: der Verwalter im Spiel (`world/bestaende.py`),
   Regeln in der Kartendatei, im Editor zu bearbeiten (Reviere malen,
   Bestände, feste Gegner); in `baumbar.json` noch keine Regeln.
+- Tür und Loch (Paket 3): im Editor als Zusatz an einem Weg; im Spiel
+  `öffne`, `schließe`, `klettere loch runter`, `klettere loch hoch`.
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -333,6 +335,35 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      `docs/welt.md`. Türen baut *murias* selbst auf
      Evennias `grid/simpledoor` auf, mit `öffne` und `schließe`; nicht im
      Contrib `german`, das nur vom Kern abhängen soll.
+     **Tür und Loch sind gebaut** (10.12.2026; Entscheidungen des
+     Besitzers: eine Tür ist am Anfang geschlossen, Gegner kommen nicht
+     durch eine geschlossene Tür, hinauf mit `klettere loch hoch`,
+     Klettern vorerst ohne Probe):
+     - Kartendatei Version 4: ein Weg trägt `feature` (`door`, `hole`),
+       eine Tür wahlweise `closed`. `karten.exits` macht daraus Prototypen
+       für die Ausgänge an den Enden des Wegs, `(x, y, richtung)` mit der
+       Himmelsrichtung vom Raum zum Weg, wie das XYZGrid sie benennt (auch
+       bei `u` und `d`).
+     - `typeclasses/exits.py`: `DoorExit` (Zustand in `db.closed`, ohne ihn
+       gilt `closed_at_start` aus der Datei; die Gegenseite findet sie über
+       das Ziel; hält jeden auf, auch Superuser, anders als die Sperren von
+       `simpledoor`) und `HoleExit` (nur mit `ndb.climbing`). Befehle
+       `öffne`, `schließe` in `commands/durchgaenge.py`; `klettere` in
+       `world/wildlands/commands.py` kennt außerhalb der Wildnis Ausgänge
+       mit `needs_climbing`.
+     - Wird aus einem vorhandenen Ausgang eine Tür, schreibt Evennias
+       `spawn` nur den Namen der Klasse. `PlaceExit.at_object_post_spawn`
+       tauscht die Klasse deshalb sofort aus (`swap_typeclass`), damit
+       ihre Haken laufen (Stichwort „tür“); zurück zu einem gewöhnlichen
+       Weg verschwinden die Stichwörter wieder. Ein erster Versuch über
+       `at_init` scheiterte: Dort darf beim Laden nichts geschrieben
+       werden.
+     - Am Wegwerf-Server wie auf der VM ausprobiert: Karten erst ohne
+       Zusätze im Spiel, dann im Editor Tür und Loch gesetzt und ins Spiel
+       gebracht; per Telnet Tür öffnen, durchgehen, von unten schließen,
+       Loch hinab und hinauf.
+     - Offen: Wirt und Schlüssel (abschließbare Tür); eine Probe beim
+       Klettern; was Gegner bei einer Tür tun, sobald sie umherlaufen.
   4. **Vorkommen:** Dinge im Raum (Pilze, Moos, später Erz), an denen man
      mit einem Befehl wie `sammle` abbaut; gleich für alle Raumarten,
      Nachwachsen über die Bestände, derselbe Kern wie `verwerte`.
@@ -609,7 +640,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 104 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 107 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1439,3 +1470,6 @@ README des Contribs nennt sie als Voraussetzung.
   Wiederbetreten eines Feldes dieselben sind; kein Entstehen nach Nähe.
   Bestände haben dort feste Zahlen; die Wildnis bekommt `preserve_items`
   an, ein Raum je belegtem Feld ist in Ordnung (10.12.2026).
+- Tür und Loch: Eine Tür ist am Anfang geschlossen, Gegner kommen nicht
+  durch eine geschlossene Tür; aus dem Loch hinauf mit `klettere loch
+  hoch`; Klettern vorerst ohne Probe (10.12.2026).

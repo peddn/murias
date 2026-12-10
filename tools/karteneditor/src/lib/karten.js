@@ -1,10 +1,10 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 3):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 4):
  *
  *   {
- *     "format": "murias-karten", "version": 3,
+ *     "format": "murias-karten", "version": 4,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
  *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -17,7 +17,8 @@
  *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
- *       "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
+ *       "links": [{"gx": 1, "gy": 2, "symbol": "-"},
+ *                 {"gx": 4, "gy": 1, "symbol": "d", "feature": "hole"}]
  *     }]
  *   }
  *
@@ -34,20 +35,29 @@
  * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
  * sich `world/bestaende.py` darum.
  *
- * Versionen 1 (ohne Vorlagen) und 2 (ohne Bestände) werden weiter gelesen.
+ * Ein Weg kann einen Zusatz haben (`feature`): "door" macht die Ausgänge
+ * an seinen Enden zu einer Tür, die am Anfang geschlossen ist, außer
+ * `closed` ist `false`; "hole" zu einem Loch, durch das man klettert.
+ *
+ * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände) und 3 (ohne Zusätze an
+ * Wegen) werden weiter gelesen.
  *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 3;
+export const VERSION = 4;
 /** Diese Versionen lassen sich lesen. */
-export const VERSIONS = [1, 2, 3];
+export const VERSIONS = [1, 2, 3, 4];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
 export const LINKS = ["-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">"];
+/** Zusätze an Wegen. */
+export const FEATURES = { door: "Tür", hole: "Loch" };
+/** Wege, die keinen Zusatz tragen können: Kreuzungen. */
+export const CROSSINGS = ["x", "+"];
 /** Zeichen für Übergänge: Großbuchstaben, die das Contrib nicht belegt (I ist vergeben). */
 export const TRANSITIONS = "TLABCDEFGHJKMNOPQRSUVWXYZ".split("");
 
@@ -142,7 +152,10 @@ export function normalize(data) {
       const gy = coordinate(link.gy, fine, `${where}, Weg`);
       claim(gx, gy, "Weg");
       if (!LINKS.includes(link.symbol)) fail(`${where}: "${link.symbol}" ist kein Zeichen für einen Weg.`);
-      return { gx, gy, symbol: link.symbol };
+      const result = { gx, gy, symbol: link.symbol };
+      if (link.feature) result.feature = String(link.feature);
+      if (link.feature === "door" && typeof link.closed === "boolean") result.closed = link.closed;
+      return result;
     });
     const byRow = (a, b) => b.y - a.y || a.x - b.x;
     rooms.sort(byRow);
@@ -331,6 +344,13 @@ export function problems(project, known = null) {
         }
       }
       if (!connected && map.rooms.length > 1) found.push(`${at}: Kein Weg führt hierher.`);
+    }
+    for (const link of map.links) {
+      if (link.feature && CROSSINGS.includes(link.symbol)) {
+        found.push(
+          `${name}, Weg bei (${link.gx / 2}, ${link.gy / 2}): Auf einer Kreuzung kann keine Tür und kein Loch sein.`,
+        );
+      }
     }
     const symbols = map.transitions.map((transition) => transition.symbol);
     map.transitions.forEach((transition, position) => {

@@ -8,11 +8,11 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 3)
+Das Format (Version 4)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 3,
+      "format": "murias-karten", "version": 4,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
       "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -25,7 +25,8 @@ Das Format (Version 3)
                    "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
-        "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
+        "links": [{"gx": 1, "gy": 2, "symbol": "-"},
+                  {"gx": 4, "gy": 1, "symbol": "d", "feature": "hole"}]
       }]
     }
 
@@ -47,7 +48,13 @@ steht in genau einem Raum und kommt nach seiner Wartezeit dorthin zurück.
 Der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln über
 `rules` aus der Datei.
 
-Versionen 1 (ohne Vorlagen) und 2 (ohne Bestände) werden weiter gelesen.
+Ein Weg kann einen Zusatz haben (`feature`): `"door"` macht beide
+Ausgänge an seinen Enden zu einer Tür (`typeclasses.exits.DoorExit`), die
+am Anfang geschlossen ist, außer `closed` ist `false`; `"hole"` macht sie
+zu einem Loch, durch das man klettern muss (`HoleExit`).
+
+Versionen 1 (ohne Vorlagen), 2 (ohne Bestände) und 3 (ohne Zusätze an
+Wegen) werden weiter gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -61,9 +68,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 3
+VERSION = 4
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2, 3)
+VERSIONS = (1, 2, 3, 4)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -73,6 +80,36 @@ LINKS = ("-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">")
 TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
 
 _NAME = re.compile(r"[a-z0-9_]+")
+# Zusätze an Wegen und die Klassen der Ausgänge, die sie ergeben.
+DOOR_EXIT = "typeclasses.exits.DoorExit"
+HOLE_EXIT = "typeclasses.exits.HoleExit"
+FEATURES = {"door": DOOR_EXIT, "hole": HOLE_EXIT}
+# Himmelsrichtung von einem Raum zu einem Feld neben ihm, wie das XYZGrid
+# sie für die Prototypen der Ausgänge benutzt: (x, y, richtung).
+_DIRECTIONS = {
+    (0, 1): "n",
+    (1, 1): "ne",
+    (1, 0): "e",
+    (1, -1): "se",
+    (0, -1): "s",
+    (-1, -1): "sw",
+    (-1, 0): "w",
+    (-1, 1): "nw",
+}
+# Wo ein Weg Räume verbindet, vom Weg aus gesehen. Hoch und runter können in
+# jeder Richtung neben dem Raum liegen; Kreuzungen tragen keinen Zusatz.
+_LINK_ENDS = {
+    "-": ((-1, 0), (1, 0)),
+    "<": ((-1, 0), (1, 0)),
+    ">": ((-1, 0), (1, 0)),
+    "|": ((0, -1), (0, 1)),
+    "v": ((0, -1), (0, 1)),
+    "^": ((0, -1), (0, 1)),
+    "/": ((-1, -1), (1, 1)),
+    "\\": ((-1, 1), (1, -1)),
+    "u": tuple(_DIRECTIONS),
+    "d": tuple(_DIRECTIONS),
+}
 # So heißen die Klassen der Übergänge: Transition_<karte>_<zeichen>.
 _TRANSITION = "Transition_"
 # Der Name einer Klasse, im Unterschied zu einer Konstanten wie XYMAP_DATA:
@@ -245,6 +282,17 @@ def check(data):
             claim((gx, gy), "Weg")
             if link.get("symbol") not in LINKS:
                 raise MapError(f"{where}: {link.get('symbol')!r} ist kein Zeichen für einen Weg.")
+            at = f"{where}, Weg bei ({gx / 2:g}, {gy / 2:g})"
+            if "feature" in link:
+                if link["feature"] not in FEATURES:
+                    raise MapError(f"{at}: {link['feature']!r} ist kein Zusatz (door, hole).")
+                if link["symbol"] not in _LINK_ENDS:
+                    raise MapError(f"{at}: Auf einer Kreuzung kann keine Tür und kein Loch sein.")
+            if "closed" in link:
+                if link.get("feature") != "door":
+                    raise MapError(f"{at}: „closed“ gibt es nur bei einer Tür.")
+                if not isinstance(link["closed"], bool):
+                    raise MapError(f"{at}: „closed“ (geschlossen) muss true oder false sein.")
     # die Ziele der Übergänge: erst jetzt sind alle Karten bekannt
     for entry in maps:
         for transition in entry.get("transitions", []):
@@ -367,6 +415,40 @@ def prototypes(entry, templates=()):
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype
+    return found
+
+
+def exits(entry):
+    """
+    Baut die Prototypen der Ausgänge, die ein Zusatz an einem Weg verändert:
+    Türen und Löcher.
+
+    Ein Zusatz gilt für die Ausgänge der Räume, die der Weg an seinen Enden
+    berührt; ein Ausgang heißt beim XYZGrid nach dem Raum, aus dem er führt,
+    und der Himmelsrichtung, in der der Weg von dort ausgeht.
+
+    Args:
+        entry (dict): Eine Karte aus der Datei.
+
+    Returns:
+        dict: `{(x, y, richtung): {"typeclass": …}}`; eine Tür dazu mit
+        `closed_at_start`, ihrem Zustand beim ersten Mal im Spiel.
+
+    """
+    rooms = {(2 * room["x"], 2 * room["y"]) for room in entry.get("rooms", [])}
+    found = {}
+    for link in entry.get("links", []):
+        feature = link.get("feature")
+        if feature not in FEATURES:
+            continue
+        prototype = {"typeclass": FEATURES[feature]}
+        if feature == "door":
+            prototype["closed_at_start"] = link.get("closed", True)
+        for dx, dy in _LINK_ENDS.get(link["symbol"], ()):
+            node = (link["gx"] + dx, link["gy"] + dy)
+            if node in rooms:
+                direction = _DIRECTIONS[(-dx, -dy)]
+                found[(node[0] // 2, node[1] // 2, direction)] = dict(prototype)
     return found
 
 
@@ -539,7 +621,7 @@ def build(data, module, finish=None, options=None):
     built = []
     templates = data.get("templates", [])
     for entry in data["maps"]:
-        rooms = prototypes(entry, templates)
+        rooms = {**prototypes(entry, templates), **exits(entry)}
         area = {
             "zcoord": entry["zcoord"],
             "map": map_text(entry),

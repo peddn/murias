@@ -762,3 +762,27 @@ describe("Revier löschen", () => {
     expect(store.territoryBrush).toBe("");
   });
 });
+
+describe("Wege mit Zusatz", () => {
+  it("wählt einen Weg aus und gibt ihm einen Zusatz", () => {
+    click("room", 0, 0);
+    click("room", 2, 0);
+    click("-", 1, 0);
+    click("select", 1, 0);
+    expect(store.selectedLink).toEqual({ gx: 1, gy: 0, symbol: "-" });
+    store.setFeature(store.selectedLink, "door");
+    expect(store.selectedLink.feature).toBe("door");
+    store.setDoorClosed(store.selectedLink, false);
+    expect(store.selectedLink.closed).toBe(false);
+    // geschlossen ist die Vorgabe und steht nicht in der Datei
+    store.setDoorClosed(store.selectedLink, true);
+    expect(store.selectedLink).not.toHaveProperty("closed");
+    store.setFeature(store.selectedLink, "hole");
+    expect(store.selectedLink).toEqual({ gx: 1, gy: 0, symbol: "-", feature: "hole" });
+    store.setFeature(store.selectedLink, null);
+    expect(store.selectedLink).toEqual({ gx: 1, gy: 0, symbol: "-" });
+    // ein Klick ins Leere hebt die Auswahl auf
+    click("select", 5, 5);
+    expect(store.selectedLink).toBe(null);
+  });
+});

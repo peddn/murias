@@ -27,6 +27,7 @@ from evennia.contrib.rpg.character_creator.character_creator import ContribCharg
 from world.wildlands.commands import WildlandsCmdSet
 
 from .ausruestung import AusruestungCmdSet
+from .durchgaenge import DurchgaengeCmdSet
 from .figuren import CmdErschaffe, CmdSpiele
 from .handwerk import HandwerkCmdSet
 from .kampf import KampfCmdSet
@@ -58,6 +59,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(AusruestungCmdSet)
         self.add(KampfCmdSet)
         self.add(HandwerkCmdSet)
+        self.add(DurchgaengeCmdSet)
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):

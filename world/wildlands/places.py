@@ -281,9 +281,37 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
 class PlaceExit(XYZExit):
     """Ausgang innerhalb eines Ortes, mit deutschen Richtungsnamen."""
 
+    # Stichwörter, die Unterklassen dem Ausgang geben (etwa „tür“); ein
+    # gewöhnlicher Ausgang hat keine
+    words = ()
+    # alle Stichwörter, die ein Ausgang über eine Unterklasse haben kann
+    FEATURE_WORDS = ("tür", "tuer", "loch")
+
     def at_object_creation(self):
         super().at_object_creation()
         self.add_german_aliases()
+
+    def at_object_post_spawn(self, prototype=None):
+        """
+        Nach einem `spawn`, der den Ausgang ändert: Hat der Prototyp ihm eine
+        andere Klasse gegeben (aus einem Weg wird eine Tür), tauscht er sie
+        sofort aus. Evennias `spawn` schreibt nur den Namen der Klasse; das
+        Objekt bliebe bis zum Neuladen das alte. Mit `swap_typeclass` laufen
+        die Haken der neuen Klasse, die ihm etwa sein Stichwort gibt.
+
+        Args:
+            prototype (dict, optional): Der Prototyp, wenn ein vorhandener
+                Ausgang aktualisiert wurde.
+
+        """
+        super().at_object_post_spawn(prototype=prototype)
+        if prototype and self.typeclass_path != self.__class__.path:
+            self.swap_typeclass(self.typeclass_path, clean_attributes=False, run_start_hooks="all")
+            # Stichwörter einer früheren Klasse, die die neue nicht hat
+            stale = [word for word in self.FEATURE_WORDS if word not in self.words]
+            for word in stale:
+                if word in self.aliases.all():
+                    self.aliases.remove(word)
 
     def add_german_aliases(self):
         aliases = PLACE_DIRECTIONS.get(self.key, ((),))[0]
