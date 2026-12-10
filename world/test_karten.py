@@ -41,7 +41,7 @@ def project(*maps):
 
 def stock(**more):
     """Ein Bestand, wie er in der Kartendatei steht."""
-    return {"area": "keller", "prototype": "RATTE", "count": 2, "delay": 300, **more}
+    return {"territory": "keller", "prototype": "RATTE", "count": 2, "delay": 300, **more}
 
 
 def template(name, **more):
@@ -95,9 +95,12 @@ class TestCheck(SimpleTestCase):
                 {
                     **OBEN,
                     "rooms": [
-                        room(0, 1, area="keller"),
+                        room(0, 1, territory="keller"),
                         room(
-                            1, 1, area="keller", fixed=[{"prototype": "RIESENSPINNE", "delay": 0}]
+                            1,
+                            1,
+                            territory="keller",
+                            fixed=[{"prototype": "RIESENSPINNE", "delay": 0}],
                         ),
                     ],
                 },
@@ -159,7 +162,7 @@ class TestCheck(SimpleTestCase):
             "muss ein Text sein": changed(rooms=[room(0, 1, key=7)]),
             "Einzelheit": changed(rooms=[room(0, 1, details=[{"words": "fass", "text": "x"}])]),
             "Vorlage „gasse“ gibt es nicht": changed(rooms=[room(0, 1, template="gasse")]),
-            "Gebiet": changed(rooms=[room(0, 1, area="Keller!")]),
+            "Revier": changed(rooms=[room(0, 1, territory="Keller!")]),
             "fester Gegner": changed(rooms=[room(0, 1, fixed=[{"prototype": "", "delay": 1}])]),
             "Wartezeit": changed(rooms=[room(0, 1, fixed=[{"prototype": "RATTE", "delay": -1}])]),
             "Bestand": {**project(OBEN, UNTEN), "stocks": [stock(count="2")]},
@@ -192,9 +195,12 @@ class TestRules(SimpleTestCase):
                 area(
                     "oben",
                     rooms=[
-                        room(0, 0, area="keller"),
+                        room(0, 0, territory="keller"),
                         room(
-                            1, 0, area="keller", fixed=[{"prototype": "RIESENSPINNE", "delay": 600}]
+                            1,
+                            0,
+                            territory="keller",
+                            fixed=[{"prototype": "RIESENSPINNE", "delay": 600}],
                         ),
                         room(2, 0),
                     ],
@@ -202,7 +208,7 @@ class TestRules(SimpleTestCase):
                 area(
                     "unten",
                     rooms=[
-                        room(0, 0, area="keller"),
+                        room(0, 0, territory="keller"),
                         room(
                             1,
                             0,
@@ -214,7 +220,7 @@ class TestRules(SimpleTestCase):
                     ],
                 ),
             ),
-            "stocks": [stock(), stock(area="leer", prototype="ORK", count=1)],
+            "stocks": [stock(), stock(territory="leer", prototype="ORK", count=1)],
         }
         rules = karten.rules(data, "welt.karte")
         self.assertEqual(
@@ -225,15 +231,17 @@ class TestRules(SimpleTestCase):
                     "prototype": "RATTE",
                     "count": 2,
                     "delay": 300,
-                    "rooms": [(0, 0, "oben"), (1, 0, "oben"), (0, 0, "unten")],
+                    "territory": "keller",
+                    "rooms": [],
                     "fixed": False,
                 },
-                # ein Gebiet ohne Räume: die Regel gilt, es kann nur keiner entstehen
+                # ein Revier ohne Räume: die Regel gilt, es kann nur keiner entstehen
                 {
                     "key": "welt.karte:leer/ORK",
                     "prototype": "ORK",
                     "count": 1,
                     "delay": 300,
+                    "territory": "leer",
                     "rooms": [],
                     "fixed": False,
                 },
@@ -242,6 +250,7 @@ class TestRules(SimpleTestCase):
                     "prototype": "RIESENSPINNE",
                     "count": 1,
                     "delay": 600,
+                    "territory": None,
                     "rooms": [(1, 0, "oben")],
                     "fixed": True,
                 },
@@ -250,6 +259,7 @@ class TestRules(SimpleTestCase):
                     "prototype": "ORK",
                     "count": 1,
                     "delay": 0,
+                    "territory": None,
                     "rooms": [(1, 0, "unten")],
                     "fixed": True,
                 },
@@ -258,6 +268,7 @@ class TestRules(SimpleTestCase):
                     "prototype": "ORK",
                     "count": 1,
                     "delay": 0,
+                    "territory": None,
                     "rooms": [(1, 0, "unten")],
                     "fixed": True,
                 },
@@ -266,13 +277,25 @@ class TestRules(SimpleTestCase):
         # ohne Bestände keine Regeln, auch bei Dateien der Version 1
         self.assertEqual(karten.rules({**project(OBEN, UNTEN), "version": 1}, "x"), [])
 
-    def test_rooms_in_the_game_do_not_carry_the_rules(self):
-        # Gebiet und feste Gegner liest der Verwalter aus der Datei; der Raum
-        # im Spiel bekommt nur Name, Beschreibung und Einzelheiten
+    def test_rooms_in_the_game_carry_their_territory(self):
+        # das Revier wird ein Attribut, aus dem der Raum seine Marke macht
+        # (PlaceRoom.at_object_post_spawn); ohne Revier ist es leer, damit
+        # beim Aktualisieren auch eine alte Marke verschwindet. Feste Gegner
+        # liest der Verwalter aus der Datei.
         entry = area(
-            "oben", rooms=[room(0, 0, area="keller", fixed=[{"prototype": "ORK", "delay": 1}])]
+            "oben",
+            rooms=[
+                room(0, 0, territory="keller", fixed=[{"prototype": "ORK", "delay": 1}]),
+                room(1, 0),
+            ],
         )
-        self.assertEqual(karten.prototypes(entry), {(0, 0): {"key": "Raum", "desc": "Text."}})
+        self.assertEqual(
+            karten.prototypes(entry),
+            {
+                (0, 0): {"key": "Raum", "desc": "Text.", "territory": "keller"},
+                (1, 0): {"key": "Raum", "desc": "Text.", "territory": ""},
+            },
+        )
 
 
 class TestBuild(SimpleTestCase):
@@ -300,10 +323,11 @@ class TestBuild(SimpleTestCase):
         self.assertEqual(
             karten.prototypes(OBEN),
             {
-                (0, 1): {"key": "Erster", "desc": "Text."},
+                (0, 1): {"key": "Erster", "desc": "Text.", "territory": ""},
                 (1, 1): {
                     "key": "Zweiter",
                     "desc": "Absatz eins.\n\nAbsatz zwei.",
+                    "territory": "",
                     # ein Eintrag je Wort, alle mit demselben Text
                     "attrs": [("details", {"fass": "Ein Fass.", "fässer": "Ein Fass."})],
                 },
@@ -344,6 +368,7 @@ class TestBuild(SimpleTestCase):
                 (0, 0): {
                     "key": "Gasse",
                     "desc": "Eine Gasse.",
+                    "territory": "",
                     "attrs": [
                         (
                             "details",
@@ -354,6 +379,7 @@ class TestBuild(SimpleTestCase):
                 (1, 0): {
                     "key": "Ecke",
                     "desc": "Eine Gasse.",
+                    "territory": "",
                     "attrs": [
                         (
                             "details",

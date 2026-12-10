@@ -7,13 +7,13 @@
  *     "format": "murias-karten", "version": 3,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
- *     "stocks": [{"area": "keller", "prototype": "RIESENRATTE",
+ *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
  *                 "count": 2, "delay": 300}],
  *     "maps": [{
  *       "zcoord": "baumbar_keller",      Name der Karte im XYZGrid
  *       "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
  *                  "details": [{"words": ["fass"], "text": "…"}],
- *                  "template": "Kellerraum", "area": "keller",
+ *                  "template": "Kellerraum", "territory": "keller",
  *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
@@ -28,9 +28,9 @@
  * Vorlagen gelten für alle Karten der Datei. Ein Raum mit einer Vorlage
  * übernimmt von ihr, was er selbst leer lässt (`resolveRoom`).
  *
- * Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Gebiet
+ * Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Revier
  * leben (Sollzahl) und nach wie vielen Sekunden ein getöteter ersetzt ist
- * (Wartezeit). Ein Gebiet sind alle Räume der Datei mit demselben `area`.
+ * (Wartezeit). Ein Revier sind alle Räume der Datei mit demselben `territory`.
  * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
  * sich `world/bestaende.py` darum.
  *
@@ -99,7 +99,7 @@ export function normalize(data) {
     ...texts(template),
   }));
   const stocks = (data.stocks || []).map((stock) => ({
-    area: String(stock.area || ""),
+    territory: String(stock.territory || ""),
     prototype: String(stock.prototype || ""),
     count: stock.count,
     delay: stock.delay,
@@ -119,7 +119,7 @@ export function normalize(data) {
       claim(2 * x, 2 * y, "Raum");
       const result = { x, y, ...texts(room) };
       if (room.template) result.template = String(room.template);
-      if (room.area) result.area = String(room.area);
+      if (room.territory) result.territory = String(room.territory);
       if (room.fixed?.length) {
         result.fixed = room.fixed.map((fixed) => ({ prototype: String(fixed.prototype || ""), delay: fixed.delay }));
       }
@@ -266,12 +266,12 @@ function spawnProblems(entry, at) {
 /** Was an einem Projekt noch nicht stimmt, als Liste von Sätzen. */
 export function problems(project) {
   const found = [];
-  const areas = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.area).filter(Boolean)));
-  const stockKeys = (project.stocks || []).map((stock) => `${stock.area}/${stock.prototype}`);
+  const territories = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.territory).filter(Boolean)));
+  const stockKeys = (project.stocks || []).map((stock) => `${stock.territory}/${stock.prototype}`);
   (project.stocks || []).forEach((stock, index) => {
     const at = `Bestand „${stockKeys[index]}“`;
     if (stockKeys.indexOf(stockKeys[index]) !== index) found.push(`${at} kommt doppelt vor.`);
-    if (!areas.has(stock.area)) found.push(`${at}: Kein Raum gehört zum Gebiet „${stock.area}“.`);
+    if (!territories.has(stock.territory)) found.push(`${at}: Kein Raum gehört zum Revier „${stock.territory}“.`);
     found.push(...spawnProblems(stock, at));
   });
   const templates = project.templates || [];
@@ -297,8 +297,8 @@ export function problems(project) {
       const at = `${name}, Raum (${room.x}, ${room.y})`;
       const resolved = resolveRoom(room, templates);
       if (room.template && !resolved.template) found.push(`${at}: Die Vorlage „${room.template}“ gibt es nicht.`);
-      if (room.area && !/^[a-z0-9_]+$/.test(room.area)) {
-        found.push(`${at}: Das Gebiet „${room.area}“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
+      if (room.territory && !/^[a-z0-9_]+$/.test(room.territory)) {
+        found.push(`${at}: Das Revier „${room.territory}“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
       }
       (room.fixed || []).forEach((fixed, number) => {
         found.push(...spawnProblems(fixed, `${at}, fester Gegner ${number + 1}`));

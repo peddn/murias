@@ -109,28 +109,28 @@ describe("mentions und detailHints", () => {
 });
 
 describe("Bestände in der Datei", () => {
-  it("behält Bestände, Gebiete und feste Gegner", () => {
+  it("behält Bestände, Reviere und feste Gegner", () => {
     const data = project({
       zcoord: "a",
       rooms: [
-        { x: 0, y: 0, area: "keller", fixed: [{ prototype: "RIESENSPINNE", delay: 600 }] },
-        { x: 1, y: 0, area: "", fixed: [] },
+        { x: 0, y: 0, territory: "keller", fixed: [{ prototype: "RIESENSPINNE", delay: 600 }] },
+        { x: 1, y: 0, territory: "", fixed: [] },
       ],
     });
-    data.stocks = [{ area: "keller", prototype: "RATTE", count: 2, delay: 300 }];
+    data.stocks = [{ territory: "keller", prototype: "RATTE", count: 2, delay: 300 }];
     const result = karten.normalize(data);
-    expect(result.stocks).toEqual([{ area: "keller", prototype: "RATTE", count: 2, delay: 300 }]);
+    expect(result.stocks).toEqual([{ territory: "keller", prototype: "RATTE", count: 2, delay: 300 }]);
     expect(result.maps[0].rooms[0]).toEqual({
       x: 0,
       y: 0,
       key: "",
       desc: "",
       details: [],
-      area: "keller",
+      territory: "keller",
       fixed: [{ prototype: "RIESENSPINNE", delay: 600 }],
     });
     // leer heißt: nicht in die Datei
-    expect(result.maps[0].rooms[1]).not.toHaveProperty("area");
+    expect(result.maps[0].rooms[1]).not.toHaveProperty("territory");
     expect(result.maps[0].rooms[1]).not.toHaveProperty("fixed");
     // Dateien der zweiten Fassung haben keine Bestände
     expect(karten.normalize({ ...data, version: 2, stocks: undefined }).stocks).toEqual([]);
@@ -138,20 +138,20 @@ describe("Bestände in der Datei", () => {
 
   it("meldet, was an Beständen und festen Gegnern nicht stimmt", () => {
     const a = karten.emptyMap("a");
-    a.rooms.push(room(0, 0, { area: "Keller!", fixed: [{ prototype: "", delay: -1 }] }));
+    a.rooms.push(room(0, 0, { territory: "Keller!", fixed: [{ prototype: "", delay: -1 }] }));
     const data = project(a);
     data.stocks = [
-      { area: "keller", prototype: "RATTE", count: 2, delay: 300 },
-      { area: "keller", prototype: "RATTE", count: 1.5, delay: "x" },
-      { area: "leer", prototype: "", count: 1, delay: 0 },
+      { territory: "keller", prototype: "RATTE", count: 2, delay: 300 },
+      { territory: "keller", prototype: "RATTE", count: 1.5, delay: "x" },
+      { territory: "leer", prototype: "", count: 1, delay: 0 },
     ];
     const found = karten.problems(data);
     expect(found).toEqual(
       expect.arrayContaining([
-        "a, Raum (0, 0): Das Gebiet „Keller!“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.",
+        "a, Raum (0, 0): Das Revier „Keller!“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.",
         "a, Raum (0, 0), fester Gegner 1: Der Prototyp fehlt.",
         "a, Raum (0, 0), fester Gegner 1: Die Wartezeit muss eine ganze Zahl ab 0 sein.",
-        "Bestand „keller/RATTE“: Kein Raum gehört zum Gebiet „keller“.",
+        "Bestand „keller/RATTE“: Kein Raum gehört zum Revier „keller“.",
         "Bestand „keller/RATTE“ kommt doppelt vor.",
         "Bestand „keller/RATTE“: Die Sollzahl muss eine ganze Zahl ab 0 sein.",
         "Bestand „keller/RATTE“: Die Wartezeit muss eine ganze Zahl ab 0 sein.",

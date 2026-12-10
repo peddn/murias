@@ -15,13 +15,13 @@ Das Format (Version 3)
       "format": "murias-karten", "version": 3,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
-      "stocks": [{"area": "keller", "prototype": "RIESENRATTE",
+      "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
                   "count": 2, "delay": 300}],
       "maps": [{
         "zcoord": "baumbar_keller",
         "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
                    "details": [{"words": ["fass"], "text": "…"}],
-                   "template": "Kellerraum", "area": "keller",
+                   "template": "Kellerraum", "territory": "keller",
                    "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
@@ -38,13 +38,14 @@ Vorlage (`template`, ihr Name) übernimmt von ihr, was er selbst leer lässt:
 Name und Beschreibung, und die Einzelheiten der Vorlage, soweit er kein
 Wort davon selbst belegt.
 
-Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Gebiet
+Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Revier
 leben sollen und wie lange es dauert, bis ein getöteter ersetzt ist
-(`delay`, in Sekunden). Ein Gebiet sind alle Räume der Datei mit demselben
-`area`. Ein fester Gegner (`fixed`) steht in genau einem Raum und kommt
-nach seiner Wartezeit dorthin zurück. Die Räume im Spiel tragen davon
-nichts; der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln
-über `rules` aus der Datei.
+(`delay`, in Sekunden). Ein Revier sind alle Räume mit demselben
+`territory`; im Spiel trägt jeder Raum sein Revier als Marke in der Gruppe
+`revier` (`PlaceRoom.at_object_post_spawn`). Ein fester Gegner (`fixed`)
+steht in genau einem Raum und kommt nach seiner Wartezeit dorthin zurück.
+Der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln über
+`rules` aus der Datei.
 
 Versionen 1 (ohne Vorlagen) und 2 (ohne Bestände) werden weiter gelesen.
 
@@ -104,10 +105,10 @@ def _items(holder, field, where):
     return value
 
 
-def _area(value, at):
-    """Prüft den Namen eines Gebiets und liefert ihn."""
+def _territory(value, at):
+    """Prüft den Namen eines Reviers und liefert ihn."""
     if not isinstance(value, str) or not _NAME.fullmatch(value):
-        raise MapError(f"{at}: Ein Gebiet heißt nur mit Kleinbuchstaben, Ziffern und _.")
+        raise MapError(f"{at}: Ein Revier heißt nur mit Kleinbuchstaben, Ziffern und _.")
     return value
 
 
@@ -173,14 +174,14 @@ def check(data):
     for stock in _items(data, "stocks", "Die Datei"):
         if not isinstance(stock, dict):
             raise MapError("Ein Bestand ist kein Eintrag mit Feldern.")
-        area = _area(stock.get("area"), "Ein Bestand")
-        prototype = _prototype(stock.get("prototype"), f"Bestand im Gebiet „{area}“")
-        at = f"Bestand „{area}/{prototype}“"
+        territory = _territory(stock.get("territory"), "Ein Bestand")
+        prototype = _prototype(stock.get("prototype"), f"Bestand im Revier „{territory}“")
+        at = f"Bestand „{territory}/{prototype}“"
         _count(stock.get("count"), f"{at}: Die Sollzahl")
         _count(stock.get("delay"), f"{at}: Die Wartezeit")
-        if (area, prototype) in stocks:
+        if (territory, prototype) in stocks:
             raise MapError(f"{at} kommt doppelt vor.")
-        stocks.add((area, prototype))
+        stocks.add((territory, prototype))
     maps = _items(data, "maps", "Die Datei")
     if not maps:
         raise MapError("Die Datei enthält keine Karte.")
@@ -217,8 +218,8 @@ def check(data):
             _check_texts(room, at)
             if "template" in room and room["template"] not in names:
                 raise MapError(f"{at}: Eine Vorlage „{room['template']}“ gibt es nicht.")
-            if "area" in room:
-                _area(room["area"], at)
+            if "territory" in room:
+                _territory(room["territory"], at)
             for fixed in _items(room, "fixed", at):
                 if not isinstance(fixed, dict):
                     raise MapError(f"{at}: Ein fester Gegner ist kein Eintrag mit Feldern.")
@@ -350,15 +351,19 @@ def prototypes(entry, templates=()):
             übernimmt von seiner, was er selbst leer lässt (`resolve`).
 
     Returns:
-        dict: `{(x, y): {"key": …, "desc": …}}`; hat der Raum Einzelheiten,
-        dazu `"attrs": [("details", {wort: text})]` mit einem Eintrag je
-        Wort.
+        dict: `{(x, y): {"key": …, "desc": …, "territory": …}}`; hat der Raum
+        Einzelheiten, dazu `"attrs": [("details", {wort: text})]` mit einem
+        Eintrag je Wort. `territory` ist das Revier oder leer; Evennia
+        macht daraus ein Attribut, und der Raum daraus seine Marke
+        (`PlaceRoom.at_object_post_spawn`).
 
     """
     found = {}
     for room in entry.get("rooms", []):
         key, desc, details = resolve(room, templates)
-        prototype = {"key": key, "desc": desc}
+        # das Revier immer, auch leer: Beim Aktualisieren lässt Evennia einen
+        # Wert stehen, der im Prototyp fehlt; die Marke bliebe dann am Raum
+        prototype = {"key": key, "desc": desc, "territory": room.get("territory", "")}
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype
@@ -375,29 +380,24 @@ def rules(data, module):
             Regel im ganzen Spiel eindeutig.
 
     Returns:
-        list: Je Regel ein Wörterbuch mit `key` (Kennung; Gegner aus diesem
-        Bestand tragen sie als Marke), `prototype`, `count` (Sollzahl),
-        `delay` (Wartezeit in Sekunden), `rooms` (die Räume, in die ein
-        Gegner gesetzt werden darf, als `(x, y, karte)`) und `fixed`. Erst
-        die Bestände der Datei, dann je fester Gegner eine Regel mit
-        Sollzahl 1 und seinem einen Raum.
+        list: Je Regel ein Wörterbuch mit `key` (Kennung; Gegner aus dieser
+        Regel tragen sie als Marke), `prototype`, `count` (Sollzahl),
+        `delay` (Wartezeit in Sekunden), `territory` (das Revier, in dessen
+        Räume ein Gegner gesetzt werden darf), `rooms` und `fixed`. Erst die
+        Bestände der Datei, dann je fester Gegner eine Regel mit Sollzahl 1,
+        ohne Revier und mit seinem einen Raum in `rooms` als `(x, y, karte)`.
 
     """
     found = []
     for stock in data.get("stocks", []):
-        rooms = [
-            (room["x"], room["y"], entry["zcoord"])
-            for entry in data["maps"]
-            for room in entry.get("rooms", [])
-            if room.get("area") == stock["area"]
-        ]
         found.append(
             {
-                "key": f"{module}:{stock['area']}/{stock['prototype']}",
+                "key": f"{module}:{stock['territory']}/{stock['prototype']}",
                 "prototype": stock["prototype"],
                 "count": stock["count"],
                 "delay": stock["delay"],
-                "rooms": rooms,
+                "territory": stock["territory"],
+                "rooms": [],
                 "fixed": False,
             }
         )
@@ -411,6 +411,7 @@ def rules(data, module):
                         "prototype": fixed["prototype"],
                         "count": 1,
                         "delay": fixed["delay"],
+                        "territory": None,
                         "rooms": [(room["x"], room["y"], entry["zcoord"])],
                         "fixed": True,
                     }

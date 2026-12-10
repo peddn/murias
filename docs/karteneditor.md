@@ -426,13 +426,13 @@ Spiel lesen sie weiter, und beim nächsten Speichern werden sie zu Version
 ```json
 {
   "stocks": [
-    {"area": "keller", "prototype": "RATTE", "count": 2, "delay": 300}
+    {"territory": "keller", "prototype": "RATTE", "count": 2, "delay": 300}
   ],
   "maps": [
     {
       "zcoord": "baumbar_keller",
       "rooms": [
-        {"x": 0, "y": 1, "…": "…", "area": "keller"},
+        {"x": 0, "y": 1, "…": "…", "territory": "keller"},
         {"x": 2, "y": 0, "…": "…",
          "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}
       ]
@@ -441,13 +441,16 @@ Spiel lesen sie weiter, und beim nächsten Speichern werden sie zu Version
 }
 ```
 
-- Ein **Bestand** (`stocks`): Im Gebiet `area` sollen `count` Gegner aus
-  dem Prototyp `prototype` leben (die Namen aus `world/prototypes.py`,
+- Ein **Bestand** (`stocks`): Im Revier `territory` sollen `count` Gegner
+  aus dem Prototyp `prototype` leben (die Namen aus `world/prototypes.py`,
   etwa `RATTE`, `RIESENRATTE`, `FLEDERMAUS`). Ein getöteter ist nach
-  `delay` Sekunden ersetzt, in einem Raum des Gebiets, in dem gerade kein
+  `delay` Sekunden ersetzt, in einem Raum des Reviers, in dem gerade kein
   Spieler steht.
-- Ein **Gebiet** sind alle Räume der Datei mit demselben `area`
-  (Kleinbuchstaben, Ziffern, `_`); es darf über mehrere Karten gehen.
+- Ein **Revier** sind alle Räume mit demselben `territory`
+  (Kleinbuchstaben, Ziffern, `_`); es darf über mehrere Karten gehen. Im
+  Spiel trägt jeder Raum sein Revier als Marke in der Gruppe `revier`;
+  ein Builder sieht sie mit `@tag <raum>`. Der Name eines Reviers gilt im
+  ganzen Spiel: Zwei Dateien mit einem Revier „keller“ teilen es sich.
 - Ein **fester Gegner** (`fixed`) steht in genau diesem Raum und kommt nach
   `delay` Sekunden zurück, auch wenn dort jemand steht.
 

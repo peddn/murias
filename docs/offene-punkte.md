@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 327 Tests, dazu 84 im
+nichts liegt halb fertig. In *murias* hat `main` 328 Tests, dazu 84 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -233,10 +233,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   Request:
   1. **Gegner** – **gebaut**, siehe unten.
   2. **Bestände:** ein Verwalter (ein einziges Skript) für das
-     Nachwachsen, für alle Gebiete nutzbar. Eine Regel je Bestand: Gebiet
+     Nachwachsen, für alle Reviere nutzbar. Eine Regel je Bestand: Revier
      (Räume mit derselben Marke), Prototyp, Sollzahl, Wartezeit. Ein Tod
      wird dem Bestand gemeldet; gezählt wird über Marken an den Gegnern.
-     Die Bevölkerung eines Gebiets hält der Verwalter und setzt Ersatz in
+     Die Bevölkerung eines Reviers hält der Verwalter und setzt Ersatz in
      einen Raum, in dem kein Spieler steht; besondere Gegner werden von
      Hand an einen festen Platz gesetzt und dürfen auch vor Spielern
      wiederkommen. Für die Wildnis später: Tiere erst entstehen lassen,
@@ -244,17 +244,20 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      belegt.
      **Mit dem Karteneditor** (Entscheidungen des Besitzers, 10.12.2026):
      Die Regeln stehen in der Kartendatei, nicht in Python: je Datei eine
-     Liste der Bestände (Gebiet, Gegnerart, Sollzahl, Wartezeit), je Raum
-     sein Gebiet und wahlweise ein fester Gegner. Das Gebiet bekommt ein
+     Liste der Bestände (Revier, Gegnerart, Sollzahl, Wartezeit), je Raum
+     sein Revier und wahlweise ein fester Gegner. Das Revier bekommt ein
      Raum über ein Werkzeug zum Anklicken, wie „Übertragen“ bei den
-     Vorlagen; im Gitter mit eigener Farbe je Gebiet. Reihenfolge: erst
+     Vorlagen; im Gitter mit eigener Farbe je Revier. Die Räume tragen ihr
+     Revier im Spiel als Marke (Entscheidung des Besitzers, 10.12.2026).
+     „Revier“ statt „Gebiet“, weil „Gebiet“ im Wildlands-System schon einen
+     ganzen Ort meint (ebenfalls entschieden am 10.12.2026). Reihenfolge: erst
      der Verwalter im Spiel, am Keller ausprobiert, mit Regeln von Hand in
      der Kartendatei; dann der Editor dafür; dann Tür und Loch (im Editor
      als Wege mit Zusatz); dann die Vorkommen.
      **Der Verwalter ist gebaut** (10.12.2026; der Editor dafür noch
      nicht):
-     - Kartendatei Version 3: `stocks` je Datei (`area`, `prototype`,
-       `count`, `delay` in Sekunden), je Raum `area` und `fixed` (Liste
+     - Kartendatei Version 3: `stocks` je Datei (`territory`, `prototype`,
+       `count`, `delay` in Sekunden), je Raum `territory` und `fixed` (Liste
        aus `prototype` und `delay`). `karten.check` prüft sie,
        `karten.rules` macht daraus Regeln, das Kartenmodul stellt sie als
        `RULES` bereit (`world/nereid/baumbar.py`). Der Editor behält und
@@ -262,11 +265,17 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
        nicht.
      - `world/bestaende.py`: ein weltweites Skript (`GLOBAL_SCRIPTS
        ["bestaende"]`, alle 10 Sekunden). Welche Kartenmodule es gibt,
-       weiß es aus dem XYZGrid (`module_path` je Karte). Die Räume im
-       Spiel tragen kein Gebiet; der Verwalter findet sie über ihre
-       Koordinaten. Anders als zuerst geplant, weil Tags im Prototyp eines
-       Raums beim Aktualisieren durch `spawn` alle Tags des Raums
-       ersetzen, auch die seiner Koordinaten.
+       weiß es aus dem XYZGrid (`module_path` je Karte). Die Räume eines
+       Reviers findet er über ihre Marke in der Gruppe `revier`, den Raum
+       eines festen Gegners über seine Koordinaten.
+     - Die Marke setzt der Raum selbst: `karten.prototypes` gibt jedem
+       Raum sein Revier als Attribut `territory` mit (leer, wenn er keines
+       hat; sonst bliebe beim Aktualisieren eine alte Marke stehen), und
+       `PlaceRoom.at_object_post_spawn` macht daraus die Marke. Evennia
+       ruft den Haken nach jedem `spawn`, der den Raum anlegt oder ändert.
+       Die Marke steht nicht im Prototyp, weil Tags im Prototyp beim
+       Aktualisieren alle Tags des Raums ersetzen, auch die seiner
+       Koordinaten.
      - Jeder gesetzte Gegner trägt die Kennung seiner Regel als Marke in
        der Gruppe `bestand` (Evennia schreibt sie klein), etwa
        `world.nereid.baumbar:keller/ratte`. `Mob.at_defeat` meldet den Tod
@@ -1380,5 +1389,8 @@ README des Contribs nennt sie als Voraussetzung.
 - Die Tests laufen nicht mehr vor jedem Commit; die Regel „Vor jedem
   Commit: `evennia test …`“ ist aus `CLAUDE.md` gestrichen (10.12.2026).
 - Bestände und Vorkommen kommen in die Kartendatei und in den Editor:
-  Gebiete per Werkzeug, Vorkommen auch an Vorlagen; erst der Verwalter im
+  Reviere per Werkzeug, Vorkommen auch an Vorlagen; erst der Verwalter im
   Spiel, dann der Editor, dann Tür und Loch, dann Vorkommen (10.12.2026).
+- Die Räume eines Bestands heißen „Revier“, nicht „Gebiet“ (das meint im
+  Wildlands-System einen ganzen Ort); im Spiel trägt jeder Raum sein
+  Revier als Marke in der Gruppe `revier` (10.12.2026).

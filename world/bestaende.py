@@ -4,10 +4,12 @@ Bestände: Gegner wachsen nach.
 Die Regeln stehen in den Kartendateien des Karteneditors
 (`world/nereid/karten/*.json`, siehe `docs/karteneditor.md`):
 
-- Ein **Bestand** sagt, wie viele Gegner einer Art in einem Gebiet leben
+- Ein **Bestand** sagt, wie viele Gegner einer Art in einem Revier leben
   sollen (Sollzahl) und wie lange es dauert, bis ein getöteter ersetzt ist
-  (Wartezeit). Ein Gebiet sind alle Räume der Datei mit demselben Gebiet.
-  Ersatz kommt nur in einen Raum, in dem gerade kein Spieler steht.
+  (Wartezeit). Ein Revier sind alle Räume, die es als Marke in der Gruppe
+  `revier` tragen; das Revier steht je Raum in der Kartendatei, die Marke
+  setzt der Raum selbst (`PlaceRoom.at_object_post_spawn`). Ersatz kommt nur
+  in einen Raum, in dem gerade kein Spieler steht.
 - Ein **fester Gegner** steht in genau einem Raum (die Riesenspinne in ihrer
   Höhle) und kommt nach seiner Wartezeit dorthin zurück, auch wenn dort
   jemand steht.
@@ -38,6 +40,7 @@ from evennia.utils.search import search_tag
 from evennia.utils.utils import variable_from_module
 
 from typeclasses.scripts import Script
+from world.wildlands.places import TERRITORY_TAG_CATEGORY
 
 # Alle so viele Sekunden sieht der Verwalter nach.
 TICK = 10
@@ -127,8 +130,11 @@ def place(rule):
         passenden Raum gibt oder sich der Gegner nicht erzeugen ließ.
 
     """
-    rooms = [XYZRoom.objects.filter_xyz(xyz=xyz).first() for xyz in rule["rooms"]]
-    rooms = [room for room in rooms if room]
+    if rule["territory"]:
+        rooms = list(search_tag(rule["territory"], category=TERRITORY_TAG_CATEGORY))
+    else:
+        rooms = [XYZRoom.objects.filter_xyz(xyz=xyz).first() for xyz in rule["rooms"]]
+        rooms = [room for room in rooms if room]
     if not rule["fixed"]:
         rooms = [room for room in rooms if not has_players(room)]
     if not rooms:

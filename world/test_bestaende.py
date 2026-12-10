@@ -16,6 +16,7 @@ from evennia.utils.test_resources import EvenniaTest
 
 from . import bestaende
 from .testhilfe import NeutralTexts
+from .wildlands.places import TERRITORY_TAG_CATEGORY
 
 
 def rule(**more):
@@ -25,7 +26,8 @@ def rule(**more):
         "prototype": "RATTE",
         "count": 2,
         "delay": 300,
-        "rooms": [(0, 0, "keller"), (1, 0, "keller")],
+        "territory": "keller",
+        "rooms": [],
         "fixed": False,
         **more,
     }
@@ -57,9 +59,11 @@ class TestStocks(NeutralTexts, EvenniaTest):
 
     def setUp(self):
         super().setUp()
-        self.rooms = {
-            (x, 0, "keller"): XYZRoom.create(f"Keller {x}", xyz=(x, 0, "keller"))[0] for x in (0, 1)
-        }
+        self.rooms = {}
+        for x in (0, 1):
+            room = XYZRoom.create(f"Keller {x}", xyz=(x, 0, "keller"))[0]
+            room.tags.add("keller", category=TERRITORY_TAG_CATEGORY)
+            self.rooms[(x, 0, "keller")] = room
         self.manager = create.create_script(bestaende.Bestaende, key="bestaende_probe")
         self.busy = set()
         self.real_has_players = bestaende.has_players
@@ -71,7 +75,7 @@ class TestStocks(NeutralTexts, EvenniaTest):
         """Die Gegner eines Bestands."""
         return list(search_tag(key, category=bestaende.TAG_CATEGORY))
 
-    def test_fills_up_into_rooms_of_the_area(self):
+    def test_fills_up_into_rooms_of_the_territory(self):
         placed = bestaende.tick(self.manager, now=1000, rules=[rule()])
         self.assertEqual(placed, ["probe:keller/RATTE", "probe:keller/RATTE"])
         mobs = self.mobs()
@@ -123,14 +127,28 @@ class TestStocks(NeutralTexts, EvenniaTest):
     def test_fixed_mobs_return_even_where_players_stand(self):
         room = self.rooms[(1, 0, "keller")]
         self.busy.add(room)
-        fixed = rule(key="probe:keller(1,0)#0/RATTE", count=1, rooms=[(1, 0, "keller")], fixed=True)
+        fixed = rule(
+            key="probe:keller(1,0)#0/RATTE",
+            count=1,
+            territory=None,
+            rooms=[(1, 0, "keller")],
+            fixed=True,
+        )
         bestaende.tick(self.manager, now=1000, rules=[fixed])
         self.assertEqual([mob.location for mob in self.mobs(fixed["key"])], [room])
 
     def test_rules_that_cannot_be_kept_harm_nothing(self):
         rules = [
-            # ein Gebiet ohne Räume im Spiel, etwa vor dem ersten spawn
-            rule(key="probe:leer/RATTE", rooms=[(5, 5, "fehlt")]),
+            # ein Revier ohne Räume im Spiel, etwa vor dem ersten spawn
+            rule(key="probe:leer/RATTE", territory="leer"),
+            # ein fester Gegner, dessen Raum es nicht gibt
+            rule(
+                key="probe:fehlt(5,5)#0/RATTE",
+                territory=None,
+                rooms=[(5, 5, "fehlt")],
+                fixed=True,
+                count=1,
+            ),
             # ein Prototyp, den es nicht gibt
             rule(key="probe:keller/GIBTESNICHT", prototype="GIBTESNICHT"),
             rule(),
@@ -140,7 +158,11 @@ class TestStocks(NeutralTexts, EvenniaTest):
         # sie warten und werden später wieder versucht
         self.assertEqual(
             self.manager.db.waiting,
-            {"probe:leer/RATTE": [1000, 1000], "probe:keller/GIBTESNICHT": [1000, 1000]},
+            {
+                "probe:leer/RATTE": [1000, 1000],
+                "probe:fehlt(5,5)#0/RATTE": [1000],
+                "probe:keller/GIBTESNICHT": [1000, 1000],
+            },
         )
         # was zu keiner Regel mehr gehört, wird vergessen
         bestaende.tick(self.manager, now=1010, rules=[rule()])
@@ -168,3 +190,35 @@ class TestCollect(EvenniaTest):
         }
         with patch("world.nereid.baumbar.RULES", [rule()]):
             self.assertEqual(bestaende.collect_rules(), [rule()])
+
+
+class TestTerritoryTags(EvenniaTest):
+    """Ein Kartenraum macht aus seinem Revier eine Marke, nach jedem spawn."""
+
+    def test_spawn_tags_the_territory_and_keeps_the_coordinates(self):
+        from evennia.prototypes.spawner import batch_update_objects_with_prototype
+
+        from .wildlands.places import PlaceRoom
+
+        room = PlaceRoom.create("Raum", xyz=(3, 4, "keller"))[0]
+
+        def update(territory):
+            prototype = {
+                "prototype_key": "probe_raum",
+                "typeclass": "world.wildlands.places.PlaceRoom",
+                "key": "Raum",
+                "territory": territory,
+            }
+            batch_update_objects_with_prototype(prototype, objects=[room])
+
+        update("keller")
+        self.assertEqual(
+            room.tags.get(category=TERRITORY_TAG_CATEGORY, return_list=True), ["keller"]
+        )
+        update("gang")
+        self.assertEqual(room.tags.get(category=TERRITORY_TAG_CATEGORY, return_list=True), ["gang"])
+        update("")
+        self.assertEqual(room.tags.get(category=TERRITORY_TAG_CATEGORY, return_list=True), [])
+        # die Marken der Koordinaten sind noch da
+        room = XYZRoom.objects.get_xyz(xyz=(3, 4, "keller"))
+        self.assertEqual(room.key, "Raum")

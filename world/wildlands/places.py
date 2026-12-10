@@ -28,6 +28,11 @@ Einzelne Räume können im Prototyp abweichen, über die Attribute `outdoor`
 `shelter` (Windschutz in Stufen) und `weather_auto` (False = keine
 automatischen Wettersätze, nur `$state(...)` in der Beschreibung).
 
+Ein Raum kann zu einem Revier gehören (Attribut `territory` im Prototyp):
+einer Gruppe von Räumen, in denen Gegner eines Bestands leben (siehe
+`world/bestaende.py`). Nach jedem `spawn` trägt er es als Marke in der
+Gruppe `revier`. Ein Revier ist etwas anderes als das Gebiet oben.
+
 """
 
 import re
@@ -134,6 +139,11 @@ def weather_states(state):
     return states
 
 
+# Das Attribut, aus dem ein Raum sein Revier liest, und die Gruppe seiner Marke.
+TERRITORY_ATTRIBUTE = "territory"
+TERRITORY_TAG_CATEGORY = "revier"
+
+
 class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
     """
     Raum in einem Ort. Verbindet XYZRoom (Koordinaten, Kartenanzeige) mit
@@ -142,6 +152,29 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
     steht vorn und zählt Dinge im Raum mit Artikel und im richtigen Fall auf.
 
     """
+
+    def at_object_post_spawn(self, prototype=None):
+        """
+        Evennia ruft das nach jedem `spawn`, der den Raum anlegt oder ändert.
+        Der Raum macht aus seinem Revier (Attribut `territory`) die Marke in
+        der Gruppe `revier`; ohne Revier hat er keine. In den Prototyp
+        gehört deshalb nur das Attribut, keine Marke: Marken im Prototyp
+        ersetzten beim Aktualisieren alle Marken des Raums, auch die seiner
+        Koordinaten.
+
+        Args:
+            prototype (dict, optional): Der Prototyp, wenn ein vorhandener
+                Raum aktualisiert wurde.
+
+        """
+        super().at_object_post_spawn(prototype=prototype)
+        territory = self.attributes.get(TERRITORY_ATTRIBUTE) or ""
+        if self.tags.get(category=TERRITORY_TAG_CATEGORY, return_list=True) != (
+            [territory] if territory else []
+        ):
+            self.tags.clear(category=TERRITORY_TAG_CATEGORY)
+            if territory:
+                self.tags.add(territory, category=TERRITORY_TAG_CATEGORY)
 
     @property
     def area(self):
