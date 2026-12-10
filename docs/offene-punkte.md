@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 330 Tests, dazu 103 im
+nichts liegt halb fertig. In *murias* hat `main` 330 Tests, dazu 104 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -609,7 +609,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 103 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 104 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -713,7 +713,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     (`RoomSpawns.vue`). Die Gegnerarten holt der Editor vom Server
     (`GET /karteneditor/api/prototypen/`: alle Prototypen mit einer
     Klasse aus `typeclasses/mobs.py`); kennt er sie, meldet er unbekannte.
-    Wartezeiten stehen in Sekunden, daneben lesbar (`formatDelay`). Am
+    Wartezeiten stehen in Sekunden, daneben lesbar (`formatDelay`).
+    Umbenennen und Löschen eines Reviers über den Knopf „…“ in der
+    Legende (`TerritoryLegend.vue`; Löschen nimmt es allen Räumen und
+    streicht seine Bestände, `deleteTerritory`). Am
     Wegwerf-Server mit frischer Datenbank im Browser durchgespielt
     (Revier malen, Bestand mit Riesenasseln, Spinne fest in der Höhle,
     speichern, ins Spiel bringen) und im Spiel nachgesehen: zwei

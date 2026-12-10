@@ -739,3 +739,26 @@ describe("Reviere", () => {
     expect(store.problems.join()).not.toContain("gibt es nicht");
   });
 });
+
+describe("Revier löschen", () => {
+  it("nimmt es allen Räumen auf allen Karten und streicht seine Bestände", () => {
+    click("room", 0, 0);
+    const first = store.selectedRoom;
+    store.addMap();
+    store.show(1);
+    click("room", 0, 0);
+    const second = store.selectedRoom;
+    store.setTerritory(first, "keller");
+    store.setTerritory(second, "keller");
+    store.addStock("keller");
+    store.addStock("gang");
+    store.paintTerritory("keller");
+    expect(store.territoryStocks("keller")).toBe(1);
+    store.deleteTerritory("keller");
+    expect(first).not.toHaveProperty("territory");
+    expect(second).not.toHaveProperty("territory");
+    expect(store.project.stocks.map((stock) => stock.territory)).toEqual(["gang"]);
+    expect(store.territories).toEqual(["gang"]);
+    expect(store.territoryBrush).toBe("");
+  });
+});

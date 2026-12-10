@@ -775,6 +775,24 @@ export const useEditorStore = defineStore("editor", {
       return true;
     },
 
+    /** Wie viele Bestände in einem Revier leben. */
+    territoryStocks(name) {
+      return this.project.stocks.filter((stock) => stock.territory === name).length;
+    },
+
+    /**
+     * Löscht ein Revier: Alle Räume auf allen Karten verlieren es, seine
+     * Bestände werden gestrichen.
+     */
+    deleteTerritory(name) {
+      this.pending = "step";
+      for (const map of this.project.maps) {
+        for (const room of map.rooms) if (room.territory === name) delete room.territory;
+      }
+      this.project.stocks = this.project.stocks.filter((stock) => stock.territory !== name);
+      if (this.territoryBrush === name) this.territoryBrush = "";
+    },
+
     /**
      * Legt einen Bestand an.
      *
