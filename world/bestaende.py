@@ -40,6 +40,7 @@ from evennia.utils.search import search_tag
 from evennia.utils.utils import variable_from_module
 
 from typeclasses.scripts import Script
+from world import reset
 from world.wildlands.places import TERRITORY_TAG_CATEGORY
 
 # Alle so viele Sekunden sieht der Verwalter nach.
@@ -226,5 +227,6 @@ class Bestaende(Script):
         self.db.waiting = {}
 
     def at_repeat(self, **kwargs):
-        """Sieht einmal nach."""
+        """Sieht einmal nach; gibt auch den Takt für den Reset der Reviere."""
         tick(self)
+        reset.tick(self)

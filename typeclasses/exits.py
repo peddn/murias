@@ -153,6 +153,33 @@ class DoorExit(PlaceExit):
             if side:
                 side.db.locked = locked
 
+    def at_revier_reset(self, territory):
+        """
+        Hook für den Reset eines Reviers (`world/reset.py`): Die Tür geht auf
+        beiden Seiten in den Anfangszustand aus der Kartendatei zurück. Wer
+        auf einer der beiden Seiten steht, merkt es.
+
+        Args:
+            territory (str): Das Revier, das zurückgesetzt wird.
+
+        """
+        closed, locked = self.is_closed(), self.is_locked()
+        sides = [side for side in (self, self.partner()) if side]
+        for side in sides:
+            side.attributes.remove("closed")
+            side.attributes.remove("locked")
+        heard = []
+        if self.is_closed() != closed:
+            heard.append(
+                f"{self.the(capital=True)} {'schließt' if self.is_closed() else 'öffnet'} sich."
+            )
+        if self.is_locked() != locked:
+            heard.append("Im Schloss dreht sich ein Schlüssel.")
+        if heard:
+            for side in sides:
+                if side.location:
+                    side.location.msg_contents(" ".join(heard))
+
     def at_traverse(self, traversing_object, target_location, **kwargs):
         """Hält auf, solange die Tür geschlossen ist."""
         if self.is_closed():

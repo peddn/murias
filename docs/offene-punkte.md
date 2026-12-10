@@ -1040,6 +1040,16 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 
 ## 2. *murias*
 
+- **Reset der Reviere, Schritt 2** (Schritt 1 steht in `world/reset.py`:
+  Türen zurück, Schlüssel verfallen, eine feste Zeit für alle Reviere).
+  Offen: die Zeit je Revier in der Kartendatei und im Editor (Reviere sind
+  dort bisher nur Namen und bräuchten eigene Angaben); **feste Dinge** am
+  Raum wie die festen Gegner (ein Ding aus einem Prototyp, das beim Reset
+  neu entsteht, wenn es fehlt); ob Spieler etwas vom Reset merken sollen,
+  außer an Türen und Schlüsseln. Die Texte „Der Schlüssel verfällt.“ und
+  die der Tür sind Meldungen der Spielmechanik und können vom Besitzer
+  ersetzt werden.
+
 - **Vorhaben: das Wildlands-System durchgehen und dabei dokumentieren.**
   In sechs Teilen, jeder Teil wird am Quelltext besprochen und ergibt einen
   Abschnitt in [wildlands.md](wildlands.md). Plan und Stand stehen dort in
@@ -1546,3 +1556,7 @@ README des Contribs nennt sie als Voraussetzung.
   `schließe <tür> ab` und `schließe <tür> auf` (eine Ausnahme vom
   Schema „Befehlswort, dann Argumente“) und einem passenden Schlüssel.
   Klettern vorerst ohne Probe (10.12.2026).
+- Reset der Reviere statt Einmal-Schlüssel und Zeitschaltung an der
+  einzelnen Tür: Einheit ist das Revier; der Reset kommt auch, wenn dort
+  Spieler stehen; Gegner setzt er nicht zurück; Schlüssel können mit dem
+  Reset ihres Reviers verfallen (10.12.2026).

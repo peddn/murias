@@ -394,6 +394,20 @@ diesem Raum und kommt nach der Wartezeit zurück, auch wenn dort jemand
 steht, etwa die Spinne in ihrer Höhle. Fährst du im Gitter mit der Maus
 über den Raum, stehen die festen Gegner im Hinweis.
 
+**Reset.** Jedes Revier wird alle 30 Minuten zurückgesetzt, auch wenn
+dort gerade Spieler stehen (`world/reset.py`, die Zeit steht dort in
+`INTERVAL`; im Editor lässt sie sich noch nicht einstellen). Dabei geht
+jede Tür in einem Raum des Reviers auf beiden Seiten in ihren
+Anfangszustand zurück (geschlossen, abgeschlossen wie in der Karte); wer
+daneben steht, liest „Die Tür schließt sich.“ und „Im Schloss dreht sich
+ein Schlüssel.“. Und es verfallen alle Schlüssel, die zu diesem Revier
+gehören, wo immer sie gerade sind, auch im Gepäck eines Spielers („Der
+Schlüssel verfällt.“). Zu welchem Revier ein Schlüssel gehört, steht in
+seinem Prototyp (`_schluessel(..., revier="keller")` in
+`world/prototypes.py`); ohne Angabe verfällt er nie. Gegner setzt der
+Reset nicht zurück, sie wachsen nach ihren Beständen nach. Ein Revier,
+das neu gemalt wurde, ist erst nach einer vollen Runde dran.
+
 Die Hinweise unter dem Gitter melden einen Bestand ohne Raum in seinem
 Revier, eine fehlende oder unbekannte Gegnerart und eine Sollzahl oder
 Wartezeit, die keine ganze Zahl ab 0 ist.

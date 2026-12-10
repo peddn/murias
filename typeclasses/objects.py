@@ -27,6 +27,26 @@ class ObjectParent(GermanObjectMixin):
 
     """
 
+    def at_revier_reset(self, territory):
+        """
+        Hook für den Reset eines Reviers (`world/reset.py`). Trägt das Ding
+        das Revier in der Gruppe `verfall`, verfällt es; wer es bei sich
+        hat, erfährt es. Unterklassen setzen hier ihren Anfangszustand.
+
+        Args:
+            territory (str): Das Revier, das zurückgesetzt wird.
+
+        """
+        from world.reset import EXPIRY_TAG_CATEGORY
+
+        if not self.tags.has(territory, category=EXPIRY_TAG_CATEGORY):
+            return
+        holder = self.location
+        if holder and holder.location:
+            name = self.get_numbered_name(1, holder, definite=True, return_string=True)
+            holder.msg(f"{name[:1].upper()}{name[1:]} verfällt.")
+        self.delete()
+
 
 class Object(ObjectParent, DefaultObject):
     """
