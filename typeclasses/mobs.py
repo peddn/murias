@@ -332,7 +332,8 @@ class Riesenspinne(Mob):
     skill_values = {"close": 75, "dodge": 50}
     natural_weapon = ("einem Biss", "1W8")
     natural_armour = 5
-    loot = (("EDELSTEIN", 50),)
+    # der Schlüssel öffnet die Tür mit der Kennung „kellertuer“, einmal
+    loot = (("EDELSTEIN", 50), ("KELLERSCHLUESSEL", 100))
     pack = "spinnenbrut"
     helps_pack = False
     mob_level = 5

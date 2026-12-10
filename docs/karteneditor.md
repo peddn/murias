@@ -439,7 +439,10 @@ Ein Weg kann eine **Tür** oder ein **Durchgang** sein. Mit dem Werkzeug
   KELLERSCHLUESSEL`. Ein Schlüssel ist **nur einmal benutzbar**: Nach
   einmal Ab- oder Aufschließen ist er weg („Der Schlüssel ist
   verbraucht.“). Einer, der ewig hält, bekommt `single_use=False`; trägt
-  jemand beide Sorten, wird zuerst der dauerhafte benutzt.
+  jemand beide Sorten, wird zuerst der dauerhafte benutzt. Die
+  Riesenspinne hinterlässt den `KELLERSCHLUESSEL` immer in ihrer Leiche
+  (`loot` in `typeclasses/mobs.py`); er passt an jede Tür mit der
+  Kennung `kellertuer`.
 - Ein erneutes „Ins Spiel bringen“ ändert den Zustand einer Tür nicht, die
   schon im Spiel ist (offen, zu, abgeschlossen); Wort und Schlüssel
   schon.
