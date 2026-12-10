@@ -16,6 +16,8 @@ from unittest.mock import patch
 
 from evennia.utils.test_resources import EvenniaTest
 
+from web.website.views import karteneditor
+
 from . import karten
 from .test_karten import OBEN, UNTEN, project
 
@@ -41,7 +43,11 @@ class TestEditorPage(EvenniaTest):
         self.addCleanup(patcher.stop)
 
     def builder(self):
-        """Meldet das Konto als Builder auf der Webseite an."""
+        """
+        Meldet das Konto als Builder auf der Webseite an. Evennias Tests
+        geben ihm sonst schon die Berechtigung Developer.
+        """
+        self.account.permissions.clear()
         self.account.permissions.add("Builder")
         self.client.force_login(self.account)
 
@@ -127,7 +133,11 @@ class TestEditorApi(EvenniaTest):
         self.addCleanup(patcher.stop)
 
     def builder(self):
-        """Meldet das Konto als Builder auf der Webseite an."""
+        """
+        Meldet das Konto als Builder auf der Webseite an. Evennias Tests
+        geben ihm sonst schon die Berechtigung Developer.
+        """
+        self.account.permissions.clear()
         self.account.permissions.add("Builder")
         self.client.force_login(self.account)
 
@@ -159,16 +169,30 @@ class TestEditorApi(EvenniaTest):
         self.builder()
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
-        # nur Kartendateien; was sich nicht lesen lässt, wird trotzdem genannt
+        data = response.json()
+        # nur Kartendateien; was sich nicht lesen lässt, wird trotzdem genannt; zu
+        # keiner gibt es ein Kartenmodul, also lässt sich keine ins Spiel bringen
         self.assertEqual(
-            response.json(),
-            {
-                "files": [
-                    {"name": "kaputt", "maps": [], "error": "kaputt.json ist kein gültiges JSON"},
-                    {"name": "probe", "maps": ["oben", "unten"]},
-                ]
-            },
+            data["files"],
+            [
+                {
+                    "name": "kaputt",
+                    "maps": [],
+                    "module": None,
+                    "error": "kaputt.json ist kein gültiges JSON",
+                },
+                {"name": "probe", "maps": ["oben", "unten"], "module": None},
+            ],
         )
+        # ein Builder darf nicht ins Spiel bringen; die Kennung des laufenden Servers
+        self.assertFalse(data["developer"])
+        self.assertEqual(data["instance"], karteneditor.SERVER_INSTANCE)
+        # zu baumbar.json gehört world/nereid/baumbar.py
+        (self.folder / "baumbar.json").write_text(karten.dump(self.good), encoding="utf-8")
+        self.account.permissions.add("Developer")
+        data = self.client.get(self.url).json()
+        self.assertEqual(data["files"][0]["module"], "world.nereid.baumbar")
+        self.assertTrue(data["developer"])
 
     def test_read(self):
         self.builder()
@@ -282,3 +306,116 @@ class TestEditorApi(EvenniaTest):
         self.assertEqual(self.client.post(self.url, {}).status_code, 405)
         self.assertEqual(self.client.delete(self.url + "probe/").status_code, 405)
         self.assertTrue((self.folder / "probe.json").exists())
+
+
+class TestBringIntoGame(EvenniaTest):
+    """
+    Der Knopf „Ins Spiel bringen“: `POST /karteneditor/api/karten/<name>/ins-spiel/`.
+
+    Die Befehle des Launchers laufen hier nicht wirklich, und der Server
+    lädt nicht neu; beides wird ersetzt und nur beobachtet.
+    """
+
+    url = "/karteneditor/api/karten/baumbar/ins-spiel/"
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.good = project(OBEN, UNTEN)
+        # zu baumbar.json gibt es das Kartenmodul world/nereid/baumbar.py
+        (self.folder / "baumbar.json").write_text(karten.dump(self.good), encoding="utf-8")
+        (self.folder / "probe.json").write_text(karten.dump(self.good), encoding="utf-8")
+        self.calls = []
+        self.answers = {
+            "add": (0, "Added (or readded) 2 XYMaps to grid."),
+            "spawn": (0, "Starting spawn ...\n... spawn complete!"),
+        }
+
+        def launcher(*args, stdin=None):
+            self.calls.append((args, stdin))
+            return self.answers[args[1]]
+
+        for target, value in (
+            ("MAP_DIR", self.folder),
+            ("_launcher", launcher),
+            ("_reload", lambda: self.calls.append("reload")),
+        ):
+            patcher = patch(f"web.website.views.karteneditor.{target}", value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def login(self, permission):
+        """Meldet das Konto mit dieser Berechtigung auf der Webseite an."""
+        self.account.permissions.clear()
+        self.account.permissions.add(permission)
+        self.client.force_login(self.account)
+
+    def test_only_developers_may(self):
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 401)
+        self.login("Builder")
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("Developer", response.json()["error"])
+        self.assertEqual(self.calls, [])
+
+    def test_runs_the_commands_and_then_reloads(self):
+        self.login("Developer")
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["done"], "baumbar")
+        self.assertEqual(data["instance"], karteneditor.SERVER_INSTANCE)
+        self.assertIn("spawn complete", data["output"])
+        # dieselben Befehle wie von Hand, spawn mit Bestätigung, zuletzt neu laden
+        self.assertEqual(
+            self.calls,
+            [
+                (("xyzgrid", "add", "world.nereid.baumbar"), None),
+                (("xyzgrid", "spawn"), "Y\n"),
+                "reload",
+            ],
+        )
+
+    def test_a_failing_command_stops_everything(self):
+        self.login("Developer")
+        self.answers["add"] = (0, "No maps found with the path world.nereid.baumbar.")
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 500)
+        data = response.json()
+        self.assertIn("evennia xyzgrid add", data["error"])
+        self.assertIn("No maps found", data["output"])
+        self.assertEqual(len(self.calls), 1)
+        self.calls.clear()
+        self.answers["add"] = (0, "Added (or readded) 2 XYMaps to grid.")
+        self.answers["spawn"] = (1, "Traceback ...")
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("evennia xyzgrid spawn", response.json()["error"])
+        self.assertNotIn("reload", self.calls)
+
+    def test_only_files_with_a_map_module_and_good_maps(self):
+        self.login("Developer")
+        response = self.client.post("/karteneditor/api/karten/probe/ins-spiel/")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("world/nereid/probe.py", response.json()["error"])
+        self.assertEqual(
+            self.client.post("/karteneditor/api/karten/fehlt/ins-spiel/").status_code, 404
+        )
+        bad = json.loads(json.dumps(self.good))
+        bad["maps"][0]["transitions"][0]["target"] = None
+        (self.folder / "baumbar.json").write_text(json.dumps(bad), encoding="utf-8")
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Das Ziel fehlt", response.json()["error"])
+        self.assertEqual(self.calls, [])
+
+    def test_only_post_and_only_once_at_a_time(self):
+        self.login("Developer")
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        with karteneditor._RUNNING:
+            response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.calls, [])

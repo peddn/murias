@@ -31,7 +31,7 @@ von dir:
 | Ort | Wie die Änderung dorthin kommt |
 |---|---|
 | die JSON-Datei im Ordner des Spiels auf der VM | **Speichern** im Editor |
-| das laufende Spiel | `evennia xyzgrid add …`, `spawn`, `reload` (siehe „Ins Spiel bringen“) |
+| das laufende Spiel | Knopf **Ins Spiel bringen** im Editor, oder von Hand `evennia xyzgrid add …`, `spawn`, `reload` (siehe „Ins Spiel bringen“) |
 | das Repository auf GitHub | `git commit` und `git push` auf der VM (siehe „Ins Repository bringen“) |
 
 Der Ordner des Spiels auf der VM ist eine Arbeitskopie des Repositorys.
@@ -79,7 +79,7 @@ gibt `tools/karteneditor/dist/index.html`.
 4. **Speichern.** Der Editor schreibt die Datei auf dem Server. Solange es
    Änderungen gibt, die noch nicht gespeichert sind, steht daneben
    „● ungespeichert“.
-5. Ins Spiel bringen und, wenn es gut ist, ins Repository (siehe unten).
+5. **Ins Spiel bringen** und, wenn es gut ist, ins Repository (siehe unten).
 
 Der Server nimmt nur an, was das Spiel auch einlesen kann. Ein Übergang
 ohne Ziel zum Beispiel wird nicht gespeichert; der Editor zeigt dann die
@@ -126,7 +126,27 @@ erst auf dem Server, wenn du sie dort speicherst.
 
 ## Ins Spiel bringen
 
-Im Ordner des Spiels auf der VM:
+**Mit dem Knopf:** **Ins Spiel bringen** in der Kopfzeile. Der Editor fragt
+nach, speichert, falls noch etwas ungespeichert ist, und lässt dann den
+Server dieselben Befehle ausführen wie unten von Hand: `evennia xyzgrid
+add world.nereid.<datei>` und `evennia xyzgrid spawn`. Danach lädt der
+Server neu; alle Spieler sehen die übliche Meldung über den Neustart. Der
+Editor wartet, bis der Server wieder antwortet, und meldet „„baumbar“ ist
+im Spiel.“ Das dauert einige Sekunden.
+
+- Den Knopf drücken kann nur, wer die Berechtigung **Developer** hat, wie
+  `reload` im Spiel. Bei anderen ist er grau; fährst du mit der Maus
+  darüber, steht da, warum.
+- Ins Spiel kommt die Datei, die oben als offen angezeigt wird, so wie sie
+  auf dem Server liegt. Zu ihr muss es ein Kartenmodul gleichen Namens
+  geben (zu `baumbar.json` also `world/nereid/baumbar.py`); sonst ist der
+  Knopf grau.
+- Scheitert ein Befehl, lädt der Server nicht neu. Der Editor sagt, welcher
+  Befehl es war; unter **Ausgabe der Befehle** steht, was er ausgegeben
+  hat. Das steht auch nach einem Erfolg dort, zum Nachlesen.
+- Für das, was `spawn` löscht, gelten die Hinweise unten genauso.
+
+**Von Hand**, im Ordner des Spiels auf der VM:
 
 ```bash
 evennia xyzgrid add world.nereid.baumbar
@@ -291,8 +311,9 @@ Karte in sich stimmig.
 
 ## Was der Editor nicht kann
 
-- Die Karte ins Spiel bringen oder ins Repository; das sind die Befehle
-  oben, von Hand.
+- Die Karte ins Repository bringen; das sind die Befehle oben, von Hand.
+- Eine ganze Karte aus dem Spiel nehmen, die du aus der Datei gestrichen
+  hast (`evennia xyzgrid delete`, siehe „Ins Spiel bringen“).
 - Ein Kartenmodul für eine neue Datei anlegen.
 - Eintragen, wer in welchem Raum lebt, wo eine Tür ist oder was dort
   wächst. Das kommt mit den Paketen Bestände, Tür und Loch, Vorkommen.

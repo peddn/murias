@@ -16,33 +16,47 @@ Spiel bauen darf (Berechtigung `Builder` oder höher).
 Der Editor liest und speichert Karten auf dem Server, über die Adressen
 unter `/karteneditor/api/karten/`:
 
-    GET  /karteneditor/api/karten/          die Kartendateien
-    GET  /karteneditor/api/karten/<name>/   der Inhalt einer Datei
-    PUT  /karteneditor/api/karten/<name>/   eine Datei speichern
+    GET  /karteneditor/api/karten/                    die Kartendateien
+    GET  /karteneditor/api/karten/<name>/             der Inhalt einer Datei
+    PUT  /karteneditor/api/karten/<name>/             eine Datei speichern
+    POST /karteneditor/api/karten/<name>/ins-spiel/   die Datei ins Spiel bringen
 
 Die Dateien liegen in `world/nereid/karten`, also im Ordner des Spiels und
 damit in der Arbeitskopie des Repositorys. Gespeichert wird nur, was
-`world/karten.py` als Kartendatei annimmt.
+`world/karten.py` als Kartendatei annimmt. Ins Repository kommt eine
+Änderung erst mit `git commit` und `git push` (siehe
+`docs/karteneditor.md`).
 
 Damit der Editor keine Datei überschreibt, die sich geändert hat, seit er
 sie geladen hat (etwa durch `git pull` auf der VM oder aus einem zweiten
 Fenster), trägt jede Antwort mit einer Datei ein Kennzeichen ihrer Fassung
 im Kopf `ETag`. Schickt der Editor es beim Speichern im Kopf `If-Match`
 zurück, speichert der Server nur, wenn die Datei noch diese Fassung hat,
-und antwortet sonst mit 412. Ohne `If-Match` wird überschrieben. Ins Repository kommt eine
-Änderung erst mit `git commit` und `git push`; ins Spiel mit
-`evennia xyzgrid add …` und `spawn` (siehe `docs/karteneditor.md`).
+und antwortet sonst mit 412. Ohne `If-Match` wird überschrieben.
+
+Ins Spiel bringt eine Datei, wer die Berechtigung `Developer` hat (wie
+`reload` im Spiel): Der Server führt dieselben Befehle aus wie von Hand,
+`evennia xyzgrid add world.nereid.<name>` und `evennia xyzgrid spawn`, und
+lädt sich danach neu. Zu einer Datei gehört das Kartenmodul gleichen
+Namens in `world/nereid`, zu `baumbar.json` also `world/nereid/baumbar.py`.
 
 """
 
 import functools
 import hashlib
+import importlib.util
 import json
 import mimetypes
 import os
 import re
+import subprocess
+import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
+
+import evennia
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -58,6 +72,15 @@ MAP_DIR = Path(settings.GAME_DIR) / "world" / "nereid" / "karten"
 
 # Der Name einer Kartendatei, ohne ".json".
 _NAME = re.compile(r"[a-z0-9_]+")
+# Hier stehen die Kartenmodule: zu karten/<name>.json gehört <MAP_PACKAGE>.<name>.
+MAP_PACKAGE = "world.nereid"
+# Eine Kennung dieses Serverprozesses; nach einem Neuladen ist sie eine
+# andere. Daran erkennt der Editor, dass der Server neu geladen hat.
+SERVER_INSTANCE = f"{os.getpid()}-{time.time()}"
+# So lange darf ein Befehl des Launchers brauchen, in Sekunden.
+LAUNCHER_TIMEOUT = 600
+# Hält fest, dass gerade eine Datei ins Spiel gebracht wird.
+_RUNNING = threading.Lock()
 
 NOT_BUILT = """<!doctype html>
 <html lang="de">
@@ -177,6 +200,70 @@ def _still_current(request, path):
     return "*" in tags or current in tags
 
 
+def _module_for(name):
+    """
+    Das Kartenmodul, das eine Kartendatei ins Spiel bringt.
+
+    Args:
+        name (str): Der Name der Datei ohne `.json`.
+
+    Returns:
+        str or None: Der Pfad des Moduls, etwa `"world.nereid.baumbar"`,
+        oder `None`, wenn es keines gibt.
+
+    """
+    module = f"{MAP_PACKAGE}.{name}"
+    try:
+        return module if importlib.util.find_spec(module) else None
+    except ImportError:
+        return None
+
+
+def _launcher(*args, stdin=None):
+    """
+    Führt einen Befehl des Launchers aus, wie `evennia xyzgrid add …` im
+    Ordner des Spiels.
+
+    Args:
+        *args (str): Was hinter `evennia` steht.
+        stdin (str, optional): Was der Befehl als Eingabe bekommt, etwa die
+            Bestätigung `Y` für `spawn`.
+
+    Returns:
+        tuple: `(returncode, output)` mit allem, was der Befehl ausgegeben hat.
+
+    """
+    try:
+        done = subprocess.run(
+            [sys.executable, "-m", "evennia", *args],
+            cwd=settings.GAME_DIR,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=LAUNCHER_TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 1, str(error)
+    return done.returncode, done.stdout + done.stderr
+
+
+def _reload():
+    """
+    Lädt den Server neu, wie `reload` im Spiel, aber erst eine Sekunde
+    später: Die Antwort an den Editor muss vorher noch hinaus.
+    """
+    from twisted.internet import reactor
+
+    def restart():
+        if settings.BROADCAST_SERVER_RESTART_MESSAGES:
+            evennia.SESSION_HANDLER.announce_all(
+                settings.SERVER_RELOAD_INITIATE_MSG.format(reason="")
+            )
+        evennia.SESSION_HANDLER.portal_restart_server()
+
+    reactor.callFromThread(reactor.callLater, 1, restart)
+
+
 @_api
 def api_maps(request):
     """
@@ -186,23 +273,32 @@ def api_maps(request):
         request (HttpRequest): Die Anfrage; nur GET.
 
     Returns:
-        JsonResponse: `{"files": [{"name": …, "maps": [zcoord, …]}]}`,
-        nach Namen sortiert. Eine Datei, die sich nicht lesen lässt, steht
-        mit `error` dabei.
+        JsonResponse: `{"files": [{"name": …, "maps": [zcoord, …],
+        "module": …}], "developer": …, "instance": …}`, die Dateien nach
+        Namen sortiert. Eine Datei, die sich nicht lesen lässt, steht mit
+        `error` dabei; `module` ist das Kartenmodul, das sie ins Spiel
+        bringt, oder `None`. `developer` sagt, ob das Konto Dateien ins Spiel
+        bringen darf, `instance` ist die Kennung des laufenden Servers.
 
     """
     if request.method != "GET":
         return _error("Hier gibt es nur etwas zu lesen.", 405)
     files = []
     for path in sorted(MAP_DIR.glob("*.json")):
-        entry = {"name": path.stem, "maps": []}
+        entry = {"name": path.stem, "maps": [], "module": _module_for(path.stem)}
         try:
             data = karten.read(path)
             entry["maps"] = [area.get("zcoord", "") for area in data.get("maps", [])]
         except (karten.MapError, AttributeError) as error:
             entry["error"] = str(error).split(":")[0]
         files.append(entry)
-    return JsonResponse({"files": files})
+    return JsonResponse(
+        {
+            "files": files,
+            "developer": request.user.check_permstring("Developer"),
+            "instance": SERVER_INSTANCE,
+        }
+    )
 
 
 @_api
@@ -265,6 +361,78 @@ def api_map(request, name):
     response = JsonResponse({"saved": name})
     response["ETag"] = _version(path)
     return response
+
+
+@_api
+def api_publish(request, name):
+    """
+    Bringt eine Kartendatei ins Spiel: `evennia xyzgrid add` mit ihrem
+    Kartenmodul, dann `evennia xyzgrid spawn`, dann lädt der Server neu.
+
+    `spawn` legt neue Räume an, ändert vorhandene und löscht Räume, die aus
+    der Karte gestrichen sind, samt allem, was darin liegt. Der Editor fragt
+    deshalb vorher nach.
+
+    Args:
+        request (HttpRequest): Die Anfrage; nur POST, nur mit der
+            Berechtigung `Developer`.
+        name (str): Der Name der Datei ohne `.json`.
+
+    Returns:
+        JsonResponse: `{"done": name, "output": …, "instance": …}` mit der
+        Ausgabe der Befehle und der Kennung des Servers, der gleich neu
+        lädt; im Fehlerfall `{"error": …}`, nach einem gescheiterten Befehl
+        auch mit `output`.
+
+    """
+    if request.method != "POST":
+        return _error("Hier geht nur POST.", 405)
+    if not request.user.check_permstring("Developer"):
+        return _error(
+            "Ins Spiel bringen darf nur, wer die Berechtigung Developer hat; der Server lädt"
+            " dabei neu.",
+            403,
+        )
+    if not _NAME.fullmatch(name):
+        return _error("So kann eine Kartendatei nicht heißen.", 404)
+    path = MAP_DIR / f"{name}.json"
+    if not path.is_file():
+        return _error(f"Eine Kartendatei „{name}“ gibt es nicht.", 404)
+    module = _module_for(name)
+    if not module:
+        folder = MAP_PACKAGE.replace(".", "/")
+        return _error(
+            f"Zu {name}.json gibt es kein Kartenmodul {folder}/{name}.py; ohne das kann das"
+            " Spiel die Datei nicht lesen.",
+            400,
+        )
+    try:
+        karten.check(karten.read(path))
+    except karten.MapError as error:
+        return _error(str(error), 400)
+    if not _RUNNING.acquire(blocking=False):
+        return _error("Es wird gerade schon eine Karte ins Spiel gebracht.", 409)
+    try:
+        output = []
+        for args, stdin, success in (
+            (("xyzgrid", "add", module), None, "Added (or readded)"),
+            (("xyzgrid", "spawn"), "Y\n", "spawn complete"),
+        ):
+            code, text = _launcher(*args, stdin=stdin)
+            output.append(f"$ evennia {' '.join(args)}\n{text.strip()}")
+            if code or success not in text:
+                return JsonResponse(
+                    {
+                        "error": f"evennia {' '.join(args)} ist gescheitert; der Server lädt nicht"
+                        " neu.",
+                        "output": "\n\n".join(output),
+                    },
+                    status=500,
+                )
+        _reload()
+    finally:
+        _RUNNING.release()
+    return JsonResponse({"done": name, "output": "\n\n".join(output), "instance": SERVER_INSTANCE})
 
 
 @_api

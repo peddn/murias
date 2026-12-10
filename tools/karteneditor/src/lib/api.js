@@ -4,7 +4,8 @@
  * Die Adressen bedient `web/website/views/karteneditor.py` des Spiels. Jede
  * Funktion wirft bei einem Fehler einen `Error`, dessen Text dem Benutzer
  * gezeigt werden kann; sein Feld `status` nennt den Status der Antwort, wenn
- * der Server geantwortet hat.
+ * der Server geantwortet hat, das Feld `output` die Ausgabe gescheiterter
+ * Befehle, wenn er sie mitschickt.
  *
  * Der Server nennt zu jeder Datei ein Kennzeichen ihrer Fassung (im Kopf
  * `ETag`). Wer es beim Speichern mitschickt, speichert nur, wenn die Datei
@@ -48,6 +49,7 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const error = new Error((data && data.error) || `Der Server antwortet mit Fehler ${response.status}.`);
     error.status = response.status;
+    if (data && data.output) error.output = data.output;
     throw error;
   }
   if (data === null) throw new Error("Der Server hat nichts Lesbares geantwortet.");
@@ -57,10 +59,14 @@ async function request(path, options = {}) {
 /**
  * Die Kartendateien auf dem Server.
  *
- * @returns {Promise<Array>} Je Datei `{ name, maps: [zcoord, …], error? }`.
+ * @returns {Promise<{files: Array, developer: boolean, instance: string}>}
+ *   Je Datei `{ name, maps: [zcoord, …], module, error? }`; `module` ist das
+ *   Kartenmodul, das sie ins Spiel bringt, oder `null`. Dazu, ob das Konto
+ *   Dateien ins Spiel bringen darf, und die Kennung des laufenden Servers,
+ *   die nach jedem Neuladen eine andere ist.
  */
 export async function listFiles() {
-  return (await request("")).data.files;
+  return (await request("")).data;
 }
 
 /**
@@ -86,4 +92,19 @@ export async function writeFile(name, text, version) {
   if (version) headers["If-Match"] = version;
   const answer = await request(`${encodeURIComponent(name)}/`, { method: "PUT", headers, body: text });
   return { version: answer.version };
+}
+
+/**
+ * Bringt eine Kartendatei ins Spiel: Der Server führt `evennia xyzgrid add`
+ * und `spawn` aus und lädt sich danach neu.
+ *
+ * @returns {Promise<{done: string, output: string, instance: string}>} Die
+ *   Ausgabe der Befehle und die Kennung des Servers, der gleich neu lädt.
+ */
+export async function bringIntoGame(name) {
+  const answer = await request(`${encodeURIComponent(name)}/ins-spiel/`, {
+    method: "POST",
+    headers: { "X-CSRFToken": csrfToken() },
+  });
+  return answer.data;
 }

@@ -25,9 +25,24 @@ afterEach(() => {
 
 describe("Karten auf dem Server", () => {
   it("liest die Liste der Dateien", async () => {
-    fetch.mockResolvedValue(answer(200, { files: [{ name: "baumbar", maps: ["baumbar"] }] }));
-    expect(await api.listFiles()).toEqual([{ name: "baumbar", maps: ["baumbar"] }]);
+    const list = { files: [{ name: "baumbar", maps: ["baumbar"], module: "world.nereid.baumbar" }], developer: true, instance: "1" };
+    fetch.mockResolvedValue(answer(200, list));
+    expect(await api.listFiles()).toEqual(list);
     expect(fetch).toHaveBeenCalledWith(BASE, { credentials: "same-origin" });
+  });
+
+  it("bringt eine Datei ins Spiel", async () => {
+    fetch.mockResolvedValue(answer(200, { done: "baumbar", output: "…", instance: "1" }));
+    expect(await api.bringIntoGame("baumbar")).toEqual({ done: "baumbar", output: "…", instance: "1" });
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toBe(BASE + "baumbar/ins-spiel/");
+    expect(options).toMatchObject({ method: "POST", credentials: "same-origin" });
+    expect(options.headers["X-CSRFToken"]).toBe("abc123");
+    // scheitert ein Befehl, kommt seine Ausgabe mit
+    fetch.mockResolvedValue(answer(500, { error: "evennia xyzgrid spawn ist gescheitert.", output: "Traceback" }));
+    const failed = api.bringIntoGame("baumbar");
+    await expect(failed).rejects.toThrow("evennia xyzgrid spawn ist gescheitert.");
+    await expect(failed).rejects.toMatchObject({ status: 500, output: "Traceback" });
   });
 
   it("liest eine Datei samt dem Kennzeichen ihrer Fassung", async () => {
