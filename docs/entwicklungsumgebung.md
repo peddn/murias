@@ -324,7 +324,7 @@ Die Tests von *murias* (etwa eine Minute, der Server darf dabei laufen):
 evennia test --settings settings.py world
 ```
 
-**Woran du es erkennst:** `Ran 278 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) des Handwerks (`world/test_handwerk.py`) und der Seite des Karteneditors (`world/test_karteneditor.py`) zusammen.
+**Woran du es erkennst:** `Ran 299 tests`, `OK`. Das sind die Tests der Wildnis (`world/wildlands/tests.py`), der Figuren und ihres Menüs (`world/test_chargen.py`), der Spielregeln (`world/test_regeln.py`), der Werte samt ihren Befehlen (`world/test_werte.py`) der Ausrüstung (`world/test_ausruestung.py`) des Kampfs (`world/test_kampf.py`), der Gegner (`world/test_gegner.py`), der Texte und Karten des Besitzers (`world/test_texte.py`) des Handwerks (`world/test_handwerk.py`), der Karten aus dem Karteneditor (`world/test_karten.py`) und seiner Seite samt Speichern auf dem Server (`world/test_karteneditor.py`) zusammen.
 
 ## Teil E – Täglicher Gebrauch
 

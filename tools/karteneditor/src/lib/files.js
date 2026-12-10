@@ -82,18 +82,3 @@ export async function saveFile(text, name, askForPlace) {
   URL.revokeObjectURL(link.href);
   return { name, downloaded: true };
 }
-
-/** Legt einen Text in die Zwischenablage. */
-export async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // ohne sichere Seite (HTTP) gibt es die Zwischenablage nur auf dem alten Weg
-    const area = document.createElement("textarea");
-    area.value = text;
-    document.body.append(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-  }
-}

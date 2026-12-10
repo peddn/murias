@@ -7,7 +7,6 @@
  *     "format": "murias-karten", "version": 1,
  *     "maps": [{
  *       "zcoord": "baumbar_keller",      Name der Karte im XYZGrid
- *       "variable": "KELLER",            Vorsilbe der Blöcke: KELLER_MAP, …
  *       "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
  *                  "details": [{"words": ["fass"], "text": "…"}]}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
@@ -19,6 +18,9 @@
  * Räume und Übergänge stehen auf ganzen Koordinaten (x, y). Wege stehen auf
  * dem feinen Gitter (gx, gy), in dem ein Raum (x, y) auf (2x, 2y) liegt; so
  * lässt sich jedes Zeichen der Karte genau festhalten.
+ *
+ * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
+ * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
@@ -31,13 +33,13 @@ export const LINKS = ["-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">
 export const TRANSITIONS = "TLABCDEFGHJKMNOPQRSUVWXYZ".split("");
 
 /** Eine leere Karte. */
-export function emptyMap(zcoord, variable) {
-  return { zcoord, variable, rooms: [], transitions: [], links: [] };
+export function emptyMap(zcoord) {
+  return { zcoord, rooms: [], transitions: [], links: [] };
 }
 
 /** Ein leeres Projekt mit einer Karte. */
 export function emptyProject() {
-  return { format: FORMAT, version: VERSION, maps: [emptyMap("karte", "KARTE")] };
+  return { format: FORMAT, version: VERSION, maps: [emptyMap("karte")] };
 }
 
 function fail(message) {
@@ -106,7 +108,8 @@ export function normalize(data) {
     rooms.sort(byRow);
     transitions.sort(byRow);
     links.sort((a, b) => b.gy - a.gy || a.gx - b.gx);
-    return { zcoord: String(map.zcoord || ""), variable: String(map.variable || ""), rooms, transitions, links };
+    // die "variable" aus Dateien der ersten Fassung des Editors entfällt
+    return { zcoord: String(map.zcoord || ""), rooms, transitions, links };
   });
   return { format: FORMAT, version: VERSION, maps };
 }
@@ -125,153 +128,6 @@ export function cells(map) {
   }
   for (const link of map.links) found.set(`${link.gx},${link.gy}`, link.symbol);
   return found;
-}
-
-/**
- * Zeichnet die Karte als Text, so wie das Contrib sie einliest: zwei
- * Eckmarken `+` in derselben Spalte, danach und davor je eine Leerzeile,
- * Spalte x = 0 zwei Zeichen rechts der Marke, unterste Zeile y = 0.
- */
-export function mapText(map) {
-  const found = cells(map);
-  let maxX = 0;
-  let maxY = 0;
-  for (const key of found.keys()) {
-    const [gx, gy] = key.split(",").map(Number);
-    maxX = Math.max(maxX, Math.ceil(gx / 2));
-    maxY = Math.max(maxY, Math.ceil(gy / 2));
-  }
-  let header = " +";
-  for (let x = 0; x <= maxX; x++) header += " " + (x % 10);
-  const lines = [];
-  for (let gy = 2 * maxY; gy >= 0; gy--) {
-    let line = gy % 2 === 0 ? String(gy / 2).padStart(2) + " " : "   ";
-    for (let gx = 0; gx <= 2 * maxX; gx++) line += found.get(`${gx},${gy}`) || " ";
-    lines.push(line.trimEnd());
-  }
-  return ["", header, "", ...lines, "", header, ""].join("\n");
-}
-
-/**
- * Ein Text als Python-Zeichenkette, so wie `black` sie schreibt: in
- * doppelten Anführungszeichen, außer der Text enthält davon mehr als
- * einfache; dann in einfachen, weil das weniger Schrägstriche braucht.
- */
-export function py(text) {
-  const count = (char) => text.split(char).length - 1;
-  const quote = count('"') > count("'") ? "'" : '"';
-  let body = "";
-  for (const char of text) {
-    const code = char.codePointAt(0);
-    if (char === "\\") body += "\\\\";
-    else if (char === quote) body += "\\" + quote;
-    else if (char === "\n") body += "\\n";
-    else if (char === "\t") body += "\\t";
-    else if (char === "\r") body += "\\r";
-    else if (code < 32 || code === 127) body += "\\x" + code.toString(16).padStart(2, "0");
-    else body += char;
-  }
-  return quote + body + quote;
-}
-
-/** Der Block `<VORSILBE>_MAP`. */
-export function mapBlock(map) {
-  return `${map.variable}_MAP = r"""${mapText(map)}"""\n`;
-}
-
-/** Der Block `<VORSILBE>_PROTOTYPES`, in der Form, die `black` stehen lässt. */
-export function roomsBlock(map) {
-  if (!map.rooms.length) return `${map.variable}_PROTOTYPES = _finish({})\n`;
-  const out = [`${map.variable}_PROTOTYPES = _finish(`, "    {"];
-  const rooms = [...map.rooms].sort((a, b) => b.y - a.y || a.x - b.x);
-  for (const room of rooms) {
-    out.push(`        (${room.x}, ${room.y}): {`);
-    out.push(`            "key": ${py(room.key)},`);
-    out.push(`            "desc": ${py(room.desc)},`);
-    const entries = [];
-    for (const detail of room.details) {
-      for (const word of detail.words) entries.push([word, detail.text]);
-    }
-    if (entries.length) {
-      out.push('            "attrs": [');
-      out.push("                (");
-      out.push('                    "details",');
-      out.push("                    {");
-      for (const [word, text] of entries) out.push(`                        ${py(word)}: ${py(text)},`);
-      out.push("                    },");
-      out.push("                ),");
-      out.push("            ],");
-    }
-    out.push("        },");
-  }
-  out.push("    }", ")");
-  return out.join("\n") + "\n";
-}
-
-/** "BAUMBAR_KELLER" -> "BaumbarKeller", für die Namen der Klassen. */
-function camel(variable) {
-  return variable
-    .toLowerCase()
-    .split("_")
-    .filter(Boolean)
-    .map((part) => part[0].toUpperCase() + part.slice(1))
-    .join("");
-}
-
-/**
- * Die Namen der Klassen aller Übergänge: `<Von>To<Nach>`, bei mehreren
- * Übergängen zwischen denselben Karten mit dem Zeichen dahinter.
- *
- * @returns {Map} Übergang (Objekt) -> Name der Klasse.
- */
-function transitionNames(project) {
-  const variableOf = new Map(project.maps.map((map) => [map.zcoord, map.variable]));
-  const names = new Map();
-  const count = new Map();
-  const plain = [];
-  for (const map of project.maps) {
-    for (const transition of map.transitions) {
-      const target = transition.target ? variableOf.get(transition.target.zcoord) : "";
-      const name = `${camel(map.variable)}To${camel(target || "Nirgendwo")}`;
-      plain.push([transition, name]);
-      count.set(name, (count.get(name) || 0) + 1);
-    }
-  }
-  for (const [transition, name] of plain) {
-    names.set(transition, count.get(name) > 1 ? name + transition.symbol : name);
-  }
-  return names;
-}
-
-/** Der Block mit den Klassen aller Übergänge und der Legende je Karte. */
-export function transitionsBlock(project) {
-  const names = transitionNames(project);
-  const out = [];
-  for (const map of project.maps) {
-    for (const transition of map.transitions) {
-      const target = transition.target;
-      out.push(`class ${names.get(transition)}(xymap_legend.TransitionMapNode):`);
-      out.push(
-        `    """Auf der Karte \`${map.zcoord}\`: Übergang \`${transition.symbol}\` nach \`${target ? target.zcoord : "?"}\`."""`,
-      );
-      out.push("");
-      out.push(`    symbol = ${py(transition.symbol)}`);
-      out.push(
-        target
-          ? `    target_map_xyz = (${target.x}, ${target.y}, ${py(target.zcoord)})`
-          : "    target_map_xyz = None  # Ziel fehlt",
-      );
-      out.push("", "");
-    }
-  }
-  out.push('# Die Legende je Karte, für den Eintrag "legend" in ihrem Wörterbuch:');
-  for (const map of project.maps) {
-    const legend = map.transitions
-      .map((transition) => `${py(transition.symbol)}: ${names.get(transition)}`)
-      .join(", ");
-    out.push(`# ${map.variable}: "legend": {${legend}},`);
-  }
-  return out.join("\n") + "\n";
 }
 
 /**
@@ -318,19 +174,12 @@ export function detailHints(room) {
 export function problems(project) {
   const found = [];
   const zcoords = project.maps.map((map) => map.zcoord);
-  const variables = project.maps.map((map) => map.variable);
   project.maps.forEach((map, index) => {
     const name = map.zcoord || `Karte ${index + 1}`;
     if (!/^[a-z0-9_]+$/.test(map.zcoord)) {
       found.push(`${name}: Der Name der Karte darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
     }
     if (zcoords.indexOf(map.zcoord) !== index) found.push(`${name}: Der Name der Karte kommt doppelt vor.`);
-    if (!/^[A-Z][A-Z0-9_]*$/.test(map.variable)) {
-      found.push(`${name}: Die Vorsilbe der Blöcke darf nur Großbuchstaben, Ziffern und _ enthalten.`);
-    }
-    if (variables.indexOf(map.variable) !== index) {
-      found.push(`${name}: Die Vorsilbe der Blöcke kommt doppelt vor.`);
-    }
     const taken = cells(map);
     for (const room of map.rooms) {
       const at = `${name}, Raum (${room.x}, ${room.y})`;

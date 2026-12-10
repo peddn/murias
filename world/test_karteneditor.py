@@ -2,17 +2,22 @@
 Tests für die Seite des Karteneditors auf der Webseite des Spiels
 (`web/website/views/karteneditor.py`). Der Editor selbst wird mit Vite
 gebaut und hat seine eigenen Tests (`tools/karteneditor`, `npm test`); hier
-wird nur geprüft, wer ihn zu sehen bekommt und was ausgeliefert wird.
+wird geprüft, wer ihn zu sehen bekommt, was ausgeliefert wird und wie er
+Karten auf dem Server liest und speichert.
 
     evennia test --settings settings.py world
 
 """
 
+import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
 from evennia.utils.test_resources import EvenniaTest
+
+from . import karten
+from .test_karten import OBEN, UNTEN, project
 
 
 class TestEditorPage(EvenniaTest):
@@ -99,3 +104,121 @@ class TestEditorPage(EvenniaTest):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 503)
         self.assertIn("npm run build", self.body(response))
+
+
+class TestEditorApi(EvenniaTest):
+    """Karten auf dem Server lesen und speichern, unter `/karteneditor/api/karten/`."""
+
+    url = "/karteneditor/api/karten/"
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name) / "karten"
+        self.folder.mkdir()
+        self.good = project(OBEN, UNTEN)
+        (self.folder / "probe.json").write_text(karten.dump(self.good), encoding="utf-8")
+        (self.folder / "kaputt.json").write_text("kein json", encoding="utf-8")
+        (self.folder / "notiz.txt").write_text("keine Karte", encoding="utf-8")
+        (self.folder.parent / "geheim.json").write_text(karten.dump(self.good), encoding="utf-8")
+        patcher = patch("web.website.views.karteneditor.MAP_DIR", self.folder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def builder(self):
+        """Meldet das Konto als Builder auf der Webseite an."""
+        self.account.permissions.add("Builder")
+        self.client.force_login(self.account)
+
+    def put(self, name, data):
+        """Schickt eine Karte zum Speichern."""
+        body = data if isinstance(data, str) else json.dumps(data)
+        return self.client.put(f"{self.url}{name}/", body, content_type="application/json")
+
+    def test_only_builders_get_an_answer(self):
+        for url in (self.url, self.url + "probe/"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 401, url)
+            self.assertIn("angemeldet", response.json()["error"])
+        self.assertEqual(self.put("probe", self.good).status_code, 401)
+        self.account.permissions.clear()
+        self.account.permissions.add("Player")
+        self.client.force_login(self.account)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.put("probe", self.good).status_code, 403)
+        self.assertEqual(karten.read(self.folder / "probe.json"), self.good)
+
+    def test_list(self):
+        self.builder()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        # nur Kartendateien; was sich nicht lesen lässt, wird trotzdem genannt
+        self.assertEqual(
+            response.json(),
+            {
+                "files": [
+                    {"name": "kaputt", "maps": [], "error": "kaputt.json ist kein gültiges JSON"},
+                    {"name": "probe", "maps": ["oben", "unten"]},
+                ]
+            },
+        )
+
+    def test_read(self):
+        self.builder()
+        response = self.client.get(self.url + "probe/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), self.good)
+        self.assertEqual(self.client.get(self.url + "fehlt/").status_code, 404)
+        self.assertEqual(self.client.get(self.url + "kaputt/").status_code, 400)
+
+    def test_save(self):
+        self.builder()
+        changed = json.loads(json.dumps(self.good))
+        changed["maps"][0]["rooms"][0]["key"] = "Größerer Raum"
+        response = self.put("probe", changed)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"saved": "probe"})
+        path = self.folder / "probe.json"
+        self.assertEqual(karten.read(path), changed)
+        # in der Form des Editors, Umlaute lesbar
+        self.assertEqual(path.read_text(encoding="utf-8"), karten.dump(changed))
+        self.assertEqual(
+            sorted(p.name for p in self.folder.iterdir()),
+            sorted(["kaputt.json", "notiz.txt", "probe.json"]),
+        )
+
+    def test_save_a_new_file(self):
+        self.builder()
+        self.assertEqual(self.put("neu_2", self.good).status_code, 200)
+        self.assertEqual(karten.read(self.folder / "neu_2.json"), self.good)
+
+    def test_bad_maps_are_not_saved(self):
+        self.builder()
+        before = (self.folder / "probe.json").read_text(encoding="utf-8")
+        bad = json.loads(json.dumps(self.good))
+        bad["maps"][0]["transitions"][0]["target"] = None
+        response = self.put("probe", bad)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Das Ziel fehlt", response.json()["error"])
+        response = self.put("probe", "kein json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("kein gültiges JSON", response.json()["error"])
+        self.assertEqual((self.folder / "probe.json").read_text(encoding="utf-8"), before)
+
+    def test_names_stay_inside_the_folder(self):
+        self.builder()
+        for name in ("../geheim", "Probe", "pro be", "probe.json", "a/b"):
+            with self.subTest(name=name):
+                self.assertEqual(self.client.get(f"{self.url}{name}/").status_code, 404)
+                self.assertEqual(self.put(name, self.good).status_code, 404)
+        self.assertEqual(
+            sorted(p.name for p in self.folder.iterdir()),
+            sorted(["kaputt.json", "notiz.txt", "probe.json"]),
+        )
+
+    def test_other_methods_are_refused(self):
+        self.builder()
+        self.assertEqual(self.client.post(self.url, {}).status_code, 405)
+        self.assertEqual(self.client.delete(self.url + "probe/").status_code, 405)
+        self.assertTrue((self.folder / "probe.json").exists())

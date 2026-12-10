@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as api from "../lib/api.js";
 import { toJson } from "../lib/karten.js";
 import { useEditorStore } from "./editor.js";
 
@@ -164,5 +165,83 @@ describe("Laden", () => {
     expect(store.filename).toBe("welt.json");
     expect(store.map.rooms[0].key).toBe("Raum");
     expect(toJson(store.project)).toBe(text);
+  });
+});
+
+describe("Karten auf dem Server", () => {
+  const FILE = {
+    format: "murias-karten",
+    version: 1,
+    maps: [{ zcoord: "keller", rooms: [{ x: 0, y: 0, key: "Raum", desc: "x", details: [] }], transitions: [], links: [] }],
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(api, "listFiles").mockResolvedValue([{ name: "baumbar", maps: ["keller"] }]);
+  });
+
+  it("merkt sich, was gespeichert ist", async () => {
+    store.markSaved();
+    expect(store.dirty).toBe(false);
+    click("room", 0, 0);
+    expect(store.dirty).toBe(true);
+    const write = vi.spyOn(api, "writeFile").mockResolvedValue({ saved: "neu" });
+    expect(await store.saveToServer("neu")).toBe(true);
+    expect(write).toHaveBeenCalledWith("neu", toJson(store.project));
+    expect(store.dirty).toBe(false);
+    expect([store.serverName, store.filename]).toEqual(["neu", "neu.json"]);
+    expect(store.status).toBe("Auf dem Server gespeichert: neu.json");
+    expect(store.files).toEqual([{ name: "baumbar", maps: ["keller"] }]);
+    // ohne Namen speichert es wieder dorthin
+    store.selectedRoom.key = "Anders";
+    expect(store.dirty).toBe(true);
+    await store.saveToServer();
+    expect(write).toHaveBeenLastCalledWith("neu", toJson(store.project));
+  });
+
+  it("speichert nicht unter einem unpassenden Namen und meldet die Absage des Servers", async () => {
+    const write = vi.spyOn(api, "writeFile").mockRejectedValue(new Error("Das Ziel fehlt."));
+    expect(await store.saveToServer("Neu!")).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    click("room", 0, 0);
+    expect(await store.saveToServer("neu")).toBe(false);
+    expect(store.status).toBe("Nicht gespeichert: Das Ziel fehlt.");
+    expect(store.dirty).toBe(true);
+    expect(store.serverName).toBe("");
+  });
+
+  it("lädt eine Datei vom Server", async () => {
+    vi.spyOn(api, "readFile").mockResolvedValue(FILE);
+    click("room", 4, 4);
+    expect(await store.loadFromServer("baumbar")).toBe(true);
+    expect(store.map.zcoord).toBe("keller");
+    expect([store.serverName, store.filename, store.dirty]).toEqual(["baumbar", "baumbar.json", false]);
+    expect(store.status).toBe("„baumbar“ vom Server geladen.");
+  });
+
+  it("behält den Stand, wenn das Laden scheitert", async () => {
+    vi.spyOn(api, "readFile").mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
+    click("room", 4, 4);
+    expect(await store.loadFromServer("baumbar")).toBe(false);
+    expect(store.map.rooms).toHaveLength(1);
+    expect(store.status).toBe("Nicht geladen: Der Server ist nicht erreichbar.");
+    api.readFile.mockResolvedValue({ format: "anders" });
+    expect(await store.loadFromServer("baumbar")).toBe(false);
+    expect(store.serverName).toBe("");
+  });
+
+  it("kommt ohne Server aus", async () => {
+    api.listFiles.mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
+    await store.refreshFiles();
+    expect(store.files).toEqual([]);
+    expect(store.status).toContain("nicht zu erreichen");
+  });
+
+  it("eine eingelesene Datei gehört noch nicht zum Server", () => {
+    store.serverName = "baumbar";
+    expect(store.load(toJson(FILE), "eigene.json")).toBe(true);
+    expect([store.serverName, store.dirty]).toEqual(["", false]);
+    store.reset();
+    expect([store.serverName, store.dirty]).toEqual(["", false]);
   });
 });

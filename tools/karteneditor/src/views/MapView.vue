@@ -2,7 +2,6 @@
 import { watch } from "vue";
 import { useRouter } from "vue-router";
 
-import ExportBlocks from "../components/ExportBlocks.vue";
 import MapGrid from "../components/MapGrid.vue";
 import MapSettings from "../components/MapSettings.vue";
 import MapTabs from "../components/MapTabs.vue";
@@ -12,7 +11,7 @@ import ToolBar from "../components/ToolBar.vue";
 import TransitionForm from "../components/TransitionForm.vue";
 import { useEditorStore } from "../stores/editor.js";
 
-/** Die Ansicht einer Karte: links das Gitter, rechts die Felder und Blöcke. */
+/** Die Ansicht einer Karte: links das Gitter, rechts die Felder des Gewählten. */
 const props = defineProps({ index: { type: String, required: true } });
 
 const store = useEditorStore();
@@ -46,7 +45,6 @@ watch(
         <h2 class="panel-title">Nichts ausgewählt</h2>
         <p class="text-sm">Einen Raum oder Übergang anklicken, um ihn zu bearbeiten.</p>
       </section>
-      <ExportBlocks />
     </aside>
   </main>
 </template>

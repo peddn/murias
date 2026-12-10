@@ -101,9 +101,11 @@ erklären, besprechen, Fragen beantworten.
   gemeinsamen Durchgehen; Plan und Stand stehen dort am Anfang. Nach jedem
   besprochenen Teil den Abschnitt schreiben und den Stand nachziehen.
 - `docs/karteneditor.md` beschreibt den Karteneditor
-  (`tools/karteneditor`, Vue; Tests dort mit `npm test`). Karten mit einer JSON-Datei unter
-  `world/nereid/karten/` werden dort geändert und die Blöcke der
-  Python-Datei daraus exportiert, nie nur in der Python-Datei.
+  (`tools/karteneditor`, Vue; Tests dort mit `npm test`). Die Karten
+  stehen als JSON-Dateien unter `world/nereid/karten/`; das Spiel liest
+  sie über `world/karten.py`. Der Besitzer bearbeitet sie im Editor auf
+  der VM und committet von dort; vor Änderungen an einer Kartendatei den
+  Stand von `main` holen.
 - `docs/welt.md` hält Welt und Hintergrundgeschichte fest: Orte, Figuren,
   Erzählung, so wie der Besitzer sie vorgibt. Was er dazu sagt, dort
   notieren; nichts dazuerfinden, Offenes als offen kennzeichnen.

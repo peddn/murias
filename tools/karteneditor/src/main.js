@@ -16,12 +16,16 @@ const store = useEditorStore();
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   if (saved) store.restore(saved);
+  else store.markSaved();
 } catch {
   // nichts gemerkt oder kein Speicher: leer anfangen
+  store.markSaved();
 }
+store.refreshFiles();
 store.$subscribe((_mutation, state) => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ project: state.project, filename: state.filename }));
+    const { project, filename, serverName, savedText } = state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ project, filename, serverName, savedText }));
   } catch {
     // ohne Speicher geht es auch
   }

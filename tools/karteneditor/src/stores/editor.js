@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 
+import * as api from "../lib/api.js";
 import * as karten from "../lib/karten.js";
 
 /** Unter diesem Namen merkt sich der Browser den Stand zwischen zwei Besuchen. */
@@ -20,6 +21,12 @@ export const useEditorStore = defineStore("editor", {
     /** Der gewählte Raum oder Übergang: { kind: "room" | "transition", x, y }. */
     selected: null,
     filename: "karten.json",
+    /** Der Name der Kartendatei auf dem Server (ohne ".json"), wenn es eine ist. */
+    serverName: "",
+    /** Der Text der Datei beim letzten Laden oder Speichern; daran hängt `dirty`. */
+    savedText: "",
+    /** Die Kartendateien auf dem Server, wie `api.listFiles` sie nennt. */
+    files: [],
     /** Die letzte Meldung an den Benutzer. */
     status: "",
   }),
@@ -30,6 +37,12 @@ export const useEditorStore = defineStore("editor", {
       return karten.cells(this.map);
     },
     problems: (state) => karten.problems(state.project),
+    /** Der Text der Datei zum jetzigen Stand. */
+    text: (state) => karten.toJson(state.project),
+    /** Ob es Änderungen gibt, die noch nicht gespeichert sind. */
+    dirty() {
+      return this.text !== this.savedText;
+    },
     selectedRoom() {
       const selected = this.selected;
       if (!selected || selected.kind !== "room") return null;
@@ -66,7 +79,70 @@ export const useEditorStore = defineStore("editor", {
       this.current = 0;
       this.selected = null;
       this.filename = filename;
+      this.serverName = "";
+      this.savedText = this.text;
       this.say("Geladen.");
+      return true;
+    },
+
+    /** Merkt sich, dass der jetzige Stand gespeichert ist. */
+    markSaved() {
+      this.savedText = this.text;
+    },
+
+    /** Holt die Liste der Kartendateien vom Server. */
+    async refreshFiles() {
+      try {
+        this.files = await api.listFiles();
+      } catch (error) {
+        this.files = [];
+        this.say("Die Karten auf dem Server sind nicht zu erreichen: " + error.message);
+      }
+    },
+
+    /**
+     * Lädt eine Kartendatei vom Server.
+     *
+     * @returns {Promise<boolean>} Ob es geklappt hat.
+     */
+    async loadFromServer(name) {
+      let data;
+      try {
+        data = await api.readFile(name);
+      } catch (error) {
+        this.say("Nicht geladen: " + error.message);
+        return false;
+      }
+      if (!this.load(JSON.stringify(data), `${name}.json`)) return false;
+      this.serverName = name;
+      this.say(`„${name}“ vom Server geladen.`);
+      return true;
+    },
+
+    /**
+     * Speichert den Stand als Kartendatei auf dem Server.
+     *
+     * @param {string} [name] Der Name der Datei; sonst der, unter dem sie
+     *   geladen oder zuletzt gespeichert wurde.
+     * @returns {Promise<boolean>} Ob es geklappt hat.
+     */
+    async saveToServer(name = this.serverName) {
+      if (!api.FILE_NAME.test(name)) {
+        this.say("Der Name der Datei darf nur Kleinbuchstaben, Ziffern und _ enthalten.");
+        return false;
+      }
+      const text = this.text;
+      try {
+        await api.writeFile(name, text);
+      } catch (error) {
+        this.say("Nicht gespeichert: " + error.message);
+        return false;
+      }
+      this.serverName = name;
+      this.filename = `${name}.json`;
+      this.savedText = text;
+      this.say(`Auf dem Server gespeichert: ${name}.json`);
+      await this.refreshFiles();
       return true;
     },
 
@@ -75,6 +151,8 @@ export const useEditorStore = defineStore("editor", {
       try {
         this.project = karten.normalize(saved.project);
         this.filename = saved.filename || this.filename;
+        this.serverName = saved.serverName || "";
+        this.savedText = saved.savedText || "";
       } catch {
         // nichts Brauchbares gemerkt: leer anfangen
       }
@@ -85,6 +163,8 @@ export const useEditorStore = defineStore("editor", {
       this.current = 0;
       this.selected = null;
       this.filename = "karten.json";
+      this.serverName = "";
+      this.savedText = this.text;
       this.say("");
     },
 
@@ -98,7 +178,7 @@ export const useEditorStore = defineStore("editor", {
     /** @returns {number} Die Nummer der neuen Karte. */
     addMap() {
       const number = this.project.maps.length + 1;
-      this.project.maps.push(karten.emptyMap(`karte${number}`, `KARTE${number}`));
+      this.project.maps.push(karten.emptyMap(`karte${number}`));
       return this.project.maps.length - 1;
     },
 

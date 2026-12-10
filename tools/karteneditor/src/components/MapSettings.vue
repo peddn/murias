@@ -29,10 +29,6 @@ async function remove() {
         @input="store.renameMap($event.target.value)"
       />
     </label>
-    <label class="text-sm">
-      Vorsilbe der Blöcke
-      <input v-model.trim="store.map.variable" class="field w-32" type="text" data-test="variable" />
-    </label>
     <button class="btn" data-test="delete-map" @click="remove">Karte löschen</button>
     <div class="flex items-center gap-1 text-sm">
       Karte verschieben:

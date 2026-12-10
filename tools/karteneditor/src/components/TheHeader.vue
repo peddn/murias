@@ -1,14 +1,57 @@
 <script setup>
+import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import { FILE_NAME } from "../lib/api.js";
 import { forgetFile, openFile, saveFile } from "../lib/files.js";
-import { toJson } from "../lib/karten.js";
 import { useEditorStore } from "../stores/editor.js";
 
+/**
+ * Die Kopfzeile: Karten auf dem Server laden und speichern, daneben das
+ * Ein- und Ausführen als Datei auf dem eigenen Rechner.
+ */
 const store = useEditorStore();
 const router = useRouter();
 
-async function open() {
+/** Die in der Liste gewählte Datei auf dem Server. */
+const chosen = ref(store.serverName);
+watch(
+  () => store.serverName,
+  (name) => (chosen.value = name),
+);
+
+/** Fragt nach, bevor ungespeicherte Änderungen verloren gehen. */
+function mayDiscard() {
+  return !store.dirty || confirm("Es gibt ungespeicherte Änderungen. Verwerfen?");
+}
+
+async function loadFromServer() {
+  if (!chosen.value) return store.say("Erst eine Datei in der Liste wählen.");
+  if (!mayDiscard()) return;
+  if (await store.loadFromServer(chosen.value)) {
+    forgetFile();
+    router.push("/karte/0");
+  }
+}
+
+async function saveToServer() {
+  let name = store.serverName;
+  if (!name) {
+    name = prompt("Unter welchem Namen speichern? (Kleinbuchstaben, Ziffern, _)", "");
+    if (name === null) return;
+    name = name.trim();
+    if (!FILE_NAME.test(name)) {
+      return store.say("Der Name der Datei darf nur Kleinbuchstaben, Ziffern und _ enthalten.");
+    }
+    if (store.files.some((file) => file.name === name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) {
+      return;
+    }
+  }
+  await store.saveToServer(name);
+}
+
+async function importFile() {
+  if (!mayDiscard()) return;
   try {
     const file = await openFile();
     if (file && store.load(file.text, file.name)) router.push("/karte/0");
@@ -17,16 +60,10 @@ async function open() {
   }
 }
 
-async function save(askForPlace) {
+async function exportFile() {
   try {
-    const saved = await saveFile(toJson(store.project), store.filename, askForPlace);
-    if (!saved) return;
-    store.filename = saved.name;
-    store.say(
-      saved.downloaded
-        ? "Als Download gespeichert. Die Datei an ihren Platz im Repository legen."
-        : "Gespeichert.",
-    );
+    const saved = await saveFile(store.text, store.filename, false);
+    if (saved) store.say(saved.downloaded ? "Als Datei heruntergeladen." : "Als Datei gespeichert.");
   } catch (error) {
     store.say("Nicht gespeichert: " + error.message);
   }
@@ -43,11 +80,34 @@ function startOver() {
 <template>
   <header class="flex flex-wrap items-center gap-2 border-b border-neutral-300 px-3 py-2">
     <h1 class="mr-3 text-base font-bold">Karteneditor</h1>
-    <button class="btn" data-test="open" @click="open">Datei öffnen …</button>
-    <button class="btn" data-test="save" @click="save(false)">Speichern</button>
-    <button class="btn" data-test="save-as" @click="save(true)">Speichern unter …</button>
+
+    <label class="flex items-center gap-1 text-sm">
+      Auf dem Server:
+      <select v-model="chosen" class="field w-44" data-test="server-file">
+        <option value="">(Datei wählen)</option>
+        <option v-for="file in store.files" :key="file.name" :value="file.name" :disabled="Boolean(file.error)">
+          {{ file.name }}{{ file.error ? " (nicht lesbar)" : ` (${file.maps.length})` }}
+        </option>
+      </select>
+    </label>
+    <button class="btn" data-test="server-load" @click="loadFromServer">Laden</button>
+    <button class="btn" :class="{ 'btn-active': store.dirty }" data-test="server-save" @click="saveToServer">
+      Speichern
+    </button>
+    <span class="text-sm" data-test="filename">
+      {{ store.serverName ? `${store.serverName}.json` : "noch nicht auf dem Server" }}
+    </span>
+    <span v-if="store.dirty" class="text-sm text-amber-700" data-test="dirty">● ungespeichert</span>
+
+    <span class="mx-1 text-neutral-300">|</span>
+    <button class="btn" title="Eine Kartendatei vom eigenen Rechner einlesen" data-test="import" @click="importFile">
+      Datei einlesen …
+    </button>
+    <button class="btn" title="Den Stand als Datei auf den eigenen Rechner holen" data-test="export" @click="exportFile">
+      Als Datei holen
+    </button>
     <button class="btn" data-test="new" @click="startOver">Neu</button>
-    <span class="text-sm" data-test="filename">{{ store.filename }}</span>
-    <span class="text-sm text-neutral-600" data-test="status">{{ store.status }}</span>
+
+    <span class="basis-full text-sm text-neutral-600" data-test="status">{{ store.status }}</span>
   </header>
 </template>

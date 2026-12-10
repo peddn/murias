@@ -58,6 +58,8 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - `tools/karteneditor/` – Karteneditor für das XYZGrid (Vue, gebaut mit
   Vite), auf der Webseite des Spiels unter `/karteneditor/` (nur für
   Builder); Bauen und Bedienung in `docs/karteneditor.md`.
+- `world/karten.py` – liest die Kartendateien des Editors
+  (`world/nereid/karten/*.json`) und baut daraus, was das XYZGrid braucht.
 - `tools/play.py` – kleiner Telnet-Client, um einen laufenden Server per Skript
   zu bespielen.
 
