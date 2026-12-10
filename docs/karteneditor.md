@@ -366,6 +366,14 @@ eines Bestands leben, etwa „keller“. In der Werkzeugleiste unter
 Ein Revier darf über mehrere Karten gehen. Am einzelnen Raum lässt es
 sich auch unter „Revier und feste Gegner“ wählen.
 
+**Umbenennen und löschen:** der Knopf **…** an einem Eintrag der Legende.
+Das Fenster nennt, wie viele Räume und Bestände dazugehören.
+**Umbenennen** zieht alle Räume und Bestände mit. **Löschen** nimmt das
+Revier allen Räumen auf allen Karten und streicht seine Bestände;
+Rückgängig holt alles zurück. Im Spiel bleiben Gegner, die dort schon
+leben, stehen; sie wachsen nur nicht mehr nach. Ein Revier verschwindet
+auch von selbst, sobald kein Raum und kein Bestand es mehr benutzt.
+
 **Bestände.** Rechts in der Liste „Bestände“ legt **+ Bestand** einen an;
 ein Klick auf eine Zeile klappt sie auf:
 

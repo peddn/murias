@@ -1,16 +1,16 @@
 <script setup>
-import { computed, watch } from "vue";
+import { watch } from "vue";
 import { useRouter } from "vue-router";
 
 import MapGrid from "../components/MapGrid.vue";
 import MapSettings from "../components/MapSettings.vue";
 import MapTabs from "../components/MapTabs.vue";
 import ProblemList from "../components/ProblemList.vue";
-import ColorLegend from "../components/ColorLegend.vue";
 import RoomForm from "../components/RoomForm.vue";
 import StockList from "../components/StockList.vue";
 import TemplateForm from "../components/TemplateForm.vue";
 import TemplateList from "../components/TemplateList.vue";
+import TerritoryLegend from "../components/TerritoryLegend.vue";
 import ToolBar from "../components/ToolBar.vue";
 import TransitionForm from "../components/TransitionForm.vue";
 import { useEditorStore } from "../stores/editor.js";
@@ -23,15 +23,6 @@ const props = defineProps({ index: { type: String, required: true } });
 
 const store = useEditorStore();
 const router = useRouter();
-
-/** Die Reviere mit Farbe und Zahl der Räume, für die Legende unter dem Gitter. */
-const territoryLegend = computed(() =>
-  store.territories.map((name) => ({
-    name,
-    color: store.territoryColors.get(name),
-    count: store.territoryUse[name] || 0,
-  })),
-);
 
 // Die Adresse bestimmt die gezeigte Karte; gibt es die Nummer nicht, wird
 // die Adresse berichtigt.
@@ -55,13 +46,7 @@ watch(
       </section>
       <section class="panel overflow-auto">
         <MapGrid />
-        <ColorLegend
-          title="Reviere"
-          :entries="territoryLegend"
-          :active="store.tool === 'territory' ? store.territoryBrush : ''"
-          test-id="territory-legend"
-          @pick="store.paintTerritory"
-        />
+        <TerritoryLegend />
       </section>
       <ProblemList />
     </div>
