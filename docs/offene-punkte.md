@@ -387,12 +387,6 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     Goblinsoldat und Goblinhäuptling galten; Mehrfachkämpfe gegen die
     verstärkte Riesenratte und Riesenassel sind nicht neu gerechnet.
 - **Aufgefallen, nicht behoben:**
-  - `schau` zählte gleiche Gegner im Raum einzeln und ohne
-    Eigenschaftswort auf. Behoben im Contrib `german`
-    (`get_display_characters`): „Personen: Anna, eine graue Riesenratte
-    und zwei braune Riesenratten“. Liegt im Fork auf
-    `claude/optimistic-cori-eb65v6` und muss nach `feature/german`; ohne
-    das sieht man Varianten im Raum nicht. 93 Tests im Contrib (geprüft).
   - Die Auswahlliste bei mehreren Treffern („1. Riesenratte, 2.
     Riesenratte“) nennt weiter nur den bloßen Namen; das macht Evennias
     Kern über `get_display_name`.
