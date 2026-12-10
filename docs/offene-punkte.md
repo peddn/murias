@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 304 Tests, dazu 53 im
+nichts liegt halb fertig. In *murias* hat `main` 309 Tests, dazu 59 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -33,6 +33,7 @@ diesem Abschnitt):
 - Der Karteneditor lädt beim Öffnen frisch vom Server, statt einen im
   Browser gemerkten Stand zu zeigen, und überschreibt eine Datei, die sich
   seit dem Laden geändert hat, nur nach Rückfrage.
+- Der Karteneditor hat einen Knopf „Ins Spiel bringen“ (nur Developer).
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -50,8 +51,8 @@ der Satz je Volk (`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
 **Danach geplant**, in dieser Reihenfolge, jedes erst auf sein Wort:
 Bestände und Nachwachsen (Paket 2), Tür und Loch (Paket 3), Vorkommen
 (Paket 4), Herstellen mit Rezepten (Paket 5). Der Plan steht unten unter
-„Laufendes Vorhaben: der erste Dungeon“. Beim Karteneditor denkbar: ein
-Knopf, der die Karte ins Spiel bringt, und die Wildnis.
+„Laufendes Vorhaben: der erste Dungeon“. Beim Karteneditor denkbar: eine
+Anzeige für `git` und die Wildnis.
 
 **Auf der VM nach einem Mergen:** `git pull`; hat sich der Editor
 geändert, in `tools/karteneditor` `npm ci` und `npm run build`; dann
@@ -520,7 +521,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 53 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 59 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -584,9 +585,32 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   - Am Wegwerf-Server von Anfang bis Ende ausprobiert (10.12.2026): im
     Editor laden, ändern, speichern, `evennia xyzgrid add`, `spawn`,
     `reload`, im Spiel nachsehen und durch die Übergänge gehen.
-  - **Denkbar als Nächstes, erst auf Zuruf des Besitzers:** ein Knopf,
-    der die Karte ins Spiel bringt; ein Knopf oder eine Anzeige für
-    `git`; die Wildnis (Wildlands) im Editor, dafür ist der Router da.
+  - **Ins Spiel bringen per Knopf** (10.12.2026; Entscheidungen des
+    Besitzers: nur mit der Berechtigung Developer, Ungespeichertes wird
+    vorher gespeichert). `POST /karteneditor/api/karten/<name>/ins-spiel/`
+    (`api_publish` in `web/website/views/karteneditor.py`) führt im
+    Ordner des Spiels `python -m evennia xyzgrid add world.nereid.<name>`
+    und `… xyzgrid spawn` (mit `Y` als Eingabe) als eigene Prozesse aus,
+    genau wie von Hand, und lädt den Server eine Sekunde nach der Antwort
+    neu (`portal_restart_server`, wie `reload` im Spiel). Erfolg erkennt
+    er an den Sätzen „Added (or readded)“ und „spawn complete“ in der
+    Ausgabe, weil der Launcher auch bei Fehlern mit 0 endet. Zu einer
+    Datei gehört das Modul gleichen Namens in `world.nereid`
+    (`MAP_PACKAGE`). Der Editor wartet, bis die Liste der Dateien eine
+    andere Kennung des Servers nennt (`SERVER_INSTANCE`, entsteht bei
+    jedem Start neu), höchstens zwei Minuten. Am Wegwerf-Server im
+    Browser ausprobiert (frische Datenbank, Raum geändert, Knopf, nach
+    8 Sekunden „ist im Spiel“, im Spiel nachgesehen, Übergang in den
+    Keller benutzt). Nicht am laufenden Server geprüft: der graue Knopf
+    für ein Konto ohne Developer (nur in den Tests).
+  - Nebenbei gefunden: Evennias Tests geben dem Testkonto die Berechtigung
+    Developer; die Tests „nur für Builder“ liefen deshalb bisher als
+    Developer. `builder()` in `world/test_karteneditor.py` leert jetzt
+    vorher die Berechtigungen.
+  - **Denkbar als Nächstes, erst auf Zuruf des Besitzers:** ein Knopf
+    oder eine Anzeige für `git`; die Wildnis (Wildlands) im Editor, dafür
+    ist der Router da; eine aus der Datei gestrichene Karte beim Ins-Spiel-
+    Bringen mit `xyzgrid delete` aus dem Spiel nehmen.
   - Schwachstelle: Wird eine ganze Karte aus der Datei gestrichen, ohne
     sie vorher mit `evennia xyzgrid delete` aus dem Spiel zu nehmen,
     scheitert das XYZGrid beim nächsten Neuladen an der Karte, die es

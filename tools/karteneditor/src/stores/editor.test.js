@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as api from "../lib/api.js";
 import { toJson } from "../lib/karten.js";
-import { HISTORY_LIMIT, TYPING_PAUSE, useEditorStore } from "./editor.js";
+import { HISTORY_LIMIT, POLL_INTERVAL, RELOAD_TIMEOUT, TYPING_PAUSE, useEditorStore } from "./editor.js";
 
 let store;
 
@@ -168,6 +168,8 @@ describe("Laden", () => {
   });
 });
 
+const LIST = [{ name: "baumbar", maps: ["keller"], module: "world.nereid.baumbar" }];
+
 describe("Karten auf dem Server", () => {
   const FILE = {
     format: "murias-karten",
@@ -177,7 +179,7 @@ describe("Karten auf dem Server", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(api, "listFiles").mockResolvedValue([{ name: "baumbar", maps: ["keller"] }]);
+    vi.spyOn(api, "listFiles").mockResolvedValue({ files: LIST, developer: false, instance: "1" });
   });
 
   it("merkt sich, was gespeichert ist", async () => {
@@ -192,7 +194,7 @@ describe("Karten auf dem Server", () => {
     expect(store.dirty).toBe(false);
     expect([store.serverName, store.filename, store.serverVersion]).toEqual(["neu", "neu.json", '"v1"']);
     expect(store.status).toBe("Auf dem Server gespeichert: neu.json");
-    expect(store.files).toEqual([{ name: "baumbar", maps: ["keller"] }]);
+    expect(store.files).toEqual(LIST);
     // ohne Namen speichert es wieder dorthin, mit der Fassung von eben
     store.selectedRoom.key = "Anders";
     expect(store.dirty).toBe(true);
@@ -256,7 +258,7 @@ describe("Karten auf dem Server", () => {
     await store.start("baumbar");
     expect(read).toHaveBeenCalledWith("baumbar");
     expect([store.map.zcoord, store.serverName, store.dirty, store.canUndo]).toEqual(["keller", "baumbar", false, false]);
-    expect(store.files).toEqual([{ name: "baumbar", maps: ["keller"] }]);
+    expect(store.files).toEqual(LIST);
   });
 
   it("beginnt leer, ohne Datei oder wenn sie sich nicht laden lässt", async () => {
@@ -271,7 +273,7 @@ describe("Karten auf dem Server", () => {
   it("kommt ohne Server aus", async () => {
     api.listFiles.mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
     await store.refreshFiles();
-    expect(store.files).toEqual([]);
+    expect([store.files, store.mayPublish]).toEqual([[], false]);
     expect(store.status).toContain("nicht zu erreichen");
   });
 
@@ -430,5 +432,81 @@ describe("Rückgängig und Wiederholen", () => {
     }
     expect(undone).toBe(HISTORY_LIMIT);
     expect(store.map.zcoord).toBe("karte_4");
+  });
+});
+
+describe("Ins Spiel bringen", () => {
+  const FILE = {
+    format: "murias-karten",
+    version: 1,
+    maps: [{ zcoord: "keller", rooms: [{ x: 0, y: 0, key: "Raum", desc: "x", details: [] }], transitions: [], links: [] }],
+  };
+
+  beforeEach(async () => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers();
+    vi.spyOn(api, "listFiles").mockResolvedValue({ files: LIST, developer: true, instance: "alt" });
+    vi.spyOn(api, "readFile").mockResolvedValue({ data: FILE, version: '"v1"' });
+    await store.start("baumbar");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("weiß, ob die Datei ins Spiel kann und ob das Konto es darf", async () => {
+    expect([store.mayPublish, store.publishable, store.serverInstance]).toEqual([true, true, "alt"]);
+    api.listFiles.mockResolvedValue({ files: [{ ...LIST[0], module: null }], developer: false, instance: "alt" });
+    await store.refreshFiles();
+    expect([store.mayPublish, store.publishable]).toEqual([false, false]);
+    store.reset();
+    expect(store.publishable).toBe(false);
+  });
+
+  it("bringt die Datei ins Spiel und wartet, bis der Server neu geladen hat", async () => {
+    const publish = vi
+      .spyOn(api, "bringIntoGame")
+      .mockResolvedValue({ done: "baumbar", output: "$ evennia xyzgrid add …", instance: "alt" });
+    const running = store.bringIntoGame();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(publish).toHaveBeenCalledWith("baumbar");
+    expect(store.publishing).toBe(true);
+    expect(store.status).toContain("lädt neu");
+    // eine Weile antwortet noch der alte Server, dann keiner, dann der neue
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL);
+    api.listFiles.mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL);
+    expect(store.publishing).toBe(true);
+    api.listFiles.mockResolvedValue({ files: LIST, developer: true, instance: "neu" });
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL);
+    expect(await running).toBe("done");
+    expect([store.publishing, store.serverInstance]).toEqual([false, "neu"]);
+    expect(store.status).toBe("„baumbar“ ist im Spiel.");
+    expect(store.output).toBe("$ evennia xyzgrid add …");
+  });
+
+  it("meldet, wenn ein Befehl scheitert, mit seiner Ausgabe", async () => {
+    const failed = Object.assign(new Error("evennia xyzgrid spawn ist gescheitert."), { status: 500, output: "Traceback" });
+    vi.spyOn(api, "bringIntoGame").mockRejectedValue(failed);
+    expect(await store.bringIntoGame()).toBe("failed");
+    expect(store.status).toBe("Nicht ins Spiel gebracht: evennia xyzgrid spawn ist gescheitert.");
+    expect([store.output, store.publishing]).toEqual(["Traceback", false]);
+  });
+
+  it("gibt das Warten irgendwann auf", async () => {
+    vi.spyOn(api, "bringIntoGame").mockResolvedValue({ done: "baumbar", output: "", instance: "alt" });
+    const running = store.bringIntoGame();
+    await vi.advanceTimersByTimeAsync(RELOAD_TIMEOUT + POLL_INTERVAL);
+    expect(await running).toBe("failed");
+    expect(store.status).toContain("evennia status");
+    expect(store.publishing).toBe(false);
+  });
+
+  it("nur eine Datei, die auf dem Server liegt", async () => {
+    const publish = vi.spyOn(api, "bringIntoGame");
+    store.reset();
+    expect(await store.bringIntoGame()).toBe("failed");
+    expect(publish).not.toHaveBeenCalled();
+    expect(store.status).toContain("Erst");
   });
 });

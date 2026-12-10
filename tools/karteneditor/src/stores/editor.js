@@ -19,6 +19,15 @@ export const OLD_STORAGE_KEY = "murias-karteneditor";
 export const HISTORY_LIMIT = 100;
 /** Nach so vielen Millisekunden ohne Tastendruck beginnt beim Tippen ein neuer Schritt. */
 export const TYPING_PAUSE = 1000;
+/** So oft (in Millisekunden) fragt der Editor, ob der Server neu geladen hat. */
+export const POLL_INTERVAL = 1000;
+/** So lange (in Millisekunden) wartet er darauf höchstens. */
+export const RELOAD_TIMEOUT = 120000;
+
+/** Wartet eine Weile. */
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 /**
  * Der Stand des Editors: das Projekt (der Inhalt der JSON-Datei), die
@@ -47,6 +56,14 @@ export const useEditorStore = defineStore("editor", {
     savedText: "",
     /** Die Kartendateien auf dem Server, wie `api.listFiles` sie nennt. */
     files: [],
+    /** Ob das Konto Dateien ins Spiel bringen darf (Berechtigung Developer). */
+    mayPublish: false,
+    /** Die Kennung des laufenden Servers; nach einem Neuladen eine andere. */
+    serverInstance: "",
+    /** Ob gerade eine Datei ins Spiel gebracht wird. */
+    publishing: false,
+    /** Die Ausgabe der Befehle beim letzten Versuch, eine Datei ins Spiel zu bringen. */
+    output: "",
     /** Die letzte Meldung an den Benutzer. */
     status: "",
 
@@ -74,6 +91,9 @@ export const useEditorStore = defineStore("editor", {
     dirty() {
       return this.text !== this.savedText;
     },
+    /** Ob die offene Datei ein Kartenmodul hat und sich so ins Spiel bringen lässt. */
+    publishable: (state) =>
+      Boolean(state.serverName && state.files.find((file) => file.name === state.serverName)?.module),
     canUndo: (state) => state.past.length > 0,
     canRedo: (state) => state.future.length > 0,
     selectedRoom() {
@@ -198,10 +218,69 @@ export const useEditorStore = defineStore("editor", {
     /** Holt die Liste der Kartendateien vom Server. */
     async refreshFiles() {
       try {
-        this.files = await api.listFiles();
+        const list = await api.listFiles();
+        this.files = list.files;
+        this.mayPublish = Boolean(list.developer);
+        this.serverInstance = list.instance || "";
       } catch (error) {
         this.files = [];
+        this.mayPublish = false;
         this.say("Die Karten auf dem Server sind nicht zu erreichen: " + error.message);
+      }
+    },
+
+    /**
+     * Bringt die offene Datei ins Spiel, so wie sie auf dem Server liegt:
+     * Der Server führt `evennia xyzgrid add` und `spawn` aus und lädt sich
+     * neu. Danach wartet der Editor, bis der neue Server antwortet.
+     *
+     * Ungespeichertes nimmt das nicht mit; die Oberfläche speichert vorher.
+     *
+     * @returns {Promise<string>} "done" oder "failed".
+     */
+    async bringIntoGame() {
+      const name = this.serverName;
+      if (!name) {
+        this.say("Erst auf dem Server speichern; ins Spiel kommt die Datei, wie sie dort liegt.");
+        return "failed";
+      }
+      this.publishing = true;
+      this.output = "";
+      this.say(`„${name}“ wird ins Spiel gebracht …`);
+      try {
+        let answer;
+        try {
+          answer = await api.bringIntoGame(name);
+        } catch (error) {
+          this.output = error.output || "";
+          this.say("Nicht ins Spiel gebracht: " + error.message);
+          return "failed";
+        }
+        this.output = answer.output;
+        this.say("Der Server lädt neu …");
+        for (let waited = 0; waited < RELOAD_TIMEOUT; waited += POLL_INTERVAL) {
+          await wait(POLL_INTERVAL);
+          let list;
+          try {
+            list = await api.listFiles();
+          } catch {
+            // während des Neuladens antwortet niemand
+            continue;
+          }
+          if (list.instance === answer.instance) continue;
+          this.files = list.files;
+          this.mayPublish = Boolean(list.developer);
+          this.serverInstance = list.instance;
+          this.say(`„${name}“ ist im Spiel.`);
+          return "done";
+        }
+        this.say(
+          `Der Server hat nach ${RELOAD_TIMEOUT / 1000} Sekunden nicht neu geladen. ` +
+            "Auf der VM nachsehen: evennia status.",
+        );
+        return "failed";
+      } finally {
+        this.publishing = false;
       }
     },
 

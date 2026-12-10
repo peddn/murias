@@ -10,7 +10,13 @@ from django.urls import path
 
 from evennia.web.website.urls import urlpatterns as evennia_website_urlpatterns
 
-from web.website.views.karteneditor import api_map, api_maps, api_unknown, karteneditor
+from web.website.views.karteneditor import (
+    api_map,
+    api_maps,
+    api_publish,
+    api_unknown,
+    karteneditor,
+)
 
 # add patterns here
 urlpatterns = [
@@ -19,6 +25,7 @@ urlpatterns = [
     # Seite und seine gebauten Dateien
     path("karteneditor/api/karten/", api_maps),
     path("karteneditor/api/karten/<str:name>/", api_map),
+    path("karteneditor/api/karten/<str:name>/ins-spiel/", api_publish),
     path("karteneditor/api/<path:rest>", api_unknown),
     path("karteneditor/", karteneditor, name="karteneditor"),
     path("karteneditor/<path:path>", karteneditor),
