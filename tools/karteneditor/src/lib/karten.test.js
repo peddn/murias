@@ -163,7 +163,7 @@ describe("Bestände in der Datei", () => {
 
 describe("Türen und Durchgänge", () => {
   it("behält die Angaben einer Tür und eines Durchgangs", () => {
-    const door = { gx: 1, gy: 0, symbol: "-", feature: "door", closed: false, noun: "Gitter", gender: "n", key: "k", locked: false };
+    const door = { gx: 1, gy: 0, symbol: "-", feature: "door", closed: false, noun: "Gitter", gender: "n", key: "k", desc: "Text.", locked: false };
     const passage = {
       gx: 3,
       gy: 0,

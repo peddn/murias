@@ -38,7 +38,7 @@
  *
  * Ein Weg kann einen Zusatz haben (`feature`), der die Ausgänge an seinen
  * Enden verändert: "door" eine Tür (wahlweise `noun`, `gender`, `closed`,
- * `key`, `locked`), "passage" ein Durchgang, durch den man nur mit einer
+ * `key`, `locked`, `desc`), "passage" ein Durchgang, durch den man nur mit einer
  * seiner Eingaben kommt (`commands`; wahlweise `mobs`, `text_self`,
  * `text_others`, `text_arrive`).
  *
@@ -105,7 +105,7 @@ function featureOf(link) {
     for (const field of ["closed", "locked"]) {
       if (typeof link[field] === "boolean") result[field] = link[field];
     }
-    for (const field of ["noun", "gender", "key"]) {
+    for (const field of ["noun", "gender", "key", "desc"]) {
       if (link[field]) result[field] = String(link[field]);
     }
     return result;

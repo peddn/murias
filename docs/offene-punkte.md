@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 349 Tests, dazu 107 im
+nichts liegt halb fertig. In *murias* hat `main` 352 Tests, dazu 107 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -377,6 +377,19 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
        Durchgänge gesetzt und ins Spiel gebracht; per Telnet ab- und
        aufgeschlossen, durchgegangen, beide Eingaben eines Durchgangs und
        andere Schreibweise.
+     - Nachgebaut (10.12.2026, Wunsch des Besitzers): eine Tür hat eine
+       Beschreibung (`desc`, bei `schau tür` vor dem Zustand); ein
+       Durchgang ist für die Suche gesperrt (`PassageExit.access` für
+       `search`, auch für Superuser), `schau runter` verrät ihn nicht.
+     - Fehler im ersten gemergten Stand, behoben am 10.12.2026: Beim
+       zweiten „Ins Spiel bringen“ legte das XYZGrid neben jeder Tür und
+       jedem Durchgang einen zweiten Ausgang an. Es erkennt vorhandene
+       Ausgänge nur unter den Unterklassen von `XYZExit`, die Python schon
+       geladen hat, und `evennia xyzgrid spawn` läuft als eigener Prozess,
+       in dem `typeclasses/exits.py` nicht geladen war. `karten.build` lädt
+       die Klassen jetzt; die doppelten Ausgänge löscht das XYZGrid beim
+       nächsten `spawn` selbst („deleting duplicate“), die ältere Tür mit
+       ihrem Zustand bleibt. Am Wegwerf-Server nachgestellt und geprüft.
      - Offen: der Wirt; eine Probe beim Klettern; was Gegner an Türen und
        Durchgängen tun, sobald sie umherlaufen. `runter` an einem
        Durchgang ergibt Evennias „Der Befehl 'runter' ist nicht
