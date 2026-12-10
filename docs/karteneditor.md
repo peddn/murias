@@ -400,13 +400,10 @@ dort gerade Spieler stehen (`world/reset.py`, die Zeit steht dort in
 jede Tür in einem Raum des Reviers auf beiden Seiten in ihren
 Anfangszustand zurück (geschlossen, abgeschlossen wie in der Karte); wer
 daneben steht, liest „Die Tür schließt sich.“ und „Im Schloss dreht sich
-ein Schlüssel.“. Und es verfallen alle Schlüssel, die zu diesem Revier
-gehören, wo immer sie gerade sind, auch im Gepäck eines Spielers („Der
-Schlüssel verfällt.“). Zu welchem Revier ein Schlüssel gehört, steht in
-seinem Prototyp (`_schluessel(..., revier="keller")` in
-`world/prototypes.py`); ohne Angabe verfällt er nie. Gegner setzt der
-Reset nicht zurück, sie wachsen nach ihren Beständen nach. Ein Revier,
-das neu gemalt wurde, ist erst nach einer vollen Runde dran.
+ein Schlüssel.“. Gegner und Dinge setzt der Reset nicht zurück; Gegner
+wachsen nach ihren Beständen nach. Ein Revier, das neu gemalt wurde, ist
+erst nach einer vollen Runde dran. Eine Tür setzt der Reset nur zurück,
+wenn ihr Raum zu einem Revier gehört.
 
 Die Hinweise unter dem Gitter melden einen Bestand ohne Raum in seinem
 Revier, eine fehlende oder unbekannte Gegnerart und eine Sollzahl oder
@@ -439,7 +436,10 @@ Ein Weg kann eine **Tür** oder ein **Durchgang** sein. Mit dem Werkzeug
 - Der **Schlüssel selbst** ist ein Ding in `world/prototypes.py`, gebaut mit
   `_schluessel("kellertuer", key=…, desc=…)`; `KELLERSCHLUESSEL` steht dort
   schon als Platzhalter. Ein Builder erzeugt ihn mit `spawn
-  KELLERSCHLUESSEL`.
+  KELLERSCHLUESSEL`. Ein Schlüssel ist **nur einmal benutzbar**: Nach
+  einmal Ab- oder Aufschließen ist er weg („Der Schlüssel ist
+  verbraucht.“). Einer, der ewig hält, bekommt `single_use=False`; trägt
+  jemand beide Sorten, wird zuerst der dauerhafte benutzt.
 - Ein erneutes „Ins Spiel bringen“ ändert den Zustand einer Tür nicht, die
   schon im Spiel ist (offen, zu, abgeschlossen); Wort und Schlüssel
   schon.

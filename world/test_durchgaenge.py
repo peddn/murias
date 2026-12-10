@@ -305,6 +305,27 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.call(CmdOeffne(), "tür", "Du öffnest die Tür.")
         self.call(CmdSchliesse(), "tür ab", "Erst musst du die Tür schließen.")
 
+    def test_a_key_from_the_prototype_works_only_once(self):
+        from world.prototypes import _schluessel
+
+        key = spawn(_schluessel("kellertuer"))[0]
+        key.location = self.char1
+        self.call(CmdSchliesse(), "tür ab", "Du schließt die Tür ab.|Der Schlüssel ist verbraucht.")
+        self.assertIsNone(key.pk)
+        self.call(CmdSchliesse(), "tür auf", "Dafür brauchst du den passenden Schlüssel.")
+
+    def test_a_lasting_key_is_used_first(self):
+        from world.prototypes import _schluessel
+
+        once = spawn(_schluessel("kellertuer"))[0]
+        once.location = self.char1
+        lasting = spawn(_schluessel("kellertuer", single_use=False))[0]
+        lasting.location = self.char1
+        self.call(CmdSchliesse(), "tür ab", "Du schließt die Tür ab.")
+        self.call(CmdSchliesse(), "tür auf", "Du schließt die Tür auf.")
+        self.assertIsNotNone(once.pk)
+        self.assertIsNotNone(lasting.pk)
+
     def test_a_door_without_a_lock(self):
         plain = self.make_door("north", self.oben, self.unten, door_key="", door_noun="Luke")
         self.call(CmdSchliesse(), "luke ab", "Die Luke hat kein Schloss.")

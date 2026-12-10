@@ -9,13 +9,10 @@ stehen (Entscheidung des Besitzers, 10.12.2026). Gegner betrifft das nicht;
 sie wachsen weiter nach ihren Beständen nach (`world/bestaende.py`).
 
 Was ein Reset für ein Ding bedeutet, entscheidet das Ding selbst in seinem
-Hook `at_revier_reset` (`typeclasses/objects.py`). Aufgerufen wird er
-
-- für alles, was in einem Raum des Reviers liegt oder steht, Ausgänge
-  eingeschlossen: Eine Tür geht in ihren Anfangszustand zurück;
-- für alles, was die Marke des Reviers in der Gruppe `verfall` trägt, wo
-  immer es gerade ist: So ein Ding verfällt, etwa ein Schlüssel, den ein
-  Spieler mitgenommen hat.
+Hook `at_revier_reset`. Aufgerufen wird er für alles, was in einem Raum
+des Reviers liegt oder steht, Ausgänge eingeschlossen; wer den Hook nicht
+hat, bleibt, wie er ist. Bisher hat ihn die Tür (`DoorExit` in
+`typeclasses/exits.py`): Sie geht in ihren Anfangszustand zurück.
 
 Den Takt gibt der Verwalter der Bestände (`Bestaende.at_repeat`); wann
 welches Revier dran ist, merkt er sich in `db.next_reset`.
@@ -32,8 +29,6 @@ from world.wildlands.places import TERRITORY_TAG_CATEGORY
 
 # So viele Sekunden liegen zwischen zwei Resets eines Reviers.
 INTERVAL = 30 * 60
-# In dieser Gruppe tragen Dinge das Revier, mit dessen Reset sie verfallen.
-EXPIRY_TAG_CATEGORY = "verfall"
 
 
 def plan(next_reset, names, now, interval=INTERVAL):
@@ -81,19 +76,15 @@ def territories():
 def reset_territory(name):
     """
     Setzt ein Revier zurück: ruft `at_revier_reset` an allem in seinen
-    Räumen und an allem, was mit ihm verfällt, je Ding einmal.
+    Räumen.
 
     Args:
         name (str): Das Revier.
 
     """
-    things = {}
-    for room in search_tag(name, category=TERRITORY_TAG_CATEGORY):
-        for obj in room.contents:
-            things[obj.id] = obj
-    for obj in search_tag(name, category=EXPIRY_TAG_CATEGORY):
-        things[obj.id] = obj
-    for obj in things.values():
+    for obj in [
+        obj for room in search_tag(name, category=TERRITORY_TAG_CATEGORY) for obj in room.contents
+    ]:
         hook = getattr(obj, "at_revier_reset", None)
         if not hook or not obj.pk:
             continue

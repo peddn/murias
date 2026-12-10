@@ -120,12 +120,29 @@ class DoorExit(PlaceExit):
         """Die Kennung der Schlüssel, die passen; leer, wenn die Tür kein Schloss hat."""
         return self.db.door_key or ""
 
+    def fitting_key(self, holder):
+        """
+        Ein passender Schlüssel, den jemand bei sich trägt; einer, der ewig
+        hält, vor einem, der nur einmal benutzbar ist.
+
+        Args:
+            holder (Object): Wer die Tür ab- oder aufschließen will.
+
+        Returns:
+            Object or None: Der Schlüssel, oder `None`, wenn keiner passt.
+
+        """
+        key_id = self.key_id()
+        keys = [
+            item
+            for item in holder.contents
+            if key_id and item.tags.has(key_id, category=KEY_TAG_CATEGORY)
+        ]
+        return min(keys, key=lambda item: bool(item.db.single_use), default=None)
+
     def fits(self, holder):
         """Sagt, ob jemand einen passenden Schlüssel bei sich trägt."""
-        key_id = self.key_id()
-        return bool(key_id) and any(
-            item.tags.has(key_id, category=KEY_TAG_CATEGORY) for item in holder.contents
-        )
+        return self.fitting_key(holder) is not None
 
     def partner(self):
         """

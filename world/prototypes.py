@@ -530,7 +530,7 @@ def _schluessel(
     gender="m",
     plural="Schlüssel",
     desc="(Beschreibung fehlt.)",
-    revier=None,
+    single_use=True,
 ):
     """
     Ein Schlüssel, der zu den Türen mit der Kennung `fits` passt.
@@ -539,24 +539,22 @@ def _schluessel(
         fits (str): Die Kennung, wie sie im Karteneditor an der Tür steht.
         key, gender, plural (str): Name und Grammatik des Schlüssels.
         desc (str): Seine Beschreibung.
-        revier (str, optional): Mit dem Reset dieses Reviers verfällt der
-            Schlüssel, wo immer er gerade ist (`world/reset.py`). Ohne
-            Angabe hält er ewig.
+        single_use (bool): Der Schlüssel ist nach einmal Ab- oder
+            Aufschließen verbraucht (Entscheidung des Besitzers,
+            10.12.2026). Mit `False` hält er ewig.
 
     Returns:
         dict: Der Prototyp.
 
     """
-    tags = [(fits, "schluessel")]
-    if revier:
-        tags.append((revier, "verfall"))
     return {
         "typeclass": "typeclasses.objects.Object",
         "key": key,
         "gender": gender,
         "plural": plural,
         "desc": desc,
-        "tags": tags,
+        "single_use": single_use,
+        "tags": [(fits, "schluessel")],
     }
 
 

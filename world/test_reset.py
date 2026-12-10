@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from evennia.prototypes.spawner import batch_update_objects_with_prototype, spawn
+from evennia.prototypes.spawner import batch_update_objects_with_prototype
 from evennia.utils import create
 from evennia.utils.test_resources import EvenniaTest
 
@@ -76,12 +76,6 @@ class TestReset(NeutralTexts, EvenniaTest):
         batch_update_objects_with_prototype(prototype, objects=[exit_obj])
         return exit_obj
 
-    def key(self, **more):
-        """Ein Schlüssel aus dem Prototyp, der zur Tür passt."""
-        from world.prototypes import _schluessel
-
-        return spawn(_schluessel("kellertuer", **more))[0]
-
     def test_territories_are_the_painted_ones(self):
         self.assertIn("keller", reset.territories())
 
@@ -107,25 +101,10 @@ class TestReset(NeutralTexts, EvenniaTest):
         reset.reset_territory("keller")
         self.assertFalse(gate.is_closed())
 
-    def test_keys_of_the_territory_expire_wherever_they_are(self):
-        carried = self.key(revier="keller")
-        carried.location = self.char1
-        elsewhere = self.key(revier="keller")
-        elsewhere.location = self.room2
-        with patch.object(self.char1, "msg") as told:
-            reset.reset_territory("keller")
-        self.assertIsNone(carried.pk)
-        self.assertIsNone(elsewhere.pk)
-        self.assertIn("Der Schlüssel verfällt.", told.call_args[0][0])
-
-    def test_other_keys_stay(self):
-        lasting = self.key()
-        lasting.location = self.oben
-        foreign = self.key(revier="hoehle")
-        foreign.location = self.oben
+    def test_things_without_the_hook_stay(self):
+        self.obj1.location = self.oben
         reset.reset_territory("keller")
-        self.assertIsNotNone(lasting.pk)
-        self.assertIsNotNone(foreign.pk)
+        self.assertEqual(self.obj1.location, self.oben)
 
     def test_tick_resets_when_due_even_with_players(self):
         self.down.set_closed(False)
