@@ -57,7 +57,11 @@ def _finish(prototypes):
 
 
 def __getattr__(name):
-    """Übergänge, die die Datenbank noch kennt, die Datei aber nicht mehr."""
+    """
+    Übergänge, die die Datenbank noch kennt, dieses Modul aber nicht mehr;
+    ohne das ließen sich die gespeicherten Karten nicht mehr lesen, siehe
+    `karten.missing_transition`.
+    """
     return karten.missing_transition(__name__, name)
 
 
