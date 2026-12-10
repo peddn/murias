@@ -176,16 +176,35 @@ class TestBuild(SimpleTestCase):
             pickle.loads(pickle.dumps(built))[0]["legend"]["T"].target_map_xyz, (0, 0, "unten")
         )
 
-    def test_a_transition_the_file_no_longer_has_can_still_be_loaded(self):
+    def test_transitions_the_module_no_longer_has_can_still_be_loaded(self):
         from world.nereid import baumbar
 
+        # ein Übergang, der aus der Datei gestrichen wurde
         gone = baumbar.Transition_baumbar_keller_Z
         self.assertTrue(issubclass(gone, xymap_legend.TransitionMapNode))
         self.assertEqual(gone.symbol, "Z")
+        # die Klassen aus der Zeit, als sie von Hand im Modul standen
+        for name in ("BaumbarToKeller", "KellerToBaumbar", "KellerToGaenge", "GaengeToKeller"):
+            self.assertTrue(issubclass(getattr(baumbar, name), xymap_legend.TransitionMapNode))
+        # wonach das XYZGrid ein Kartenmodul sonst fragt, gibt es weiter nicht
+        for name in ("XYMAP_DATA", "gibt_es_nicht", "_privat", "__path__"):
+            with self.subTest(name=name):
+                self.assertFalse(hasattr(baumbar, name))
         with self.assertRaises(AttributeError):
-            baumbar.gibt_es_nicht
-        with self.assertRaises(AttributeError):
-            karten.missing_transition("x", "anderes")
+            karten.missing_transition("x", "ANDERES")
+
+    def test_maps_stored_with_the_old_classes_can_be_read(self):
+        # so lagen die Karten in der Datenbank, bevor das Modul die Datei las:
+        # mit einem Verweis auf world.nereid.baumbar.KellerToGaenge
+        stored = (
+            b"\x80\x04\x95>\x00\x00\x00\x00\x00\x00\x00}\x94\x8c\x06legend\x94}\x94\x8c\x01L\x94"
+            b"\x8c\x14world.nereid.baumbar\x94\x8c\x0eKellerToGaenge\x94\x93\x94ss."
+        )
+        loaded = pickle.loads(stored)
+        self.assertTrue(issubclass(loaded["legend"]["L"], xymap_legend.TransitionMapNode))
+        # und wieder schreiben: Beim Hinzufügen der ersten Karte legt das
+        # XYZGrid die übrigen, noch alten Karten unverändert wieder ab
+        self.assertEqual(pickle.loads(pickle.dumps(loaded)), loaded)
 
     def test_build(self):
         seen = []

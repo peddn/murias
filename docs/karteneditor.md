@@ -119,6 +119,12 @@ evennia reload
 `spawn` fragt nach; mit Enter bestätigen. Hinkommen als Builder:
 `tel (0,1,baumbar)`.
 
+- Scheitert `evennia xyzgrid add` mit „'str' object does not support item
+  assignment“, kann das XYZGrid seine gespeicherten Karten nicht mehr
+  lesen, weil ein Kartenmodul eine Klasse nicht mehr hat, die dort
+  vermerkt ist. Für die Baumbar ist das abgefangen; bei einem neuen
+  Kartenmodul gehört dafür die Funktion `__getattr__` aus
+  `world/nereid/baumbar.py` mit hinein.
 - Räume, die du aus einer Karte gestrichen hast, löscht `spawn` samt
   allem, was darin liegt.
 - Eine ganze Karte, die du aus der Datei gestrichen hast, musst du vorher

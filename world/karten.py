@@ -51,6 +51,9 @@ TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
 _NAME = re.compile(r"[a-z0-9_]+")
 # So heißen die Klassen der Übergänge: Transition_<karte>_<zeichen>.
 _TRANSITION = "Transition_"
+# Der Name einer Klasse, im Unterschied zu einer Konstanten wie XYMAP_DATA:
+# beginnt groß und enthält Kleinbuchstaben.
+_CLASS_NAME = re.compile(r"[A-Z]\w*[a-z]\w*")
 
 
 class MapError(ValueError):
@@ -295,38 +298,55 @@ def legend(entry, module):
 
 def missing_transition(module, name):
     """
-    Steht für einen Übergang ein, den es in der Kartendatei nicht mehr gibt,
-    den die Datenbank aber noch kennt: Wurde in der Datei ein Übergang
-    gestrichen und der Server neu geladen, bevor `evennia xyzgrid add` lief,
-    ließe sich die alte Karte sonst nicht mehr aus der Datenbank lesen.
+    Steht für einen Übergang ein, den es im Kartenmodul nicht mehr gibt, den
+    die Datenbank aber noch kennt.
 
-    Ein Kartenmodul reicht dafür seine unbekannten Namen hierher weiter:
+    Das XYZGrid legt alle Karten samt den Klassen ihrer Übergänge in einem
+    einzigen Wert in der Datenbank ab. Findet es beim Lesen auch nur eine
+    dieser Klassen nicht mehr, ist der ganze Wert unlesbar, und
+    `evennia xyzgrid add` scheitert mit "'str' object does not support item
+    assignment", für alle Karten des Spiels. Das geschieht, wenn in der
+    Kartendatei ein Übergang gestrichen oder sein Zeichen geändert wurde,
+    und es geschah beim Umstieg von den von Hand geschriebenen Klassen
+    (`BaumbarToKeller`) auf die aus der Datei erzeugten.
+
+    Ein Kartenmodul reicht deshalb seine unbekannten Namen hierher weiter:
 
         def __getattr__(name):
             return karten.missing_transition(__name__, name)
+
+    Der Ersatz dient nur dazu, dass sich der alte Wert lesen lässt; das
+    nächste `evennia xyzgrid add` ersetzt ihn durch den Stand der Datei.
 
     Args:
         module (str): Der Name des Kartenmoduls.
         name (str): Der gesuchte Name.
 
     Returns:
-        type: Ein Übergang ohne Ziel, wenn der Name der eines Übergangs ist.
+        type: Ein Übergang ohne Ziel, wenn der Name der einer Klasse sein
+        kann.
 
     Raises:
-        AttributeError: Bei jedem anderen Namen.
+        AttributeError: Bei jedem anderen Namen, etwa einer Konstanten wie
+            `XYMAP_DATA`, nach der das XYZGrid ein Kartenmodul fragt.
 
     """
-    if not name.startswith(_TRANSITION):
+    if not _CLASS_NAME.fullmatch(name):
         raise AttributeError(f"module {module!r} has no attribute {name!r}")
-    return type(
+    node = type(
         name,
         (xymap_legend.TransitionMapNode,),
         {
-            "__doc__": "Ein Übergang, den es in der Kartendatei nicht mehr gibt.",
+            "__doc__": "Ein Übergang, den es im Kartenmodul nicht mehr gibt.",
             "__module__": module,
-            "symbol": name[-1],
+            "symbol": name[-1] if name.startswith(_TRANSITION) else "T",
         },
     )
+    # im Modul eintragen: Solange der alte Wert noch nicht ganz ersetzt ist,
+    # wird er auch wieder geschrieben, und dabei muss unter dem Namen
+    # dieselbe Klasse zu finden sein
+    setattr(sys.modules[module], name, node)
+    return node
 
 
 def build(data, module, finish=None, options=None):

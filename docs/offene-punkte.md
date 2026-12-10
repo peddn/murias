@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 299, dazu 39 im Karteneditor (`npm test`).
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 300, dazu 39 im Karteneditor (`npm test`).
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -517,9 +517,14 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     gibt es nicht mehr. Die Klassen der Übergänge entstehen beim Laden
     und werden in das Kartenmodul eingetragen, weil das XYZGrid die
     Karten in der Datenbank ablegt und Klassen dort nur über Modul und
-    Namen wiederfindet; für Übergänge, die die Datenbank noch kennt, die
-    Datei aber nicht mehr, gibt es einen Ersatz
-    (`karten.missing_transition`).
+    Namen wiederfindet; für Übergänge, die die Datenbank noch kennt, das
+    Modul aber nicht mehr, gibt es einen Ersatz
+    (`karten.missing_transition`). Ohne den Ersatz ist der ganze
+    gespeicherte Wert unlesbar, und `evennia xyzgrid add` scheitert mit
+    „'str' object does not support item assignment“. So geschehen auf
+    der VM am 10.12.2026 beim Umstieg von den von Hand geschriebenen
+    Klassen (`BaumbarToKeller`): Der Ersatz kannte zuerst nur die neuen
+    Namen. Behoben und an einer nachgestellten Datenbank geprüft.
   - **Speichern auf dem Server** (10.12.2026): Der Editor lädt und
     schreibt die Dateien in `world/nereid/karten` über
     `/karteneditor/api/karten/` (nur Builder; geschrieben wird nur, was
