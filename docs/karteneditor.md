@@ -197,6 +197,23 @@ gepunkteten. Im Spiel ist das ein einziger Ausgang.
 links oder unten Platz brauchst. Übergänge anderer Karten, die auf Räume
 dieser Karte zeigen, wandern mit.
 
+## Rückgängig und Wiederholen
+
+**↶ Rückgängig** nimmt den letzten Schritt zurück, **↷ Wiederholen** stellt
+ihn wieder her. Mit der Tastatur: Strg+Z, und Strg+Umschalt+Z oder Strg+Y
+(auf dem Mac mit der Befehlstaste).
+
+- Ein Schritt ist ein Klick auf die Karte, ein Verschieben, eine neue oder
+  gelöschte Karte, eine Einzelheit oder ein Wort.
+- Getipptes in einem Feld zählt als ein Schritt, solange du ohne längere
+  Pause (eine Sekunde) schreibst.
+- Steht der Cursor in einem Textfeld, gehört Strg+Z dem Browser und nimmt
+  wie gewohnt das Getippte in diesem Feld zurück. Die beiden Knöpfe wirken
+  immer auf den Editor.
+- Der Editor merkt sich die letzten 100 Schritte. Der Verlauf beginnt neu,
+  wenn du eine Datei lädst oder die Seite neu lädst; Speichern ändert ihn
+  nicht.
+
 ## Räume beschreiben
 
 Einen Raum auswählen; rechts erscheinen seine Felder.

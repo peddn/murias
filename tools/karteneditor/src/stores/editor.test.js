@@ -1,9 +1,9 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as api from "../lib/api.js";
 import { toJson } from "../lib/karten.js";
-import { useEditorStore } from "./editor.js";
+import { HISTORY_LIMIT, TYPING_PAUSE, useEditorStore } from "./editor.js";
 
 let store;
 
@@ -243,5 +243,151 @@ describe("Karten auf dem Server", () => {
     expect([store.serverName, store.dirty]).toEqual(["", false]);
     store.reset();
     expect([store.serverName, store.dirty]).toEqual(["", false]);
+  });
+});
+
+describe("Rückgängig und Wiederholen", () => {
+  /** Tut etwas und lässt den Verlauf es bemerken, wie es im Editor von selbst geschieht. */
+  function change(action) {
+    action();
+    store.record();
+  }
+
+  function rooms() {
+    return store.map.rooms.map((room) => [room.x, room.y]);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    store.record();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("nimmt Schritte auf der Karte einzeln zurück und stellt sie wieder her", () => {
+    expect([store.canUndo, store.canRedo]).toEqual([false, false]);
+    change(() => click("room", 0, 0));
+    change(() => click("room", 2, 0));
+    change(() => click("auto", 1, 0));
+    expect(store.canUndo).toBe(true);
+    store.undo();
+    expect(store.map.links).toEqual([]);
+    expect(rooms()).toEqual([[0, 0], [1, 0]]);
+    store.undo();
+    expect(rooms()).toEqual([[0, 0]]);
+    expect([store.canUndo, store.canRedo]).toEqual([true, true]);
+    store.redo();
+    store.redo();
+    expect(store.map.links).toEqual([{ gx: 1, gy: 0, symbol: "-" }]);
+    expect(store.canRedo).toBe(false);
+    store.redo();
+    expect(rooms()).toEqual([[0, 0], [1, 0]]);
+    expect(store.status).toBe("Es gibt nichts wiederherzustellen.");
+  });
+
+  it("hat am Anfang nichts zurückzunehmen", () => {
+    store.undo();
+    expect(store.status).toBe("Es gibt nichts zurückzunehmen.");
+    expect(rooms()).toEqual([]);
+  });
+
+  it("verwirft das Wiederherstellbare, sobald etwas Neues geschieht", () => {
+    change(() => click("room", 0, 0));
+    change(() => click("room", 2, 0));
+    store.undo();
+    change(() => click("room", 4, 4));
+    expect(store.canRedo).toBe(false);
+    expect(rooms()).toEqual([[0, 0], [2, 2]]);
+    store.undo();
+    expect(rooms()).toEqual([[0, 0]]);
+  });
+
+  it("fasst eine Tippfolge zu einem Schritt zusammen", () => {
+    change(() => click("room", 0, 0));
+    const type = (text) => change(() => (store.selectedRoom.key = text));
+    type("K");
+    vi.advanceTimersByTime(200);
+    type("Ke");
+    vi.advanceTimersByTime(200);
+    type("Keller");
+    // eine Pause beendet die Folge
+    vi.advanceTimersByTime(TYPING_PAUSE + 1);
+    type("Keller unten");
+    store.undo();
+    expect(store.map.rooms[0].key).toBe("Keller");
+    store.undo();
+    expect(store.map.rooms[0].key).toBe("");
+    store.undo();
+    expect(rooms()).toEqual([]);
+  });
+
+  it("trennt einen Klick von der Tippfolge davor", () => {
+    change(() => click("room", 0, 0));
+    change(() => (store.selectedRoom.key = "Keller"));
+    change(() => click("room", 2, 0));
+    store.undo();
+    expect(store.map.rooms).toHaveLength(1);
+    expect(store.map.rooms[0].key).toBe("Keller");
+  });
+
+  it("bemerkt nichts, wenn sich nichts geändert hat", () => {
+    change(() => click("room", 0, 0));
+    change(() => click("select", 6, 6));
+    change(() => (store.tool = "erase"));
+    store.undo();
+    expect(rooms()).toEqual([]);
+    expect(store.canUndo).toBe(false);
+  });
+
+  it("hält Auswahl und gezeigte Karte gültig", () => {
+    change(() => click("room", 0, 0));
+    change(() => store.show(store.addMap()));
+    change(() => click("room", 2, 2));
+    expect(store.selectedRoom).not.toBeNull();
+    store.undo();
+    expect(store.selectedRoom).toBeNull();
+    store.undo();
+    expect(store.project.maps).toHaveLength(1);
+    expect(store.current).toBe(0);
+  });
+
+  it("gilt auch als ungespeicherte Änderung, in beide Richtungen", () => {
+    store.markSaved();
+    change(() => click("room", 0, 0));
+    expect(store.dirty).toBe(true);
+    store.undo();
+    expect(store.dirty).toBe(false);
+    store.redo();
+    expect(store.dirty).toBe(true);
+  });
+
+  it("beginnt neu, wenn eine Datei geladen oder alles verworfen wird", () => {
+    change(() => click("room", 0, 0));
+    const text = toJson(store.project);
+    change(() => click("room", 2, 0));
+    change(() => store.load(text, "x.json"));
+    expect([store.canUndo, store.canRedo]).toEqual([false, false]);
+    change(() => click("room", 4, 0));
+    change(() => store.reset());
+    expect(store.canUndo).toBe(false);
+    store.undo();
+    expect(rooms()).toEqual([]);
+  });
+
+  it("merkt sich nur eine begrenzte Zahl von Schritten", () => {
+    for (let step = 0; step < HISTORY_LIMIT + 5; step++) {
+      change(() => store.renameMap(`karte_${step}`));
+      vi.advanceTimersByTime(TYPING_PAUSE + 1);
+    }
+    let undone = 0;
+    while (store.canUndo) {
+      store.undo();
+      undone++;
+    }
+    expect(undone).toBe(HISTORY_LIMIT);
+    expect(store.map.zcoord).toBe("karte_4");
   });
 });

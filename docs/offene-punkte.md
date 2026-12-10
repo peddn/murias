@@ -14,7 +14,7 @@ ausprobiert.
 **Stand:** Mit den Pull Requests peddn/evennia#16 und peddn/murias#31
 (beim Schreiben offen, der Besitzer wollte sie gleich mergen) ist alles
 Besprochene eingebracht; nichts liegt halb fertig. Im Fork hat
-`feature/german` dann 93 Tests im Contrib, in *murias* `main` 300, dazu 39 im Karteneditor (`npm test`).
+`feature/german` dann 93 Tests im Contrib, in *murias* `main` 300, dazu 49 im Karteneditor (`npm test`).
 
 **Was der Besitzer als Nächstes vorhat:** erst selbst die Welt
 beschreiben (Gegner, Varianten, Räume der Baumbar und des Kellers, die
@@ -496,7 +496,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 39 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 49 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -510,6 +510,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     verlinkt.
   - Einzelheiten: Liste zum Aufklappen, Wörter als einzelne Marken,
     Abgleich mit der Beschreibung des Raums (10.12.2026).
+  - Rückgängig und Wiederholen (10.12.2026): Der Stand merkt sich bis zu
+    100 frühere Fassungen des Projekts als Text (`record`, `undo`, `redo`
+    in `src/stores/editor.js`); eine Tippfolge zählt als ein Schritt.
+    Der Verlauf übersteht kein Neuladen der Seite.
   - **Das Spiel liest die JSON-Datei selbst** (10.12.2026):
     `world/karten.py` prüft eine Kartendatei und baut daraus Zeichnung,
     Prototypen und Übergänge; `world/nereid/baumbar.py` ruft das nur noch
