@@ -239,9 +239,30 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      Die Bevölkerung eines Reviers hält der Verwalter und setzt Ersatz in
      einen Raum, in dem kein Spieler steht; besondere Gegner werden von
      Hand an einen festen Platz gesetzt und dürfen auch vor Spielern
-     wiederkommen. Für die Wildnis später: Tiere erst entstehen lassen,
-     wenn ein Spieler in die Nähe kommt, weil dort jedes Ding einen Raum
-     belegt.
+     wiederkommen.
+     **Für die Wildnis später** (Vorgaben des Besitzers, 10.12.2026; die
+     frühere Notiz „Tiere erst entstehen lassen, wenn ein Spieler in die
+     Nähe kommt“ ist damit hinfällig): Ein Gegner oder Vorkommen muss nach
+     Verlassen und Wiederbetreten eines Feldes als dasselbe Objekt wieder
+     dort sein; Entstehen und Verschwinden je nach Nähe scheidet aus.
+     Bestände haben also auch in der Wildnis feste Zahlen, mit demselben
+     Verwalter; ein Revier ist dort eine Menge von Koordinaten (etwa eine
+     eigene Kartenebene), gesetzt wird mit `move_obj` des Contribs auf ein
+     Feld ohne Spieler. Die Wildnis bekommt dafür `preserve_items` an: Ein
+     Feld, auf dem etwas liegt oder steht, behält seinen Raum (mit acht
+     Ausgängen, also neun Objekte je belegtem Feld). Ein Raum je Tier oder
+     Vorkommen ist für den Besitzer in Ordnung. So haben Gegner immer
+     einen Ort und können umherlaufen. Aus dem Code des Contribs gelesen,
+     ungeprüft: Mit `preserve_items` aus bleiben Dinge ebenfalls dieselben
+     Objekte, haben aber ohne Spieler keinen Ort; Räume der Wildnis
+     überstehen ein Neuladen (`at_server_start` des Skripts).
+     **Vor dem Bauen am Server prüfen:** wie sich `preserve_items` an der
+     vorhandenen Wildnis einschalten lässt (es steht am Skript, gesetzt
+     beim Anlegen); was mit Leichen, Resten und abgelegten Dingen
+     geschieht (jedes hält seinen Raum, bis es verschwindet; braucht wohl
+     ein Aufräumen); und was umherlaufende Gegner kosten: Das Contrib
+     speichert die Koordinaten aller Dinge in einem einzigen Attribut, das
+     bei jedem Schritt ganz neu geschrieben wird.
      **Mit dem Karteneditor** (Entscheidungen des Besitzers, 10.12.2026):
      Die Regeln stehen in der Kartendatei, nicht in Python: je Datei eine
      Liste der Bestände (Revier, Gegnerart, Sollzahl, Wartezeit), je Raum
@@ -499,6 +520,12 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     unter Spielern.
   - Fliehen als Eigenschaft der Gegner: Bisher entkommt, wer den Raum
     verlässt; manche Gegner sollen später folgen.
+  - Gegner sollen später umherlaufen können (Wunsch des Besitzers,
+    10.12.2026), in Orten wie in der Wildnis. Naheliegend: nur innerhalb
+    ihres Reviers (in Orten über die Marke `revier` am Zielraum), feste
+    Gegner nicht. Ein angriffslustiger Gegner, der in einen Raum mit
+    Spielern kommt, müsste dann selbst angreifen; bisher löst nur die
+    Bewegung eines Spielers den Angriff aus.
   - Mehr als eine Einheit Rohstoff je Rest (ein Plattenpanzer gibt mehr
     Eisen als ein Dolch).
   - `zerlege` an ein Handwerk und ein Werkzeug binden; bisher gelingt es
@@ -1394,3 +1421,7 @@ README des Contribs nennt sie als Voraussetzung.
 - Die Räume eines Bestands heißen „Revier“, nicht „Gebiet“ (das meint im
   Wildlands-System einen ganzen Ort); im Spiel trägt jeder Raum sein
   Revier als Marke in der Gruppe `revier` (10.12.2026).
+- In der Wildnis sind Gegner und Vorkommen feste Objekte, die beim
+  Wiederbetreten eines Feldes dieselben sind; kein Entstehen nach Nähe.
+  Bestände haben dort feste Zahlen; die Wildnis bekommt `preserve_items`
+  an, ein Raum je belegtem Feld ist in Ordnung (10.12.2026).
