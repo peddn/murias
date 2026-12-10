@@ -185,38 +185,59 @@ describe("Karten auf dem Server", () => {
     expect(store.dirty).toBe(false);
     click("room", 0, 0);
     expect(store.dirty).toBe(true);
-    const write = vi.spyOn(api, "writeFile").mockResolvedValue({ saved: "neu" });
-    expect(await store.saveToServer("neu")).toBe(true);
-    expect(write).toHaveBeenCalledWith("neu", toJson(store.project));
+    const write = vi.spyOn(api, "writeFile").mockResolvedValue({ version: '"v1"' });
+    expect(await store.saveToServer("neu")).toBe("saved");
+    // eine neue Datei: keine Fassung, die sie haben müsste
+    expect(write).toHaveBeenCalledWith("neu", toJson(store.project), "");
     expect(store.dirty).toBe(false);
-    expect([store.serverName, store.filename]).toEqual(["neu", "neu.json"]);
+    expect([store.serverName, store.filename, store.serverVersion]).toEqual(["neu", "neu.json", '"v1"']);
     expect(store.status).toBe("Auf dem Server gespeichert: neu.json");
     expect(store.files).toEqual([{ name: "baumbar", maps: ["keller"] }]);
-    // ohne Namen speichert es wieder dorthin
+    // ohne Namen speichert es wieder dorthin, mit der Fassung von eben
     store.selectedRoom.key = "Anders";
     expect(store.dirty).toBe(true);
+    write.mockResolvedValue({ version: '"v2"' });
     await store.saveToServer();
-    expect(write).toHaveBeenLastCalledWith("neu", toJson(store.project));
+    expect(write).toHaveBeenLastCalledWith("neu", toJson(store.project), '"v1"');
+    expect(store.serverVersion).toBe('"v2"');
   });
 
   it("speichert nicht unter einem unpassenden Namen und meldet die Absage des Servers", async () => {
     const write = vi.spyOn(api, "writeFile").mockRejectedValue(new Error("Das Ziel fehlt."));
-    expect(await store.saveToServer("Neu!")).toBe(false);
+    expect(await store.saveToServer("Neu!")).toBe("failed");
     expect(write).not.toHaveBeenCalled();
     click("room", 0, 0);
-    expect(await store.saveToServer("neu")).toBe(false);
+    expect(await store.saveToServer("neu")).toBe("failed");
     expect(store.status).toBe("Nicht gespeichert: Das Ziel fehlt.");
     expect(store.dirty).toBe(true);
     expect(store.serverName).toBe("");
   });
 
   it("lädt eine Datei vom Server", async () => {
-    vi.spyOn(api, "readFile").mockResolvedValue(FILE);
+    vi.spyOn(api, "readFile").mockResolvedValue({ data: FILE, version: '"v1"' });
     click("room", 4, 4);
     expect(await store.loadFromServer("baumbar")).toBe(true);
     expect(store.map.zcoord).toBe("keller");
     expect([store.serverName, store.filename, store.dirty]).toEqual(["baumbar", "baumbar.json", false]);
+    expect(store.serverVersion).toBe('"v1"');
     expect(store.status).toBe("„baumbar“ vom Server geladen.");
+  });
+
+  it("überschreibt nicht, was sich auf dem Server seit dem Laden geändert hat", async () => {
+    vi.spyOn(api, "readFile").mockResolvedValue({ data: FILE, version: '"v1"' });
+    await store.loadFromServer("baumbar");
+    store.map.rooms[0].key = "Anders";
+    const changed = Object.assign(new Error("Die Datei hat sich auf dem Server geändert."), { status: api.CHANGED });
+    const write = vi.spyOn(api, "writeFile").mockRejectedValue(changed);
+    expect(await store.saveToServer()).toBe("changed");
+    expect(write).toHaveBeenCalledWith("baumbar", toJson(store.project), '"v1"');
+    expect(store.dirty).toBe(true);
+    expect(store.serverVersion).toBe('"v1"');
+    // wer es will, überschreibt: ohne Fassung
+    write.mockResolvedValue({ version: '"v3"' });
+    expect(await store.saveToServer("baumbar", { overwrite: true })).toBe("saved");
+    expect(write).toHaveBeenLastCalledWith("baumbar", toJson(store.project), "");
+    expect([store.dirty, store.serverVersion]).toEqual([false, '"v3"']);
   });
 
   it("behält den Stand, wenn das Laden scheitert", async () => {
@@ -225,9 +246,26 @@ describe("Karten auf dem Server", () => {
     expect(await store.loadFromServer("baumbar")).toBe(false);
     expect(store.map.rooms).toHaveLength(1);
     expect(store.status).toBe("Nicht geladen: Der Server ist nicht erreichbar.");
-    api.readFile.mockResolvedValue({ format: "anders" });
+    api.readFile.mockResolvedValue({ data: { format: "anders" }, version: '"v1"' });
     expect(await store.loadFromServer("baumbar")).toBe(false);
-    expect(store.serverName).toBe("");
+    expect([store.serverName, store.serverVersion]).toEqual(["", ""]);
+  });
+
+  it("beginnt mit der zuletzt offenen Datei, frisch vom Server", async () => {
+    const read = vi.spyOn(api, "readFile").mockResolvedValue({ data: FILE, version: '"v1"' });
+    await store.start("baumbar");
+    expect(read).toHaveBeenCalledWith("baumbar");
+    expect([store.map.zcoord, store.serverName, store.dirty, store.canUndo]).toEqual(["keller", "baumbar", false, false]);
+    expect(store.files).toEqual([{ name: "baumbar", maps: ["keller"] }]);
+  });
+
+  it("beginnt leer, ohne Datei oder wenn sie sich nicht laden lässt", async () => {
+    await store.start("");
+    expect([store.map.rooms, store.serverName, store.dirty]).toEqual([[], "", false]);
+    vi.spyOn(api, "readFile").mockRejectedValue(new Error("Eine Kartendatei „weg“ gibt es nicht."));
+    await store.start("weg");
+    expect([store.map.rooms, store.serverName, store.dirty]).toEqual([[], "", false]);
+    expect(store.status).toBe("Nicht geladen: Eine Kartendatei „weg“ gibt es nicht.");
   });
 
   it("kommt ohne Server aus", async () => {
@@ -239,10 +277,13 @@ describe("Karten auf dem Server", () => {
 
   it("eine eingelesene Datei gehört noch nicht zum Server", () => {
     store.serverName = "baumbar";
+    store.serverVersion = '"v1"';
     expect(store.load(toJson(FILE), "eigene.json")).toBe(true);
-    expect([store.serverName, store.dirty]).toEqual(["", false]);
+    expect([store.serverName, store.serverVersion, store.dirty]).toEqual(["", "", false]);
+    store.serverName = "baumbar";
+    store.serverVersion = '"v1"';
     store.reset();
-    expect([store.serverName, store.dirty]).toEqual(["", false]);
+    expect([store.serverName, store.serverVersion, store.dirty]).toEqual(["", "", false]);
   });
 });
 

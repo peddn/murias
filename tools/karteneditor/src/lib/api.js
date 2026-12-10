@@ -3,7 +3,13 @@
  *
  * Die Adressen bedient `web/website/views/karteneditor.py` des Spiels. Jede
  * Funktion wirft bei einem Fehler einen `Error`, dessen Text dem Benutzer
- * gezeigt werden kann.
+ * gezeigt werden kann; sein Feld `status` nennt den Status der Antwort, wenn
+ * der Server geantwortet hat.
+ *
+ * Der Server nennt zu jeder Datei ein Kennzeichen ihrer Fassung (im Kopf
+ * `ETag`). Wer es beim Speichern mitschickt, speichert nur, wenn die Datei
+ * sich seit dem Laden nicht geändert hat; sonst antwortet der Server mit
+ * Status 412 (`CHANGED`).
  */
 
 const BASE = import.meta.env.BASE_URL + "api/karten/";
@@ -11,12 +17,21 @@ const BASE = import.meta.env.BASE_URL + "api/karten/";
 /** Was ein Name einer Kartendatei sein darf (ohne ".json"). */
 export const FILE_NAME = /^[a-z0-9_]+$/;
 
+/** Der Status, mit dem der Server ablehnt, weil die Datei sich geändert hat. */
+export const CHANGED = 412;
+
 /** Das Kennzeichen, mit dem Django Anfragen dieser Seite von fremden unterscheidet. */
 function csrfToken() {
   const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : "";
 }
 
+/**
+ * Fragt den Server.
+ *
+ * @returns {Promise<{data: object, version: string|null}>} Die Antwort und
+ *   das Kennzeichen der Fassung, wenn der Server eines nennt.
+ */
 async function request(path, options = {}) {
   let response;
   try {
@@ -31,10 +46,12 @@ async function request(path, options = {}) {
     // keine Antwort als JSON: unten gibt es eine allgemeine Meldung
   }
   if (!response.ok) {
-    throw new Error((data && data.error) || `Der Server antwortet mit Fehler ${response.status}.`);
+    const error = new Error((data && data.error) || `Der Server antwortet mit Fehler ${response.status}.`);
+    error.status = response.status;
+    throw error;
   }
   if (data === null) throw new Error("Der Server hat nichts Lesbares geantwortet.");
-  return data;
+  return { data, version: response.headers.get("ETag") };
 }
 
 /**
@@ -43,10 +60,15 @@ async function request(path, options = {}) {
  * @returns {Promise<Array>} Je Datei `{ name, maps: [zcoord, …], error? }`.
  */
 export async function listFiles() {
-  return (await request("")).files;
+  return (await request("")).data.files;
 }
 
-/** Der Inhalt einer Kartendatei, ungeprüft. */
+/**
+ * Eine Kartendatei.
+ *
+ * @returns {Promise<{data: object, version: string|null}>} Ihr Inhalt,
+ *   ungeprüft, und das Kennzeichen ihrer Fassung.
+ */
 export function readFile(name) {
   return request(`${encodeURIComponent(name)}/`);
 }
@@ -55,11 +77,13 @@ export function readFile(name) {
  * Speichert eine Kartendatei auf dem Server.
  *
  * @param {string} text Der Text der Datei, wie `toJson` ihn schreibt.
+ * @param {string} [version] Die Fassung, die die Datei noch haben muss; ohne
+ *   sie wird überschrieben.
+ * @returns {Promise<{version: string|null}>} Das Kennzeichen der neuen Fassung.
  */
-export function writeFile(name, text) {
-  return request(`${encodeURIComponent(name)}/`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
-    body: text,
-  });
+export async function writeFile(name, text, version) {
+  const headers = { "Content-Type": "application/json", "X-CSRFToken": csrfToken() };
+  if (version) headers["If-Match"] = version;
+  const answer = await request(`${encodeURIComponent(name)}/`, { method: "PUT", headers, body: text });
+  return { version: answer.version };
 }

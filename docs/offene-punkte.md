@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 300 Tests, dazu 49 im
+nichts liegt halb fertig. In *murias* hat `main` 304 Tests, dazu 53 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -30,6 +30,9 @@ diesem Abschnitt):
   Wiederholen. Die Karten stehen als JSON in `world/nereid/karten/`, das
   Spiel liest sie über `world/karten.py`. Anleitung:
   `docs/karteneditor.md`.
+- Der Karteneditor lädt beim Öffnen frisch vom Server, statt einen im
+  Browser gemerkten Stand zu zeigen, und überschreibt eine Datei, die sich
+  seit dem Laden geändert hat, nur nach Rückfrage.
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -523,7 +526,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 49 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 53 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -561,6 +564,29 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     `/karteneditor/api/karten/` (nur Builder; geschrieben wird nur, was
     `karten.check` annimmt). Committet und gepusht wird von der VM aus,
     von Hand.
+  - **Die Datei auf dem Server ist die Quelle** (10.12.2026, Wunsch des
+    Besitzers): Der Editor merkt sich im Browser nur noch den Namen der
+    zuletzt offenen Datei (`murias-karteneditor-datei` im
+    `localStorage`) und lädt sie beim Öffnen frisch (`start` in
+    `src/stores/editor.js`; die Seite wird erst danach gezeigt, damit die
+    Adresse einer Karte stehen bleibt). Vorher merkte er sich den ganzen
+    Stand und zeigte nach einem `git pull` auf der VM den alten; ein
+    Speichern hätte die neuere Datei ohne Warnung überschrieben. Aus dem
+    alten Eintrag `murias-karteneditor` wird nur der Dateiname gelesen,
+    der Eintrag selbst bleibt unangetastet. Ungespeichertes schützt die
+    Rückfrage des Browsers beim Verlassen (`beforeunload` in
+    `src/App.vue`), nicht mehr eine Kopie.
+  - **Abgleich beim Speichern** (10.12.2026): Der Server nennt zu jeder
+    Datei eine Prüfsumme ihres Inhalts im Kopf `ETag`; der Editor schickt
+    sie beim Speichern als `If-Match` zurück. Hat sich die Datei seitdem
+    geändert, antwortet der Server mit 412 und speichert nicht; der
+    Editor fragt dann, ob er trotzdem überschreiben soll (Entscheidung
+    des Besitzers: fragen, nicht nur ablehnen), und schickt dafür die
+    Anfrage ohne `If-Match`. Am Wegwerf-Server im Browser des Containers
+    ausprobiert (18 Prüfungen: Datei von außen ändern bei offenem
+    Editor, ablehnen, überschreiben, Neuladen mit Ungespeichertem, alter
+    Eintrag im Browser), danach die gespeicherte Datei ins Spiel
+    gebracht.
   - Am Wegwerf-Server von Anfang bis Ende ausprobiert (10.12.2026): im
     Editor laden, ändern, speichern, `evennia xyzgrid add`, `spawn`,
     `reload`, im Spiel nachsehen und durch die Übergänge gehen.

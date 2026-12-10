@@ -3,8 +3,18 @@ import { defineStore } from "pinia";
 import * as api from "../lib/api.js";
 import * as karten from "../lib/karten.js";
 
-/** Unter diesem Namen merkt sich der Browser den Stand zwischen zwei Besuchen. */
-export const STORAGE_KEY = "murias-karteneditor";
+/**
+ * Unter diesem Namen merkt sich der Browser, welche Datei zuletzt offen war;
+ * beim nächsten Besuch wird sie frisch vom Server geladen. Den Stand selbst
+ * merkt er sich nicht: Die Datei auf dem Server ist die Quelle.
+ */
+export const STORAGE_KEY = "murias-karteneditor-datei";
+/**
+ * Hier merkte sich der Browser bis zum 10.12.2026 den ganzen Stand. Gelesen
+ * wird daraus nur noch der Name der Datei; der Eintrag selbst bleibt
+ * unangetastet, falls darin noch etwas Ungespeichertes steht.
+ */
+export const OLD_STORAGE_KEY = "murias-karteneditor";
 /** So viele Schritte lassen sich zurücknehmen. */
 export const HISTORY_LIMIT = 100;
 /** Nach so vielen Millisekunden ohne Tastendruck beginnt beim Tippen ein neuer Schritt. */
@@ -27,6 +37,12 @@ export const useEditorStore = defineStore("editor", {
     filename: "karten.json",
     /** Der Name der Kartendatei auf dem Server (ohne ".json"), wenn es eine ist. */
     serverName: "",
+    /**
+     * Das Kennzeichen der Fassung, die zuletzt vom Server geladen oder dort
+     * gespeichert wurde. Gespeichert wird nur, wenn die Datei auf dem Server
+     * noch diese Fassung hat.
+     */
+    serverVersion: "",
     /** Der Text der Datei beim letzten Laden oder Speichern; daran hängt `dirty`. */
     savedText: "",
     /** Die Kartendateien auf dem Server, wie `api.listFiles` sie nennt. */
@@ -155,6 +171,7 @@ export const useEditorStore = defineStore("editor", {
       this.selected = null;
       this.filename = filename;
       this.serverName = "";
+      this.serverVersion = "";
       this.savedText = this.text;
       this.pending = "reset";
       this.say("Geladen.");
@@ -164,6 +181,18 @@ export const useEditorStore = defineStore("editor", {
     /** Merkt sich, dass der jetzige Stand gespeichert ist. */
     markSaved() {
       this.savedText = this.text;
+    },
+
+    /**
+     * Der Anfang: holt die Liste der Kartendateien und lädt die zuletzt
+     * offene Datei frisch vom Server.
+     *
+     * @param {string} [name] Die Datei, die zuletzt offen war.
+     */
+    async start(name) {
+      await this.refreshFiles();
+      if (name && (await this.loadFromServer(name))) return;
+      this.markSaved();
     },
 
     /** Holt die Liste der Kartendateien vom Server. */
@@ -182,15 +211,16 @@ export const useEditorStore = defineStore("editor", {
      * @returns {Promise<boolean>} Ob es geklappt hat.
      */
     async loadFromServer(name) {
-      let data;
+      let answer;
       try {
-        data = await api.readFile(name);
+        answer = await api.readFile(name);
       } catch (error) {
         this.say("Nicht geladen: " + error.message);
         return false;
       }
-      if (!this.load(JSON.stringify(data), `${name}.json`)) return false;
+      if (!this.load(JSON.stringify(answer.data), `${name}.json`)) return false;
       this.serverName = name;
+      this.serverVersion = answer.version || "";
       this.say(`„${name}“ vom Server geladen.`);
       return true;
     },
@@ -198,41 +228,40 @@ export const useEditorStore = defineStore("editor", {
     /**
      * Speichert den Stand als Kartendatei auf dem Server.
      *
+     * Unter dem Namen, unter dem sie geladen wurde, speichert der Server nur,
+     * wenn die Datei dort sich seitdem nicht geändert hat (etwa durch
+     * `git pull` oder aus einem anderen Fenster). Sonst bleibt alles, wie es
+     * ist, und das Ergebnis ist "changed"; mit `overwrite` wird dann doch
+     * überschrieben.
+     *
      * @param {string} [name] Der Name der Datei; sonst der, unter dem sie
      *   geladen oder zuletzt gespeichert wurde.
-     * @returns {Promise<boolean>} Ob es geklappt hat.
+     * @param {object} [options]
+     * @param {boolean} [options.overwrite] Auch speichern, wenn die Datei
+     *   sich auf dem Server geändert hat.
+     * @returns {Promise<string>} "saved", "changed" oder "failed".
      */
-    async saveToServer(name = this.serverName) {
+    async saveToServer(name = this.serverName, { overwrite = false } = {}) {
       if (!api.FILE_NAME.test(name)) {
         this.say("Der Name der Datei darf nur Kleinbuchstaben, Ziffern und _ enthalten.");
-        return false;
+        return "failed";
       }
       const text = this.text;
+      const version = !overwrite && name === this.serverName ? this.serverVersion : "";
+      let answer;
       try {
-        await api.writeFile(name, text);
+        answer = await api.writeFile(name, text, version);
       } catch (error) {
         this.say("Nicht gespeichert: " + error.message);
-        return false;
+        return error.status === api.CHANGED ? "changed" : "failed";
       }
       this.serverName = name;
+      this.serverVersion = answer.version || "";
       this.filename = `${name}.json`;
       this.savedText = text;
       this.say(`Auf dem Server gespeichert: ${name}.json`);
       await this.refreshFiles();
-      return true;
-    },
-
-    /** Stellt den Stand wieder her, den der Browser sich gemerkt hat. */
-    restore(saved) {
-      try {
-        this.project = karten.normalize(saved.project);
-        this.filename = saved.filename || this.filename;
-        this.serverName = saved.serverName || "";
-        this.savedText = saved.savedText || "";
-        this.pending = "reset";
-      } catch {
-        // nichts Brauchbares gemerkt: leer anfangen
-      }
+      return "saved";
     },
 
     reset() {
@@ -241,6 +270,7 @@ export const useEditorStore = defineStore("editor", {
       this.selected = null;
       this.filename = "karten.json";
       this.serverName = "";
+      this.serverVersion = "";
       this.savedText = this.text;
       this.pending = "reset";
       this.say("");

@@ -22,13 +22,21 @@ unter `/karteneditor/api/karten/`:
 
 Die Dateien liegen in `world/nereid/karten`, also im Ordner des Spiels und
 damit in der Arbeitskopie des Repositorys. Gespeichert wird nur, was
-`world/karten.py` als Kartendatei annimmt. Ins Repository kommt eine
+`world/karten.py` als Kartendatei annimmt.
+
+Damit der Editor keine Datei überschreibt, die sich geändert hat, seit er
+sie geladen hat (etwa durch `git pull` auf der VM oder aus einem zweiten
+Fenster), trägt jede Antwort mit einer Datei ein Kennzeichen ihrer Fassung
+im Kopf `ETag`. Schickt der Editor es beim Speichern im Kopf `If-Match`
+zurück, speichert der Server nur, wenn die Datei noch diese Fassung hat,
+und antwortet sonst mit 412. Ohne `If-Match` wird überschrieben. Ins Repository kommt eine
 Änderung erst mit `git commit` und `git push`; ins Spiel mit
 `evennia xyzgrid add …` und `spawn` (siehe `docs/karteneditor.md`).
 
 """
 
 import functools
+import hashlib
 import json
 import mimetypes
 import os
@@ -127,6 +135,48 @@ def _error(message, status):
     return JsonResponse({"error": message}, status=status)
 
 
+def _version(path):
+    """
+    Das Kennzeichen der Fassung einer Datei, wie es im Kopf `ETag` steht.
+
+    Args:
+        path (Path): Die Datei.
+
+    Returns:
+        str or None: Die Prüfsumme ihres Inhalts in Anführungszeichen, oder
+        `None`, wenn es die Datei nicht gibt.
+
+    """
+    try:
+        return '"' + hashlib.sha256(path.read_bytes()).hexdigest() + '"'
+    except FileNotFoundError:
+        return None
+
+
+def _still_current(request, path):
+    """
+    Sagt, ob eine Datei noch die Fassung hat, die die Anfrage im Kopf
+    `If-Match` nennt.
+
+    Args:
+        request (HttpRequest): Die Anfrage.
+        path (Path): Die Datei.
+
+    Returns:
+        bool: `True`, wenn die Anfrage keine Fassung nennt oder die Datei
+        noch eine der genannten hat.
+
+    """
+    wanted = request.headers.get("If-Match")
+    if not wanted:
+        return True
+    current = _version(path)
+    if current is None:
+        return False
+    tags = {tag.strip().removeprefix("W/") for tag in wanted.split(",")}
+    return "*" in tags or current in tags
+
+
 @_api
 def api_maps(request):
     """
@@ -168,8 +218,11 @@ def api_map(request, name):
             Ziffern, Unterstrich.
 
     Returns:
-        JsonResponse: Der Inhalt der Datei, oder `{"saved": name}`; im
-        Fehlerfall `{"error": …}` mit dem Grund.
+        JsonResponse: Der Inhalt der Datei, oder `{"saved": name}`, beides
+        mit dem Kennzeichen der Fassung im Kopf `ETag`; im Fehlerfall
+        `{"error": …}` mit dem Grund. Nennt ein PUT im Kopf `If-Match` eine
+        Fassung, die die Datei nicht mehr hat, wird nicht gespeichert
+        (Status 412).
 
     """
     if not _NAME.fullmatch(name):
@@ -178,10 +231,13 @@ def api_map(request, name):
     if request.method == "GET":
         if not path.is_file():
             return _error(f"Eine Kartendatei „{name}“ gibt es nicht.", 404)
+        version = _version(path)
         try:
-            return JsonResponse(karten.read(path))
+            response = JsonResponse(karten.read(path))
         except karten.MapError as error:
             return _error(str(error), 400)
+        response["ETag"] = version
+        return response
     if request.method != "PUT":
         return _error("Hier geht nur Lesen und Speichern.", 405)
     try:
@@ -190,6 +246,12 @@ def api_map(request, name):
         return _error("Was hier ankam, ist kein gültiges JSON.", 400)
     except karten.MapError as error:
         return _error(str(error), 400)
+    if not _still_current(request, path):
+        return _error(
+            "Die Datei hat sich auf dem Server geändert, seit du sie geladen hast"
+            " (etwa durch git pull oder in einem anderen Fenster).",
+            412,
+        )
     # erst daneben schreiben, dann austauschen: Bricht das Schreiben ab,
     # bleibt die alte Datei ganz
     handle, temporary = tempfile.mkstemp(dir=MAP_DIR, prefix=f".{name}.", suffix=".tmp")
@@ -200,7 +262,9 @@ def api_map(request, name):
     except OSError as error:
         Path(temporary).unlink(missing_ok=True)
         return _error(f"Die Datei ließ sich nicht schreiben: {error}", 500)
-    return JsonResponse({"saved": name})
+    response = JsonResponse({"saved": name})
+    response["ETag"] = _version(path)
+    return response
 
 
 @_api
