@@ -2,18 +2,23 @@
 import { onBeforeUnmount, onMounted } from "vue";
 import { RouterView } from "vue-router";
 
+import AppDialog from "./components/AppDialog.vue";
+import StatusBar from "./components/StatusBar.vue";
 import TheHeader from "./components/TheHeader.vue";
+import { useDialogStore } from "./stores/dialog.js";
 import { useEditorStore } from "./stores/editor.js";
 
 const store = useEditorStore();
+const dialog = useDialogStore();
 
 /**
  * Strg+Z nimmt zurück, Strg+Umschalt+Z oder Strg+Y stellt wieder her (auf
  * dem Mac mit der Befehlstaste). Steht der Cursor in einem Textfeld, bleibt
  * die Taste beim Browser: Dort nimmt sie das Getippte zurück, wie gewohnt.
+ * Solange eine Rückfrage offen ist, gilt die Taste nicht.
  */
 function onKey(event) {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || dialog.current) return;
   const key = event.key.toLowerCase();
   if (key !== "z" && key !== "y") return;
   if (event.target.closest?.("input, textarea, select")) return;
@@ -45,8 +50,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-neutral-900">
+  <div class="min-h-screen">
     <TheHeader />
+    <StatusBar />
     <RouterView />
+    <AppDialog />
   </div>
 </template>

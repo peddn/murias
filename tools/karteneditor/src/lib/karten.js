@@ -1,14 +1,17 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 1):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 2):
  *
  *   {
- *     "format": "murias-karten", "version": 1,
+ *     "format": "murias-karten", "version": 2,
+ *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
+ *                    "details": [{"words": ["regal"], "text": "…"}]}],
  *     "maps": [{
  *       "zcoord": "baumbar_keller",      Name der Karte im XYZGrid
  *       "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
- *                  "details": [{"words": ["fass"], "text": "…"}]}],
+ *                  "details": [{"words": ["fass"], "text": "…"}],
+ *                  "template": "Kellerraum"}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
  *       "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
@@ -19,12 +22,18 @@
  * dem feinen Gitter (gx, gy), in dem ein Raum (x, y) auf (2x, 2y) liegt; so
  * lässt sich jedes Zeichen der Karte genau festhalten.
  *
+ * Vorlagen gelten für alle Karten der Datei. Ein Raum mit einer Vorlage
+ * übernimmt von ihr, was er selbst leer lässt (`resolveRoom`). Version 1
+ * kannte keine Vorlagen und wird weiter gelesen.
+ *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 1;
+export const VERSION = 2;
+/** Diese Versionen lassen sich lesen. */
+export const VERSIONS = [1, 2];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
@@ -39,7 +48,7 @@ export function emptyMap(zcoord) {
 
 /** Ein leeres Projekt mit einer Karte. */
 export function emptyProject() {
-  return { format: FORMAT, version: VERSION, maps: [emptyMap("karte")] };
+  return { format: FORMAT, version: VERSION, templates: [], maps: [emptyMap("karte")] };
 }
 
 function fail(message) {
@@ -53,19 +62,32 @@ function coordinate(value, limit, what) {
   return value;
 }
 
+/** Name, Beschreibung und Einzelheiten eines Raums oder einer Vorlage in fester Form. */
+function texts(holder) {
+  const details = (holder.details || []).map((detail) => ({
+    words: (detail.words || []).map((word) => String(word)),
+    text: String(detail.text || ""),
+  }));
+  return { key: String(holder.key || ""), desc: String(holder.desc || ""), details };
+}
+
 /**
  * Prüft eingelesene Daten und bringt sie in die feste Form (Reihenfolge der
- * Felder, Sortierung). Wirft einen Fehler mit deutscher Meldung, wenn die
- * Daten nicht zum Format passen.
+ * Felder, Sortierung, jetzige Version). Wirft einen Fehler mit deutscher
+ * Meldung, wenn die Daten nicht zum Format passen.
  */
 export function normalize(data) {
   if (!data || data.format !== FORMAT) {
     fail(`Das ist keine Kartendatei (erwartet: "format": "${FORMAT}").`);
   }
-  if (data.version !== VERSION) {
-    fail(`Unbekannte Version ${JSON.stringify(data.version)}; dieser Editor kennt Version ${VERSION}.`);
+  if (!VERSIONS.includes(data.version)) {
+    fail(`Unbekannte Version ${JSON.stringify(data.version)}; dieser Editor kennt bis Version ${VERSION}.`);
   }
   if (!Array.isArray(data.maps) || !data.maps.length) fail("Die Datei enthält keine Karte.");
+  const templates = (data.templates || []).map((template) => ({
+    name: String(template.name || ""),
+    ...texts(template),
+  }));
   const fine = 2 * SIZE - 1;
   const maps = data.maps.map((map, index) => {
     const where = `Karte ${index + 1}`;
@@ -79,11 +101,9 @@ export function normalize(data) {
       const x = coordinate(room.x, SIZE, `${where}, Raum`);
       const y = coordinate(room.y, SIZE, `${where}, Raum`);
       claim(2 * x, 2 * y, "Raum");
-      const details = (room.details || []).map((detail) => ({
-        words: (detail.words || []).map((word) => String(word)),
-        text: String(detail.text || ""),
-      }));
-      return { x, y, key: String(room.key || ""), desc: String(room.desc || ""), details };
+      const result = { x, y, ...texts(room) };
+      if (room.template) result.template = String(room.template);
+      return result;
     });
     const transitions = (map.transitions || []).map((transition) => {
       const x = coordinate(transition.x, SIZE, `${where}, Übergang`);
@@ -111,7 +131,7 @@ export function normalize(data) {
     // die "variable" aus Dateien der ersten Fassung des Editors entfällt
     return { zcoord: String(map.zcoord || ""), rooms, transitions, links };
   });
-  return { format: FORMAT, version: VERSION, maps };
+  return { format: FORMAT, version: VERSION, templates, maps };
 }
 
 /** Der Text der JSON-Datei zu einem Projekt. */
@@ -131,9 +151,38 @@ export function cells(map) {
 }
 
 /**
+ * Was ein Raum im Spiel ist, mit dem, was er von seiner Vorlage übernimmt.
+ * Dieselbe Regel steht in `resolve` in `world/karten.py`.
+ *
+ * @returns {object} `template` (die Vorlage oder `null`), `key` und `desc`,
+ *   wie sie gelten, `keyInherited` und `descInherited` (ob sie aus der
+ *   Vorlage kommen) und `inherited`: die Einzelheiten der Vorlage, soweit
+ *   der Raum ihre Wörter nicht selbst belegt.
+ */
+export function resolveRoom(room, templates) {
+  const template = (room.template && templates.find((entry) => entry.name === room.template)) || null;
+  const keyInherited = Boolean(template && !room.key.trim());
+  const descInherited = Boolean(template && !room.desc.trim());
+  const own = new Set(room.details.flatMap((detail) => detail.words));
+  const inherited = template
+    ? template.details
+        .map((detail) => ({ words: detail.words.filter((word) => !own.has(word)), text: detail.text }))
+        .filter((detail) => detail.words.length)
+    : [];
+  return {
+    template,
+    key: keyInherited ? template.key : room.key,
+    desc: descInherited ? template.desc : room.desc,
+    keyInherited,
+    descInherited,
+    inherited,
+  };
+}
+
+/**
  * Sagt, ob ein Wort in einer Beschreibung vorkommt, ohne auf Groß- und
  * Kleinschreibung zu achten. Gesucht wird der Wortanfang, damit "fass"
- * auch "Fässer"-los "Fass" und "Fasses" trifft, aber nicht "Anfass".
+ * auch "Fass" und "Fasses" trifft, aber nicht "Anfass".
  */
 export function mentions(desc, word) {
   const needle = word.trim().toLowerCase();
@@ -149,15 +198,19 @@ export function mentions(desc, word) {
 }
 
 /**
- * Was an den Einzelheiten eines Raums auffällt, je Einzelheit.
+ * Was an den Einzelheiten eines Raums oder einer Vorlage auffällt, je
+ * Einzelheit.
  *
+ * @param {object} holder Der Raum oder die Vorlage.
+ * @param {string} [desc] Die Beschreibung, die gilt; bei einem Raum, der sie
+ *   von seiner Vorlage übernimmt, deren Beschreibung.
  * @returns {Array} Je Einzelheit `{ problems: [...], unmentioned: bool }`.
- *   `unmentioned` heißt: Keines ihrer Wörter kommt in der Beschreibung des
- *   Raums vor; ein Spieler findet sie dann kaum.
+ *   `unmentioned` heißt: Keines ihrer Wörter kommt in der Beschreibung vor;
+ *   ein Spieler findet sie dann kaum.
  */
-export function detailHints(room) {
-  const all = room.details.flatMap((detail) => detail.words);
-  return room.details.map((detail) => {
+export function detailHints(holder, desc = holder.desc) {
+  const all = holder.details.flatMap((detail) => detail.words);
+  return holder.details.map((detail) => {
     const problems = [];
     if (!detail.words.length) problems.push("Das Wort fehlt.");
     if (!detail.text.trim()) problems.push("Der Text fehlt.");
@@ -165,14 +218,31 @@ export function detailHints(room) {
       if (all.indexOf(word) !== all.lastIndexOf(word)) problems.push(`„${word}“ kommt doppelt vor.`);
       if (word !== word.toLowerCase()) problems.push(`„${word}“ muss kleingeschrieben sein.`);
     }
-    const unmentioned = detail.words.length > 0 && !detail.words.some((word) => mentions(room.desc, word));
+    const unmentioned = detail.words.length > 0 && !detail.words.some((word) => mentions(desc, word));
     return { problems: [...new Set(problems)], unmentioned };
   });
+}
+
+/** Die Sätze zu den Einzelheiten eines Raums oder einer Vorlage, je Problem einmal. */
+function detailProblems(holder, at, desc) {
+  const hints = detailHints(holder, desc);
+  return [...new Set(hints.flatMap((hint) => hint.problems))].map((problem) => `${at}, Einzelheiten: ${problem}`);
 }
 
 /** Was an einem Projekt noch nicht stimmt, als Liste von Sätzen. */
 export function problems(project) {
   const found = [];
+  const templates = project.templates || [];
+  const names = templates.map((template) => template.name);
+  templates.forEach((template, index) => {
+    if (!template.name.trim()) {
+      found.push("Eine Vorlage hat keinen Namen.");
+      return;
+    }
+    const at = `Vorlage „${template.name}“`;
+    if (names.indexOf(template.name) !== index) found.push(`${at}: Der Name kommt doppelt vor.`);
+    found.push(...detailProblems(template, at));
+  });
   const zcoords = project.maps.map((map) => map.zcoord);
   project.maps.forEach((map, index) => {
     const name = map.zcoord || `Karte ${index + 1}`;
@@ -183,12 +253,11 @@ export function problems(project) {
     const taken = cells(map);
     for (const room of map.rooms) {
       const at = `${name}, Raum (${room.x}, ${room.y})`;
-      if (!room.key.trim()) found.push(`${at}: Der Name fehlt.`);
-      if (!room.desc.trim()) found.push(`${at}: Die Beschreibung fehlt.`);
-      const hints = detailHints(room);
-      for (const problem of new Set(hints.flatMap((hint) => hint.problems))) {
-        found.push(`${at}, Einzelheiten: ${problem}`);
-      }
+      const resolved = resolveRoom(room, templates);
+      if (room.template && !resolved.template) found.push(`${at}: Die Vorlage „${room.template}“ gibt es nicht.`);
+      if (!resolved.key.trim()) found.push(`${at}: Der Name fehlt.`);
+      if (!resolved.desc.trim()) found.push(`${at}: Die Beschreibung fehlt.`);
+      found.push(...detailProblems(room, at, resolved.desc));
       let connected = false;
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {

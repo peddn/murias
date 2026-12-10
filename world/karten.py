@@ -8,15 +8,18 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 1)
+Das Format (Version 2)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 1,
+      "format": "murias-karten", "version": 2,
+      "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
+                     "details": [{"words": ["regal"], "text": "…"}]}],
       "maps": [{
         "zcoord": "baumbar_keller",
         "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
-                   "details": [{"words": ["fass"], "text": "…"}]}],
+                   "details": [{"words": ["fass"], "text": "…"}],
+                   "template": "Kellerraum"}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
         "links": [{"gx": 1, "gy": 2, "symbol": "-"}]
@@ -26,6 +29,12 @@ Das Format (Version 1)
 Räume und Übergänge stehen auf ganzen Koordinaten (x, y). Wege stehen auf
 dem feinen Gitter (gx, gy), in dem ein Raum (x, y) auf (2x, 2y) liegt; so
 lässt sich jedes Zeichen der Zeichnung genau festhalten.
+
+Vorlagen (`templates`) gelten für alle Karten der Datei. Ein Raum mit einer
+Vorlage (`template`, ihr Name) übernimmt von ihr, was er selbst leer lässt:
+Name und Beschreibung, und die Einzelheiten der Vorlage, soweit er kein
+Wort davon selbst belegt. Version 1 kannte keine Vorlagen und wird weiter
+gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -39,7 +48,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 1
+VERSION = 2
+# Diese Versionen lassen sich lesen.
+VERSIONS = (1, 2)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -81,6 +92,17 @@ def _items(holder, field, where):
     return value
 
 
+def _check_texts(holder, at):
+    """Prüft Name, Beschreibung und Einzelheiten eines Raums oder einer Vorlage."""
+    _text(holder.get("key", ""), f"{at}: Der Name")
+    _text(holder.get("desc", ""), f"{at}: Die Beschreibung")
+    for detail in _items(holder, "details", at):
+        words = detail.get("words") if isinstance(detail, dict) else None
+        if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
+            raise MapError(f"{at}: Die Wörter einer Einzelheit sind keine Liste von Texten.")
+        _text(detail.get("text", ""), f"{at}: Der Text einer Einzelheit")
+
+
 def check(data):
     """
     Prüft den Inhalt einer Kartendatei.
@@ -102,10 +124,19 @@ def check(data):
     """
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise MapError(f'Das ist keine Kartendatei (erwartet: "format": "{FORMAT}").')
-    if data.get("version") != VERSION:
+    if data.get("version") not in VERSIONS:
         raise MapError(
-            f"Unbekannte Version {data.get('version')!r}; bekannt ist Version {VERSION}."
+            f"Unbekannte Version {data.get('version')!r}; bekannt ist bis Version {VERSION}."
         )
+    names = set()
+    for template in _items(data, "templates", "Die Datei"):
+        name = template.get("name") if isinstance(template, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            raise MapError("Eine Vorlage braucht einen Namen.")
+        if name in names:
+            raise MapError(f"Der Name der Vorlage „{name}“ kommt doppelt vor.")
+        names.add(name)
+        _check_texts(template, f"Vorlage „{name}“")
     maps = _items(data, "maps", "Die Datei")
     if not maps:
         raise MapError("Die Datei enthält keine Karte.")
@@ -139,15 +170,9 @@ def check(data):
             claim((2 * x, 2 * y), "Raum")
             rooms_of[zcoord].add((x, y))
             at = f"{where}, Raum ({x}, {y})"
-            _text(room.get("key", ""), f"{at}: Der Name")
-            _text(room.get("desc", ""), f"{at}: Die Beschreibung")
-            for detail in _items(room, "details", at):
-                words = detail.get("words") if isinstance(detail, dict) else None
-                if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
-                    raise MapError(
-                        f"{at}: Die Wörter einer Einzelheit sind keine Liste von Texten."
-                    )
-                _text(detail.get("text", ""), f"{at}: Der Text einer Einzelheit")
+            _check_texts(room, at)
+            if "template" in room and room["template"] not in names:
+                raise MapError(f"{at}: Eine Vorlage „{room['template']}“ gibt es nicht.")
         symbols = set()
         for transition in _items(entry, "transitions", where):
             x = _coordinate(transition.get("x"), SIZE, f"{where}, Übergang")
@@ -230,12 +255,48 @@ def map_text(entry):
     return "\n".join(["", header, "", *lines, "", header, ""])
 
 
-def prototypes(entry):
+def _details(holder):
+    """Die Einzelheiten eines Raums oder einer Vorlage als `{wort: text}`."""
+    return {
+        word: detail.get("text", "")
+        for detail in holder.get("details", [])
+        for word in detail["words"]
+    }
+
+
+def resolve(room, templates=()):
+    """
+    Was ein Raum im Spiel ist, mit dem, was er von seiner Vorlage übernimmt.
+
+    Args:
+        room (dict): Ein Raum aus der Datei.
+        templates (list, optional): Die Vorlagen der Datei.
+
+    Returns:
+        tuple: `(key, desc, details)`, die Einzelheiten als `{wort: text}`.
+        Name und Beschreibung kommen aus der Vorlage, wenn sie im Raum leer
+        sind; die Einzelheiten der Vorlage gelten, soweit der Raum kein Wort
+        davon selbst belegt.
+
+    """
+    key, desc = room.get("key", ""), room.get("desc", "")
+    details = _details(room)
+    template = next((t for t in templates if t["name"] == room.get("template")), None)
+    if template:
+        key = key if key.strip() else template.get("key", "")
+        desc = desc if desc.strip() else template.get("desc", "")
+        details = {**_details(template), **details}
+    return key, desc, details
+
+
+def prototypes(entry, templates=()):
     """
     Baut die Prototypen der Räume einer Karte.
 
     Args:
         entry (dict): Eine Karte aus der Datei.
+        templates (list, optional): Die Vorlagen der Datei; ein Raum
+            übernimmt von seiner, was er selbst leer lässt (`resolve`).
 
     Returns:
         dict: `{(x, y): {"key": …, "desc": …}}`; hat der Raum Einzelheiten,
@@ -245,12 +306,8 @@ def prototypes(entry):
     """
     found = {}
     for room in entry.get("rooms", []):
-        prototype = {"key": room.get("key", ""), "desc": room.get("desc", "")}
-        details = {
-            word: detail.get("text", "")
-            for detail in room.get("details", [])
-            for word in detail["words"]
-        }
+        key, desc, details = resolve(room, templates)
+        prototype = {"key": key, "desc": desc}
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype
@@ -375,8 +432,9 @@ def build(data, module, finish=None, options=None):
     """
     check(data)
     built = []
+    templates = data.get("templates", [])
     for entry in data["maps"]:
-        rooms = prototypes(entry)
+        rooms = prototypes(entry, templates)
         area = {
             "zcoord": entry["zcoord"],
             "map": map_text(entry),

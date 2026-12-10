@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 309 Tests, dazu 59 im
+nichts liegt halb fertig. In *murias* hat `main` 312 Tests, dazu 82 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -34,6 +34,8 @@ diesem Abschnitt):
   Browser gemerkten Stand zu zeigen, und überschreibt eine Datei, die sich
   seit dem Laden geändert hat, nur nach Rückfrage.
 - Der Karteneditor hat einen Knopf „Ins Spiel bringen“ (nur Developer).
+- Der Karteneditor hat Vorlagen für Räume (je Datei), Rückfragen in
+  einem eigenen Fenster und ein dunkles, neutrales Aussehen.
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -521,7 +523,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 59 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 82 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -603,6 +605,32 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     8 Sekunden „ist im Spiel“, im Spiel nachgesehen, Übergang in den
     Keller benutzt). Nicht am laufenden Server geprüft: der graue Knopf
     für ein Konto ohne Developer (nur in den Tests).
+  - **Vorlagen für Räume** (10.12.2026; Entscheidungen des Besitzers:
+    echte Vorlagen statt bloßem Kopieren, je Datei statt für alle Dateien
+    gemeinsam, das Werkzeug „Übertragen“ leert die eigenen Texte des
+    Raums). Dateiformat Version 2: `templates` (Name, `key`, `desc`,
+    `details`) und je Raum `template`; Version 1 wird weiter gelesen. Ein
+    Raum übernimmt Name und Beschreibung, wenn sie bei ihm leer sind, und
+    die Einzelheiten der Vorlage, soweit er ihre Wörter nicht selbst
+    belegt (`resolveRoom` in `src/lib/karten.js`, `resolve` in
+    `world/karten.py`, dieselbe Regel). Im Spiel steht der fertige Text;
+    Evennias Eltern-Prototypen werden dafür nicht benutzt, weil die
+    Vorlagen dann als Prototypen im ganzen Spiel angemeldet sein müssten.
+    Am Wegwerf-Server im Browser durchgespielt (Raum zur Vorlage machen,
+    übertragen, geerbte Einzelheit anpassen, umbenennen, speichern, ins
+    Spiel bringen) und im Spiel per Telnet nachgesehen.
+  - **Aufgeräumt** (10.12.2026, Wunsch des Besitzers): dunkles, neutrales
+    Farbschema (Tailwinds „neutral“, Bernstein nur für Auswahl und
+    Ungespeichertes; Bausteine `.btn`, `.btn-primary`, `.btn-danger`,
+    `.btn-ghost`, `.field`, `.panel` in `src/style.css`). Rückfragen in
+    einem eigenen Fenster statt `confirm` und `prompt` des Browsers
+    (`src/stores/dialog.js`, `src/components/AppDialog.vue`); nur die
+    Rückfrage beim Verlassen der Seite bleibt die des Browsers, anders
+    geht es dort nicht. Die Abläufe rund um Dateien stehen in
+    `src/composables/fileActions.js`, die Kopfzeile zeigt nur noch Knöpfe;
+    Datei, „ungespeichert“ und Meldungen stehen in `StatusBar.vue`. Raum
+    und Vorlage teilen sich die Felder (`TextFields.vue`). Werkzeuge in
+    drei Gruppen (Werkzeug, Wege, Vorlage).
   - Nebenbei gefunden: Evennias Tests geben dem Testkonto die Berechtigung
     Developer; die Tests „nur für Builder“ liefen deshalb bisher als
     Developer. `builder()` in `world/test_karteneditor.py` leert jetzt

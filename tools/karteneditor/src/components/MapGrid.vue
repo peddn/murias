@@ -1,9 +1,14 @@
 <script setup>
 import { computed } from "vue";
 
-import { SIZE } from "../lib/karten.js";
+import { SIZE, resolveRoom } from "../lib/karten.js";
 import { useEditorStore } from "../stores/editor.js";
 
+/**
+ * Das Gitter der gezeigten Karte. Große Felder sind Plätze für Räume und
+ * Übergänge, schmale dazwischen für Wege. Ein Raum mit Vorlage zeigt den
+ * ersten Buchstaben ihres Namens.
+ */
 const store = useEditorStore();
 const FINE = 2 * SIZE - 1;
 
@@ -18,6 +23,9 @@ const gridStyle = {
 const rows = computed(() => {
   const taken = store.cells;
   const selected = store.selected;
+  const rooms = new Map(
+    store.map.rooms.map((room) => [`${2 * room.x},${2 * room.y}`, resolveRoom(room, store.project.templates)]),
+  );
   const result = [];
   for (let gy = FINE - 1; gy >= 0; gy--) {
     const row = [];
@@ -25,14 +33,19 @@ const rows = computed(() => {
       const symbol = taken.get(`${gx},${gy}`) ?? "";
       const node = gx % 2 === 0 && gy % 2 === 0;
       const kind = !node || !symbol ? "" : symbol === "#" ? "room" : /[A-Z]/.test(symbol) ? "transition" : "";
+      const room = kind === "room" ? rooms.get(`${gx},${gy}`) : null;
+      let title = node ? `(${gx / 2}, ${gy / 2})` : "";
+      if (room) title += ` ${room.key}${room.template ? ` – Vorlage „${room.template.name}“` : ""}`;
       row.push({
         gx,
         gy,
         node,
         kind,
-        text: kind === "room" ? "" : symbol,
-        selected: Boolean(kind && selected && selected.x === gx / 2 && selected.y === gy / 2),
-        title: node ? `(${gx / 2}, ${gy / 2})` : "",
+        text: room ? (room.template?.name.charAt(0) ?? "") : symbol,
+        selected: Boolean(
+          kind && selected && selected.kind === kind && selected.x === gx / 2 && selected.y === gy / 2,
+        ),
+        title,
       });
     }
     result.push({ gy, row });
@@ -46,18 +59,18 @@ const columns = Array.from({ length: FINE }, (_, gx) => (gx % 2 === 0 ? gx / 2 :
 <template>
   <div class="grid select-none" :style="gridStyle" data-test="grid">
     <template v-for="{ gy, row } in rows" :key="gy">
-      <div class="flex items-center justify-center text-[11px] text-neutral-500">
+      <div class="flex items-center justify-center text-[11px] text-neutral-600">
         {{ gy % 2 === 0 ? gy / 2 : "" }}
       </div>
       <div
         v-for="cell in row"
         :key="cell.gx"
-        class="flex cursor-pointer items-center justify-center font-mono hover:bg-indigo-100"
+        class="flex cursor-pointer items-center justify-center font-mono text-neutral-200 hover:bg-neutral-800"
         :class="{
-          'border border-dotted border-neutral-300': cell.node && !cell.kind,
-          'border-2 border-neutral-900 bg-neutral-200': cell.kind === 'room',
-          'border-2 border-dashed border-neutral-900 font-bold': cell.kind === 'transition',
-          'bg-amber-300!': cell.selected,
+          'border border-dotted border-neutral-800': cell.node && !cell.kind,
+          'rounded-sm border border-neutral-400 bg-neutral-600 text-[11px] text-neutral-100': cell.kind === 'room',
+          'rounded-sm border border-dashed border-neutral-300 font-bold': cell.kind === 'transition',
+          'border-amber-300! bg-amber-400! text-neutral-900!': cell.selected,
         }"
         :title="cell.title"
         :data-gx="cell.gx"
@@ -72,7 +85,7 @@ const columns = Array.from({ length: FINE }, (_, gx) => (gx % 2 === 0 ? gx / 2 :
     <div
       v-for="(label, gx) in columns"
       :key="gx"
-      class="flex items-center justify-center text-[11px] text-neutral-500"
+      class="flex items-center justify-center text-[11px] text-neutral-600"
     >
       {{ label }}
     </div>
