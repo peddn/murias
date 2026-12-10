@@ -372,7 +372,9 @@ Karte in sich stimmig.
   hast (`evennia xyzgrid delete`, siehe „Ins Spiel bringen“).
 - Ein Kartenmodul für eine neue Datei anlegen.
 - Eintragen, wer in welchem Raum lebt, wo eine Tür ist oder was dort
-  wächst. Das kommt mit den Paketen Bestände, Tür und Loch, Vorkommen.
+  wächst. Bestände und feste Gegner kennt das Dateiformat schon (siehe
+  „Das JSON-Format“); der Editor behält und prüft sie, bearbeiten lassen
+  sie sich dort noch nicht. Tür und Loch und die Vorkommen kommen später.
 - Karten mit mehr als 20 mal 20 Räumen.
 - Die Karten von Furtheim und dem Wachturm (`world/nereid/places.py`) und
   die Wildnis; dort kommen Dinge vor, die er noch nicht kennt.
@@ -415,5 +417,40 @@ auf dem feinen Gitter (`gx`, `gy`), in dem ein Raum `(x, y)` auf
 also auf `(1, 2)`.
 
 `template` steht nur bei Räumen mit Vorlage. Dateien der Version 1 haben
-keine Vorlagen; der Editor und das Spiel lesen sie weiter, und beim
-nächsten Speichern werden sie zu Version 2.
+keine Vorlagen, Dateien der Version 2 keine Bestände; der Editor und das
+Spiel lesen sie weiter, und beim nächsten Speichern werden sie zu Version
+3.
+
+**Bestände** (Version 3) stehen so in der Datei:
+
+```json
+{
+  "stocks": [
+    {"area": "keller", "prototype": "RATTE", "count": 2, "delay": 300}
+  ],
+  "maps": [
+    {
+      "zcoord": "baumbar_keller",
+      "rooms": [
+        {"x": 0, "y": 1, "…": "…", "area": "keller"},
+        {"x": 2, "y": 0, "…": "…",
+         "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}
+      ]
+    }
+  ]
+}
+```
+
+- Ein **Bestand** (`stocks`): Im Gebiet `area` sollen `count` Gegner aus
+  dem Prototyp `prototype` leben (die Namen aus `world/prototypes.py`,
+  etwa `RATTE`, `RIESENRATTE`, `FLEDERMAUS`). Ein getöteter ist nach
+  `delay` Sekunden ersetzt, in einem Raum des Gebiets, in dem gerade kein
+  Spieler steht.
+- Ein **Gebiet** sind alle Räume der Datei mit demselben `area`
+  (Kleinbuchstaben, Ziffern, `_`); es darf über mehrere Karten gehen.
+- Ein **fester Gegner** (`fixed`) steht in genau diesem Raum und kommt nach
+  `delay` Sekunden zurück, auch wenn dort jemand steht.
+
+Im Spiel kümmert sich darum ein Verwalter (`world/bestaende.py`). Ins Spiel
+kommen neue Regeln wie alles andere: mit **Ins Spiel bringen**. Beim
+ersten Mal entstehen alle Gegner eines Bestands auf einmal.

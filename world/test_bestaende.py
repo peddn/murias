@@ -1,0 +1,170 @@
+"""
+Tests für den Verwalter der Bestände (`world/bestaende.py`).
+
+    evennia test --settings settings.py world
+
+"""
+
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+
+from evennia.contrib.grid.xyzgrid.xyzroom import XYZRoom
+from evennia.utils import create
+from evennia.utils.search import search_tag
+from evennia.utils.test_resources import EvenniaTest
+
+from . import bestaende
+from .testhilfe import NeutralTexts
+
+
+def rule(**more):
+    """Eine Regel, wie `karten.rules` sie liefert."""
+    return {
+        "key": "probe:keller/RATTE",
+        "prototype": "RATTE",
+        "count": 2,
+        "delay": 300,
+        "rooms": [(0, 0, "keller"), (1, 0, "keller")],
+        "fixed": False,
+        **more,
+    }
+
+
+class TestPlan(SimpleTestCase):
+    """Die Rechnung, wie viele Gegner jetzt entstehen, ohne Datenbank."""
+
+    def test_missing_without_a_death_come_at_once(self):
+        # beim ersten Start oder wenn ein Builder einen gelöscht hat
+        self.assertEqual(bestaende.plan(rule(), alive=0, waiting=[], now=100), (2, []))
+        self.assertEqual(bestaende.plan(rule(), alive=1, waiting=[], now=100), (1, []))
+
+    def test_after_a_death_the_wait(self):
+        # einer ist gestorben und wartet bis 400, einer lebt
+        self.assertEqual(bestaende.plan(rule(), alive=1, waiting=[400], now=100), (0, [400]))
+        self.assertEqual(bestaende.plan(rule(), alive=1, waiting=[400], now=400), (1, []))
+        # zwei gestorben, zu verschiedenen Zeiten
+        self.assertEqual(bestaende.plan(rule(), alive=0, waiting=[500, 400], now=450), (1, [500]))
+
+    def test_enough_alive_forgets_the_waiting(self):
+        # etwa nachdem die Sollzahl gesenkt wurde
+        self.assertEqual(bestaende.plan(rule(), alive=2, waiting=[400], now=100), (0, []))
+        self.assertEqual(bestaende.plan(rule(count=1), alive=3, waiting=[], now=100), (0, []))
+
+
+class TestStocks(NeutralTexts, EvenniaTest):
+    """Der Verwalter mit Räumen und Gegnern in der Datenbank."""
+
+    def setUp(self):
+        super().setUp()
+        self.rooms = {
+            (x, 0, "keller"): XYZRoom.create(f"Keller {x}", xyz=(x, 0, "keller"))[0] for x in (0, 1)
+        }
+        self.manager = create.create_script(bestaende.Bestaende, key="bestaende_probe")
+        self.busy = set()
+        self.real_has_players = bestaende.has_players
+        patcher = patch.object(bestaende, "has_players", lambda room: room in self.busy)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def mobs(self, key="probe:keller/RATTE"):
+        """Die Gegner eines Bestands."""
+        return list(search_tag(key, category=bestaende.TAG_CATEGORY))
+
+    def test_fills_up_into_rooms_of_the_area(self):
+        placed = bestaende.tick(self.manager, now=1000, rules=[rule()])
+        self.assertEqual(placed, ["probe:keller/RATTE", "probe:keller/RATTE"])
+        mobs = self.mobs()
+        self.assertEqual(len(mobs), 2)
+        for mob in mobs:
+            self.assertIn(mob.location, self.rooms.values())
+            self.assertEqual(mob.home, mob.location)
+            self.assertTrue(mob.is_mob)
+        # voll: nichts Neues
+        self.assertEqual(bestaende.tick(self.manager, now=1010, rules=[rule()]), [])
+
+    def test_not_where_a_player_stands(self):
+        self.busy.add(self.rooms[(0, 0, "keller")])
+        bestaende.tick(self.manager, now=1000, rules=[rule()])
+        self.assertEqual({mob.location for mob in self.mobs()}, {self.rooms[(1, 0, "keller")]})
+        # überall Spieler: wer fehlt, wartet und kommt, sobald ein Raum frei ist
+        self.busy.add(self.rooms[(1, 0, "keller")])
+        for mob in self.mobs():
+            mob.delete()
+        self.assertEqual(bestaende.tick(self.manager, now=1010, rules=[rule()]), [])
+        self.busy.clear()
+        self.assertEqual(len(bestaende.tick(self.manager, now=1020, rules=[rule()])), 2)
+
+    def test_a_death_waits_for_the_delay(self):
+        bestaende.tick(self.manager, now=1000, rules=[rule()])
+        victim = self.mobs()[0]
+        with patch.object(bestaende, "get_manager", return_value=self.manager), patch.object(
+            bestaende, "collect_rules", return_value=[rule()]
+        ):
+            bestaende.note_death(victim, now=2000)
+        victim.delete()
+        self.assertEqual(self.manager.db.waiting, {"probe:keller/RATTE": [2300]})
+        self.assertEqual(bestaende.tick(self.manager, now=2299, rules=[rule()]), [])
+        self.assertEqual(len(self.mobs()), 1)
+        self.assertEqual(
+            bestaende.tick(self.manager, now=2300, rules=[rule()]), ["probe:keller/RATTE"]
+        )
+        self.assertEqual(len(self.mobs()), 2)
+        self.assertEqual(self.manager.db.waiting, {})
+
+    def test_the_defeat_of_a_mob_reports_its_death(self):
+        bestaende.tick(self.manager, now=1000, rules=[rule()])
+        victim = self.mobs()[0]
+        with patch.object(bestaende, "note_death") as note:
+            victim.at_defeat(self.char1)
+        note.assert_called_once_with(victim)
+        self.assertEqual(len(self.mobs()), 1)
+
+    def test_fixed_mobs_return_even_where_players_stand(self):
+        room = self.rooms[(1, 0, "keller")]
+        self.busy.add(room)
+        fixed = rule(key="probe:keller(1,0)#0/RATTE", count=1, rooms=[(1, 0, "keller")], fixed=True)
+        bestaende.tick(self.manager, now=1000, rules=[fixed])
+        self.assertEqual([mob.location for mob in self.mobs(fixed["key"])], [room])
+
+    def test_rules_that_cannot_be_kept_harm_nothing(self):
+        rules = [
+            # ein Gebiet ohne Räume im Spiel, etwa vor dem ersten spawn
+            rule(key="probe:leer/RATTE", rooms=[(5, 5, "fehlt")]),
+            # ein Prototyp, den es nicht gibt
+            rule(key="probe:keller/GIBTESNICHT", prototype="GIBTESNICHT"),
+            rule(),
+        ]
+        placed = bestaende.tick(self.manager, now=1000, rules=rules)
+        self.assertEqual(placed, ["probe:keller/RATTE", "probe:keller/RATTE"])
+        # sie warten und werden später wieder versucht
+        self.assertEqual(
+            self.manager.db.waiting,
+            {"probe:leer/RATTE": [1000, 1000], "probe:keller/GIBTESNICHT": [1000, 1000]},
+        )
+        # was zu keiner Regel mehr gehört, wird vergessen
+        bestaende.tick(self.manager, now=1010, rules=[rule()])
+        self.assertEqual(self.manager.db.waiting, {})
+
+    def test_has_players(self):
+        room = self.rooms[(0, 0, "keller")]
+        self.assertFalse(self.real_has_players(room))
+        self.char1.location = room
+        with patch.object(type(self.char1), "has_account", True):
+            self.assertTrue(self.real_has_players(room))
+
+
+class TestCollect(EvenniaTest):
+    """Woher der Verwalter seine Regeln hat."""
+
+    def test_rules_come_from_the_map_modules_in_the_grid(self):
+        from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
+
+        grid = get_xyzgrid()
+        grid.db.map_data = {
+            "baumbar": {"module_path": "world.nereid.baumbar"},
+            "baumbar_keller": {"module_path": "world.nereid.baumbar"},
+            "furtheim": {"module_path": "world.nereid.places"},
+        }
+        with patch("world.nereid.baumbar.RULES", [rule()]):
+            self.assertEqual(bestaende.collect_rules(), [rule()])

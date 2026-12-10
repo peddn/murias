@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 10.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
-nichts liegt halb fertig. In *murias* hat `main` 312 Tests, dazu 82 im
+nichts liegt halb fertig. In *murias* hat `main` 327 Tests, dazu 84 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
 nicht angefasst.
@@ -36,6 +36,9 @@ diesem Abschnitt):
 - Der Karteneditor hat einen Knopf „Ins Spiel bringen“ (nur Developer).
 - Der Karteneditor hat Vorlagen für Räume (je Datei), Rückfragen in
   einem eigenen Fenster und ein dunkles, neutrales Aussehen.
+- Bestände und Nachwachsen: der Verwalter im Spiel (`world/bestaende.py`),
+  Regeln in der Kartendatei; im Editor noch nicht bearbeitbar, in
+  `baumbar.json` noch keine Regeln.
 
 **Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
 Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
@@ -244,11 +247,47 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
      Liste der Bestände (Gebiet, Gegnerart, Sollzahl, Wartezeit), je Raum
      sein Gebiet und wahlweise ein fester Gegner. Das Gebiet bekommt ein
      Raum über ein Werkzeug zum Anklicken, wie „Übertragen“ bei den
-     Vorlagen; im Gitter mit eigener Farbe je Gebiet. Im Spiel wird das
-     Gebiet eine Marke am Raum. Reihenfolge: erst der Verwalter im Spiel,
-     am Keller ausprobiert, mit Regeln von Hand in der Kartendatei; dann
-     der Editor dafür; dann Tür und Loch (im Editor als Wege mit Zusatz);
-     dann die Vorkommen.
+     Vorlagen; im Gitter mit eigener Farbe je Gebiet. Reihenfolge: erst
+     der Verwalter im Spiel, am Keller ausprobiert, mit Regeln von Hand in
+     der Kartendatei; dann der Editor dafür; dann Tür und Loch (im Editor
+     als Wege mit Zusatz); dann die Vorkommen.
+     **Der Verwalter ist gebaut** (10.12.2026; der Editor dafür noch
+     nicht):
+     - Kartendatei Version 3: `stocks` je Datei (`area`, `prototype`,
+       `count`, `delay` in Sekunden), je Raum `area` und `fixed` (Liste
+       aus `prototype` und `delay`). `karten.check` prüft sie,
+       `karten.rules` macht daraus Regeln, das Kartenmodul stellt sie als
+       `RULES` bereit (`world/nereid/baumbar.py`). Der Editor behält und
+       prüft die Felder (Hinweise), bearbeiten lassen sie sich dort noch
+       nicht.
+     - `world/bestaende.py`: ein weltweites Skript (`GLOBAL_SCRIPTS
+       ["bestaende"]`, alle 10 Sekunden). Welche Kartenmodule es gibt,
+       weiß es aus dem XYZGrid (`module_path` je Karte). Die Räume im
+       Spiel tragen kein Gebiet; der Verwalter findet sie über ihre
+       Koordinaten. Anders als zuerst geplant, weil Tags im Prototyp eines
+       Raums beim Aktualisieren durch `spawn` alle Tags des Raums
+       ersetzen, auch die seiner Koordinaten.
+     - Jeder gesetzte Gegner trägt die Kennung seiner Regel als Marke in
+       der Gruppe `bestand` (Evennia schreibt sie klein), etwa
+       `world.nereid.baumbar:keller/ratte`. `Mob.at_defeat` meldet den Tod
+       (`note_death`); der Ersatz ist nach der Wartezeit fällig. Fehlt ein
+       Gegner ohne gemeldeten Tod (erster Start, von Hand gelöscht), kommt
+       der Ersatz sofort. Bestände setzen nur in Räume ohne Spieler; feste
+       Gegner kommen auch vor Spielern zurück. Was nicht geht (kein freier
+       Raum, unbekannter Prototyp), wird beim nächsten Takt wieder
+       versucht; ein unbekannter Prototyp steht einmal im Log.
+     - Am Wegwerf-Server mit Testregeln in einer Kopie der Datei
+       ausprobiert (zwei Ratten und eine Fledermaus im Keller, 20 Sekunden;
+       die Spinne fest in der Höhle, 30 Sekunden): Der Keller füllt sich
+       nach dem Start, eine getötete Ratte fehlt nach 12 Sekunden noch und
+       ist nach 34 wieder da, die Spinne kehrt zurück, während ein Spieler
+       angemeldet in der Höhle steht. In `baumbar.json` des Repositorys
+       stehen noch keine Regeln; im Spiel entsteht also noch nichts.
+     - Offen: Ein Gegner erscheint ohne Meldung, auch vor Spielern. Ein
+       Befehl, der Bestände und Wartezeiten zeigt, fehlt (Name entscheidet
+       der Besitzer). Vorhandene Gegner, die von Hand gesetzt wurden,
+       zählen nicht mit. Wird eine Regel gestrichen, bleiben ihre Gegner
+       stehen, wachsen aber nicht nach.
   3. **Der Dungeon** auf zwei Karten im XYZGrid: Ebene 1 ein
      Vorratskeller unter einer Wirtschaft, erreichbar über eine
      Kellertreppe und eine schwere, nicht abgeschlossene Tür (der Wirt und
@@ -536,7 +575,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 82 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 84 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.

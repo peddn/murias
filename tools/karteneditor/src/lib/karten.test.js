@@ -14,7 +14,7 @@ function room(x, y, more = {}) {
 }
 
 function project(...maps) {
-  return { format: karten.FORMAT, version: karten.VERSION, templates: [], maps };
+  return { format: karten.FORMAT, version: karten.VERSION, templates: [], stocks: [], maps };
 }
 
 function template(name, more = {}) {
@@ -22,7 +22,13 @@ function template(name, more = {}) {
 }
 
 /** Die Datei des Spiels in der jetzigen Fassung des Formats. */
-const BAUMBAR_NOW = { format: BAUMBAR.format, version: karten.VERSION, templates: BAUMBAR.templates ?? [], maps: BAUMBAR.maps };
+const BAUMBAR_NOW = {
+  format: BAUMBAR.format,
+  version: karten.VERSION,
+  templates: BAUMBAR.templates ?? [],
+  stocks: BAUMBAR.stocks ?? [],
+  maps: BAUMBAR.maps,
+};
 
 describe("normalize", () => {
   it("lässt die Datei des Spiels unverändert, bis auf die Fassung des Formats", () => {
@@ -53,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 3, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 4, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -99,6 +105,59 @@ describe("mentions und detailHints", () => {
     const own = room(0, 0, { desc: "", details: [{ words: ["pflaster"], text: "Grau." }] });
     expect(karten.detailHints(own)[0].unmentioned).toBe(true);
     expect(karten.detailHints(own, "Eine Gasse mit Pflaster.")[0].unmentioned).toBe(false);
+  });
+});
+
+describe("Bestände in der Datei", () => {
+  it("behält Bestände, Gebiete und feste Gegner", () => {
+    const data = project({
+      zcoord: "a",
+      rooms: [
+        { x: 0, y: 0, area: "keller", fixed: [{ prototype: "RIESENSPINNE", delay: 600 }] },
+        { x: 1, y: 0, area: "", fixed: [] },
+      ],
+    });
+    data.stocks = [{ area: "keller", prototype: "RATTE", count: 2, delay: 300 }];
+    const result = karten.normalize(data);
+    expect(result.stocks).toEqual([{ area: "keller", prototype: "RATTE", count: 2, delay: 300 }]);
+    expect(result.maps[0].rooms[0]).toEqual({
+      x: 0,
+      y: 0,
+      key: "",
+      desc: "",
+      details: [],
+      area: "keller",
+      fixed: [{ prototype: "RIESENSPINNE", delay: 600 }],
+    });
+    // leer heißt: nicht in die Datei
+    expect(result.maps[0].rooms[1]).not.toHaveProperty("area");
+    expect(result.maps[0].rooms[1]).not.toHaveProperty("fixed");
+    // Dateien der zweiten Fassung haben keine Bestände
+    expect(karten.normalize({ ...data, version: 2, stocks: undefined }).stocks).toEqual([]);
+  });
+
+  it("meldet, was an Beständen und festen Gegnern nicht stimmt", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { area: "Keller!", fixed: [{ prototype: "", delay: -1 }] }));
+    const data = project(a);
+    data.stocks = [
+      { area: "keller", prototype: "RATTE", count: 2, delay: 300 },
+      { area: "keller", prototype: "RATTE", count: 1.5, delay: "x" },
+      { area: "leer", prototype: "", count: 1, delay: 0 },
+    ];
+    const found = karten.problems(data);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        "a, Raum (0, 0): Das Gebiet „Keller!“ darf nur Kleinbuchstaben, Ziffern und _ enthalten.",
+        "a, Raum (0, 0), fester Gegner 1: Der Prototyp fehlt.",
+        "a, Raum (0, 0), fester Gegner 1: Die Wartezeit muss eine ganze Zahl ab 0 sein.",
+        "Bestand „keller/RATTE“: Kein Raum gehört zum Gebiet „keller“.",
+        "Bestand „keller/RATTE“ kommt doppelt vor.",
+        "Bestand „keller/RATTE“: Die Sollzahl muss eine ganze Zahl ab 0 sein.",
+        "Bestand „keller/RATTE“: Die Wartezeit muss eine ganze Zahl ab 0 sein.",
+        "Bestand „leer/“: Der Prototyp fehlt.",
+      ]),
+    );
   });
 });
 
