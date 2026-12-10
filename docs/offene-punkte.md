@@ -9,64 +9,102 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 10.12.2026)
+## 0. Als Nächstes (Übergabe vom 10.12.2026, abends)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#37);
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#48);
 nichts liegt halb fertig. In *murias* hat `main` 352 Tests, dazu 107 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
-nicht angefasst.
+nicht angefasst. Die VM ist auf dem Stand von `main`.
 
-**Seit der letzten Übergabe dazugekommen** (Einzelheiten weiter unten in
-diesem Abschnitt):
+**Seit dem 08.12.2026 dazugekommen** (Einzelheiten weiter unten in
+diesem Abschnitt; Bedienung in `docs/karteneditor.md`):
 
 - Texte aller acht Gegner vom Besitzer: Beschreibungen, Raummeldungen,
   Varianten (`world/gegnertexte.py`).
-- Rüstungsteile mit Trefferzonen, 24 Stücke mit Namen und Beschreibungen;
-  `rüste` nimmt mehrere Gegenstände; Erholung langsamer
-  (`RECOVERY_BASE` 120).
-- Der Karteneditor: in Vue, auf der Webseite des Spiels unter
-  `/karteneditor/`, speichert auf dem Server, mit Rückgängig und
-  Wiederholen. Die Karten stehen als JSON in `world/nereid/karten/`, das
-  Spiel liest sie über `world/karten.py`. Anleitung:
-  `docs/karteneditor.md`.
-- Der Karteneditor lädt beim Öffnen frisch vom Server, statt einen im
-  Browser gemerkten Stand zu zeigen, und überschreibt eine Datei, die sich
-  seit dem Laden geändert hat, nur nach Rückfrage.
-- Der Karteneditor hat einen Knopf „Ins Spiel bringen“ (nur Developer).
-- Der Karteneditor hat Vorlagen für Räume (je Datei), Rückfragen in
-  einem eigenen Fenster und ein dunkles, neutrales Aussehen.
-- Bestände und Nachwachsen: der Verwalter im Spiel (`world/bestaende.py`),
-  Regeln in der Kartendatei, im Editor zu bearbeiten (Reviere malen,
-  Bestände, feste Gegner); in `baumbar.json` noch keine Regeln.
-- Türen und Durchgänge (Paket 3): im Editor als Zusatz an einem Weg; im
-  Spiel `öffne`, `schließe`, `schließe … ab/auf` mit Schlüssel, und die
-  frei gewählten Eingaben der Durchgänge.
+- Rüstungsteile mit Trefferzonen, 24 Stücke; `rüste` nimmt mehrere
+  Gegenstände; Erholung langsamer (`RECOVERY_BASE` 120).
+- **Der Karteneditor** (Vue, auf der Webseite des Spiels unter
+  `/karteneditor/`, nur für Builder): Karten als JSON in
+  `world/nereid/karten/`, die das Spiel über `world/karten.py` liest
+  (Format Version 4). Er lädt immer frisch vom Server und überschreibt
+  eine geänderte Datei nur nach Rückfrage; Rückgängig und Wiederholen;
+  Rückfragen im eigenen Fenster; dunkles Aussehen; Vorlagen für Räume (je
+  Datei); Knopf „Ins Spiel bringen“ (nur Developer: `xyzgrid add`,
+  `spawn`, Neuladen).
+- **Bestände (Paket 2):** Verwalter `world/bestaende.py`; Reviere (Marke
+  `revier` am Raum), Bestände und feste Gegner in der Kartendatei, im
+  Editor zu malen und zu bearbeiten (Revier umbenennen und löschen über
+  „…“ in der Legende).
+- **Türen und Durchgänge (Paket 3):** Zusatz an einem Weg im Editor. Türen
+  mit freiem Wort, Beschreibung, Schlüssel (`schließe <tür> ab/auf`);
+  Durchgänge mit frei gewählten Eingaben (`commands/parser.py`,
+  `COMMAND_PARSER`), unsichtbar und unauffindbar.
 
-**Was der Besitzer gerade tut:** Er schreibt die Welt selbst (Räume der
-Baumbar, des Kellers und der Gänge im Karteneditor auf der VM, dazu die
-Texte der Dinge und Völker) und bespielt sie. Er braucht Hilfe bei
-Fehlern, die er beim Spielen meldet, beim Editor und bei den Schritten
-für die VM, aber keine Inhalte: Beschreibungen und Gestaltung stammen von
-ihm (siehe `CLAUDE.md`). Karten committet er auf der VM selbst nach
-`main`; vor jeder Arbeit an Kartendateien den Stand von `main` holen.
+**Was der Besitzer gerade tut:** Er spielt auf der VM und schreibt die Welt
+selbst (Räume der Baumbar, des Kellers und der Gänge im Karteneditor, dazu
+die Texte der Dinge und Völker). Er braucht Hilfe bei Fehlern, die er beim
+Spielen meldet, beim Editor und bei den Schritten für die VM, aber keine
+Inhalte: Beschreibungen und Gestaltung stammen von ihm (siehe
+`CLAUDE.md`). Karten committet er auf der VM selbst nach `main`; vor jeder
+Arbeit an Kartendateien den Stand von `main` holen. In die Baumbar kommt
+er bisher mit `tel (0,1,baumbar)`; einen Zugang aus der Wildnis gibt es
+nicht, weil offen ist, wo sie liegt (er will es später sagen: Koordinate,
+Seite, drei Texte, siehe `world/nereid/portals.py`).
 
-**Noch von ihm zu schreiben:** die Räume der drei Karten (bisher
-Platzhalter), die Beschreibungen von Edelstein, Rattenfell,
-Fledermausflügel, Chitinplatte und Spinnenseide (`world/prototypes.py`),
-der Satz je Volk (`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
+**Noch von ihm einzutragen:** In `baumbar.json` auf `main` stehen noch
+keine Reviere, Bestände, Türen oder Durchgänge (Version 1; was er auf der
+VM gesetzt hat, kommt mit seinem nächsten Commit). Dazu die Räume der drei
+Karten (bisher Platzhalter), die Beschreibungen von Edelstein,
+Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
+`KELLERSCHLUESSEL` (`world/prototypes.py`), der Satz je Volk
+(`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
 
-**Danach geplant**, in dieser Reihenfolge, jedes erst auf sein Wort:
-Bestände und Nachwachsen (Paket 2), Tür und Loch (Paket 3), Vorkommen
-(Paket 4), Herstellen mit Rezepten (Paket 5). Der Plan steht unten unter
-„Laufendes Vorhaben: der erste Dungeon“. Beim Karteneditor denkbar: eine
-Anzeige für `git` und die Wildnis.
+**Als Nächstes geplant**, jedes erst auf sein Wort: **Vorkommen**
+(Paket 4), dann **Herstellen mit Rezepten** (Paket 5); der Plan steht unten
+unter „Laufendes Vorhaben: der erste Dungeon“. Für die Vorkommen braucht
+es vorher seine Entscheidungen: Name des Befehls (vorläufig `sammle`), ob
+Sammeln eine Probe auf ein Handwerk ist, welche Vorkommen es gibt.
+Entschieden ist schon: Vorkommen am Raum und an Vorlagen, Nachwachsen
+über den Verwalter der Bestände.
+
+**Kleine offene Punkte:** eine Meldung, wenn ein Gegner erscheint; ein
+Befehl für Builder, der Bestände und Wartezeiten zeigt (Name entscheidet
+der Besitzer); Gegner, die umherlaufen (nur im Revier); eine Probe beim
+Klettern; der Wirt.
+
+**Für später:** Bestände und Vorkommen in der Wildnis (feste Objekte,
+`preserve_items` an; vorher am Server prüfen, siehe Paket 2); die Wildnis
+im Editor (Biome und Regionen malen, mit `BrushPicker` und
+`ColorLegend`); Furtheim und der Wachturm als Kartendateien; eine Anzeige
+für `git` im Editor.
 
 **Auf der VM nach einem Mergen:** `git pull`; hat sich der Editor
 geändert, in `tools/karteneditor` `npm ci` und `npm run build`; dann
 `evennia reload`, bei neuen Adressen der Webseite oder geänderten
-Einstellungen `evennia reboot`; bei geänderten Karten `evennia xyzgrid
-add world.nereid.baumbar`, `evennia xyzgrid spawn`, `evennia reload`.
+Einstellungen `evennia reboot`. Karten bringt er mit dem Knopf „Ins Spiel
+bringen“ ins Spiel (von Hand: `evennia xyzgrid add world.nereid.baumbar`,
+`evennia xyzgrid spawn`, `evennia reload`).
+
+**Arbeitsweise, die sich bewährt hat:**
+
+- Jede Änderung am Spiel auch am laufenden Wegwerf-Server ausprobieren:
+  Kopie des Repositorys in den Scratchpad (ohne `node_modules`, `.git`,
+  Datenbank), `evennia migrate`, mit `EVENNIA_SUPERUSER_USERNAME` und
+  `EVENNIA_SUPERUSER_PASSWORD` starten, den Editor im Browser des
+  Containers (Playwright) bedienen, im Spiel mit `tools/play.py` und
+  `MURIAS_PASSWORT` nachsehen. Die Anmeldeseite der Webseite lädt
+  Bootstrap und jQuery von fremden Servern; diese Fehler in der Konsole
+  sind nicht die des Editors.
+- So wie auf der VM prüfen: erst den alten Stand ins Spiel, dann den neuen
+  darüber, und **zweimal** „Ins Spiel bringen“. Zwei Fehler hat erst das
+  gezeigt (alte Daten in der Datenbank; doppelte Ausgänge, weil
+  `evennia xyzgrid spawn` als eigener Prozess nicht alle Klassen geladen
+  hatte).
+- Evennia schreibt Marken (Tags) klein; `spawn` ersetzt bei `tags` und
+  `attrs` im Prototyp alles, und lässt Werte stehen, die im Prototyp
+  fehlen. Deshalb setzen Räume ihre Marke selbst (`at_object_post_spawn`)
+  und Prototypen nennen alle Angaben, auch leere.
 
 **Das Figurensystem** aus der älteren Fassung des Spiels ist eingebaut;
 die folgenden Punkte beschreiben es Stufe für Stufe.
