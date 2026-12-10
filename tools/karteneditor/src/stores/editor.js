@@ -5,6 +5,10 @@ import * as karten from "../lib/karten.js";
 
 /** Unter diesem Namen merkt sich der Browser den Stand zwischen zwei Besuchen. */
 export const STORAGE_KEY = "murias-karteneditor";
+/** So viele Schritte lassen sich zurücknehmen. */
+export const HISTORY_LIMIT = 100;
+/** Nach so vielen Millisekunden ohne Tastendruck beginnt beim Tippen ein neuer Schritt. */
+export const TYPING_PAUSE = 1000;
 
 /**
  * Der Stand des Editors: das Projekt (der Inhalt der JSON-Datei), die
@@ -29,6 +33,17 @@ export const useEditorStore = defineStore("editor", {
     files: [],
     /** Die letzte Meldung an den Benutzer. */
     status: "",
+
+    // Der Verlauf für Rückgängig und Wiederholen. Jeder Eintrag ist der Text
+    // der Datei zu einem früheren oder späteren Stand; `historyText` ist der
+    // Stand, den der Verlauf zuletzt gesehen hat.
+    past: [],
+    future: [],
+    historyText: "",
+    /** Was die nächste Änderung für den Verlauf ist: "step", "reset" oder nichts. */
+    pending: "",
+    /** Bis zu diesem Zeitpunkt gehört Getipptes noch zum laufenden Schritt. */
+    typingUntil: 0,
   }),
 
   getters: {
@@ -43,6 +58,8 @@ export const useEditorStore = defineStore("editor", {
     dirty() {
       return this.text !== this.savedText;
     },
+    canUndo: (state) => state.past.length > 0,
+    canRedo: (state) => state.future.length > 0,
     selectedRoom() {
       const selected = this.selected;
       if (!selected || selected.kind !== "room") return null;
@@ -60,6 +77,64 @@ export const useEditorStore = defineStore("editor", {
   actions: {
     say(text) {
       this.status = text;
+    },
+
+    /**
+     * Lässt den Verlauf bemerken, was sich getan hat. Läuft von selbst nach
+     * jeder Änderung am Stand (`main.js` meldet sie an).
+     *
+     * Aktionen kündigen ihre Änderung als eigenen Schritt an (`pending` ist
+     * "step"). Was ohne Ankündigung kommt, ist Getipptes in einem Feld;
+     * eine Tippfolge ohne längere Pause zählt als ein Schritt. Nach dem
+     * Laden einer Datei beginnt der Verlauf neu ("reset").
+     */
+    record() {
+      const signal = this.pending;
+      if (signal) this.pending = "";
+      const text = this.text;
+      // der erste Aufruf und jedes Laden legen den Ausgangsstand fest
+      if (signal === "reset" || !this.historyText) {
+        this.past = [];
+        this.future = [];
+        this.historyText = text;
+        this.typingUntil = 0;
+        return;
+      }
+      if (text === this.historyText) return;
+      const now = Date.now();
+      const typing = signal !== "step";
+      if (!(typing && now < this.typingUntil)) {
+        this.past.push(this.historyText);
+        if (this.past.length > HISTORY_LIMIT) this.past.shift();
+      }
+      this.future = [];
+      this.historyText = text;
+      this.typingUntil = typing ? now + TYPING_PAUSE : 0;
+    },
+
+    /** Setzt den Stand auf einen Eintrag des Verlaufs. */
+    travel(text) {
+      this.project = karten.normalize(JSON.parse(text));
+      this.historyText = text;
+      this.typingUntil = 0;
+      this.current = Math.min(this.current, this.project.maps.length - 1);
+      this.say("");
+    },
+
+    /** Nimmt den letzten Schritt zurück. */
+    undo() {
+      this.record();
+      if (!this.past.length) return this.say("Es gibt nichts zurückzunehmen.");
+      this.future.push(this.historyText);
+      this.travel(this.past.pop());
+    },
+
+    /** Stellt den zuletzt zurückgenommenen Schritt wieder her. */
+    redo() {
+      this.record();
+      if (!this.future.length) return this.say("Es gibt nichts wiederherzustellen.");
+      this.past.push(this.historyText);
+      this.travel(this.future.pop());
     },
 
     /**
@@ -81,6 +156,7 @@ export const useEditorStore = defineStore("editor", {
       this.filename = filename;
       this.serverName = "";
       this.savedText = this.text;
+      this.pending = "reset";
       this.say("Geladen.");
       return true;
     },
@@ -153,6 +229,7 @@ export const useEditorStore = defineStore("editor", {
         this.filename = saved.filename || this.filename;
         this.serverName = saved.serverName || "";
         this.savedText = saved.savedText || "";
+        this.pending = "reset";
       } catch {
         // nichts Brauchbares gemerkt: leer anfangen
       }
@@ -165,6 +242,7 @@ export const useEditorStore = defineStore("editor", {
       this.filename = "karten.json";
       this.serverName = "";
       this.savedText = this.text;
+      this.pending = "reset";
       this.say("");
     },
 
@@ -177,6 +255,7 @@ export const useEditorStore = defineStore("editor", {
 
     /** @returns {number} Die Nummer der neuen Karte. */
     addMap() {
+      this.pending = "step";
       const number = this.project.maps.length + 1;
       this.project.maps.push(karten.emptyMap(`karte${number}`));
       return this.project.maps.length - 1;
@@ -189,6 +268,7 @@ export const useEditorStore = defineStore("editor", {
      * @returns {boolean} Ob gelöscht wurde; die letzte Karte bleibt.
      */
     deleteMap(index = this.current) {
+      this.pending = "step";
       if (this.project.maps.length === 1) {
         this.say("Die letzte Karte bleibt.");
         return false;
@@ -214,6 +294,7 @@ export const useEditorStore = defineStore("editor", {
 
     /** Ein Klick auf ein Feld des feinen Gitters, je nach gewähltem Werkzeug. */
     clickCell(gx, gy) {
+      this.pending = "step";
       const map = this.map;
       const onNode = gx % 2 === 0 && gy % 2 === 0;
       const x = gx / 2;
@@ -276,6 +357,7 @@ export const useEditorStore = defineStore("editor", {
      * auf ihre Räume zeigen, wandern mit.
      */
     shift(dx, dy) {
+      this.pending = "step";
       const map = this.map;
       const fits = (value) => value >= 0 && value < karten.SIZE;
       const fineFits = (value) => value >= 0 && value < 2 * karten.SIZE - 1;
@@ -315,6 +397,7 @@ export const useEditorStore = defineStore("editor", {
      * @returns {number} Die Stelle der neuen Einzelheit in der Liste.
      */
     addDetail(room, words = "") {
+      this.pending = "step";
       room.details.push({ words: [], text: "" });
       const detail = room.details.at(-1);
       this.addWords(room, detail, words);
@@ -322,6 +405,7 @@ export const useEditorStore = defineStore("editor", {
     },
 
     removeDetail(room, index) {
+      this.pending = "step";
       room.details.splice(index, 1);
     },
 
@@ -332,6 +416,7 @@ export const useEditorStore = defineStore("editor", {
      * @param {string} text Ein Wort oder mehrere, mit Komma getrennt.
      */
     addWords(room, detail, text) {
+      this.pending = "step";
       const taken = room.details.flatMap((entry) => entry.words);
       const refused = [];
       for (const word of text.split(",").map((part) => part.trim().toLowerCase()).filter(Boolean)) {
@@ -348,11 +433,13 @@ export const useEditorStore = defineStore("editor", {
     },
 
     removeWord(detail, word) {
+      this.pending = "step";
       detail.words.splice(detail.words.indexOf(word), 1);
     },
 
     /** Setzt das Ziel eines Übergangs: Nummer der Karte und Raum, oder nichts. */
     setTarget(transition, target) {
+      this.pending = "step";
       transition.target = target
         ? { zcoord: this.project.maps[target.map].zcoord, x: target.x, y: target.y }
         : null;

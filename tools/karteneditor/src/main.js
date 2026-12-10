@@ -21,6 +21,9 @@ try {
   // nichts gemerkt oder kein Speicher: leer anfangen
   store.markSaved();
 }
+store.record();
+// der Verlauf für Rückgängig und Wiederholen bemerkt jede Änderung
+store.$subscribe(() => store.record());
 store.refreshFiles();
 store.$subscribe((_mutation, state) => {
   try {

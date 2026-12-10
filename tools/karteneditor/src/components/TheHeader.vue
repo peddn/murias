@@ -108,6 +108,26 @@ function startOver() {
     </button>
     <button class="btn" data-test="new" @click="startOver">Neu</button>
 
+    <span class="mx-1 text-neutral-300">|</span>
+    <button
+      class="btn disabled:opacity-40"
+      title="Den letzten Schritt zurücknehmen (Strg+Z)"
+      :disabled="!store.canUndo"
+      data-test="undo"
+      @click="store.undo()"
+    >
+      ↶ Rückgängig
+    </button>
+    <button
+      class="btn disabled:opacity-40"
+      title="Den zurückgenommenen Schritt wiederherstellen (Strg+Umschalt+Z oder Strg+Y)"
+      :disabled="!store.canRedo"
+      data-test="redo"
+      @click="store.redo()"
+    >
+      ↷ Wiederholen
+    </button>
+
     <span class="basis-full text-sm text-neutral-600" data-test="status">{{ store.status }}</span>
   </header>
 </template>
