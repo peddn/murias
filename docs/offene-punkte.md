@@ -1273,3 +1273,5 @@ README des Contribs nennt sie als Voraussetzung.
 - Gegner derselben Art können Varianten haben, die nur das Aussehen
   ändern, nie die Werte; die Eigenschaftswörter kommen aus dem Contrib
   `german` (08.12.2026).
+- Die Tests laufen nicht mehr vor jedem Commit; die Regel „Vor jedem
+  Commit: `evennia test …`“ ist aus `CLAUDE.md` gestrichen (10.12.2026).
