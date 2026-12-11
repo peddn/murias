@@ -21,27 +21,41 @@ from .wildlands.places import TERRITORY_TAG_CATEGORY, PlaceExit, PlaceRoom
 class TestPlan(SimpleTestCase):
     """Wann welches Revier dran ist, ohne Datenbank."""
 
+    def every(self, seconds):
+        """Jedes Revier hat dieselbe Zeit."""
+        return lambda name: seconds
+
     def test_a_new_territory_waits_a_full_interval(self):
-        due, upcoming = reset.plan({}, ["keller"], now=1000, interval=600)
-        self.assertEqual(due, [])
-        self.assertEqual(upcoming, {"keller": 1600})
+        due, upcoming = reset.plan({}, ["keller"], 1000, self.every(600))
+        self.assertEqual((due, upcoming), ([], {"keller": 1600}))
 
     def test_due_territories_start_a_new_interval(self):
         due, upcoming = reset.plan(
-            {"keller": 1000, "hoehle": 1200}, ["keller", "hoehle"], now=1100, interval=600
+            {"keller": 1000, "hoehle": 1200}, ["keller", "hoehle"], 1100, self.every(600)
         )
-        self.assertEqual(due, ["keller"])
-        self.assertEqual(upcoming, {"keller": 1700, "hoehle": 1200})
+        self.assertEqual((due, upcoming), (["keller"], {"keller": 1700, "hoehle": 1200}))
 
-    def test_a_long_pause_resets_once(self):
-        due, upcoming = reset.plan({"keller": 1000}, ["keller"], now=99999, interval=600)
-        self.assertEqual(due, ["keller"])
-        self.assertEqual(upcoming, {"keller": 100599})
+    def test_a_long_pause_resets_once_and_vanished_ones_are_forgotten(self):
+        due, upcoming = reset.plan({"keller": 1000, "alt": 1}, ["keller"], 99999, self.every(600))
+        self.assertEqual((due, upcoming), (["keller"], {"keller": 100599}))
 
-    def test_vanished_territories_are_forgotten(self):
-        due, upcoming = reset.plan({"alt": 1000}, ["keller"], now=1100, interval=600)
-        self.assertEqual(due, [])
-        self.assertEqual(upcoming, {"keller": 1700})
+    def test_never_means_no_reset_but_a_later_look(self):
+        due, upcoming = reset.plan({"keller": 1000}, ["keller"], 1100, self.every(0))
+        self.assertEqual((due, upcoming), ([], {"keller": 1100 + reset.INTERVAL}))
+
+    def test_the_time_of_a_territory_comes_from_its_maps(self):
+        resets = {"oben": 600, "unten": 1200, "nie": 0}
+        cases = [
+            ({"oben"}, 600),
+            ({"oben", "unten"}, 600),
+            ({"ohne_angabe"}, reset.INTERVAL),
+            ({"nie"}, 0),
+            ({"nie", "unten"}, 1200),
+            (set(), 0),
+        ]
+        for maps, expected in cases:
+            with self.subTest(maps=maps):
+                self.assertEqual(reset.interval_for(maps, resets), expected)
 
 
 class TestReset(NeutralTexts, EvenniaTest):
@@ -109,8 +123,17 @@ class TestReset(NeutralTexts, EvenniaTest):
     def test_tick_resets_when_due_even_with_players(self):
         self.down.set_closed(False)
         self.down.set_locked(False)
-        self.assertEqual(reset.tick(self.manager, now=1000, interval=600), [])
-        self.assertFalse(self.down.is_closed())
-        self.assertIn("keller", reset.tick(self.manager, now=1600, interval=600))
+        with patch.object(reset, "collect_resets", return_value={"probe": 600}):
+            self.assertEqual(reset.tick(self.manager, now=1000), [])
+            self.assertFalse(self.down.is_closed())
+            self.assertIn("keller", reset.tick(self.manager, now=1600))
         self.assertTrue(self.down.is_locked())
         self.assertEqual(self.manager.db.next_reset["keller"], 2200)
+
+    def test_the_maps_of_a_territory(self):
+        self.assertEqual(reset.maps_of("keller"), {"probe"})
+
+    def test_reset_times_come_from_the_map_modules(self):
+        with patch.object(reset, "map_modules", return_value=["world.nereid.baumbar"]):
+            with patch("world.nereid.baumbar.RESETS", {"baumbar": 600}):
+                self.assertEqual(reset.collect_resets(), {"baumbar": 600})

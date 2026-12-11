@@ -708,7 +708,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 107 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 110 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1041,12 +1041,10 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 ## 2. *murias*
 
 - **Reset der Reviere, Schritt 2** (Schritt 1 steht in `world/reset.py`:
-  Türen zurück, eine feste Zeit für alle Reviere).
-  Offen: die Zeit je Revier in der Kartendatei und im Editor (Reviere sind
-  dort bisher nur Namen und bräuchten eigene Angaben); **feste Dinge** am
-  Raum wie die festen Gegner (ein Ding aus einem Prototyp, das beim Reset
-  neu entsteht, wenn es fehlt); ob Spieler etwas vom Reset merken sollen,
-  außer an Türen. Die Meldungen „Der Schlüssel ist verbraucht.“ und die
+  Türen zurück, Zeit je Karte in der Kartendatei und im Editor).
+  Offen: **feste Dinge** am Raum wie die festen Gegner (ein Ding aus einem
+  Prototyp, das beim Reset neu entsteht, wenn es fehlt); ob Spieler etwas
+  vom Reset merken sollen, außer an Türen. Die Meldungen „Der Schlüssel ist verbraucht.“ und die
   der Tür sind Meldungen der Spielmechanik und können vom Besitzer
   ersetzt werden.
 
@@ -1562,3 +1560,6 @@ README des Contribs nennt sie als Voraussetzung.
   nicht, sondern sind nur einmal benutzbar: einmal ab- oder aufschließen,
   dann sind sie verbraucht; ein Schlüssel, der ewig hält, ist die Ausnahme
   (`single_use=False`) (10.12.2026).
+- Die Zeit bis zum Reset steht je Karte (`reset` in der Kartendatei,
+  Version 5), nicht je Revier; geht ein Revier über mehrere Karten, gilt
+  die kürzeste (11.12.2026).

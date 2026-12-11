@@ -65,3 +65,6 @@ XYMAP_DATA_LIST = karten.build(_DATA, __name__, finish=_finish, options=_OPTIONS
 
 # Die Bestände und festen Gegner der Datei, für world/bestaende.py.
 RULES = karten.rules(_DATA, __name__)
+
+# Die Reset-Zeiten der Karten, für world/reset.py.
+RESETS = karten.resets(_DATA)

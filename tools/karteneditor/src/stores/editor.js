@@ -470,6 +470,18 @@ export const useEditorStore = defineStore("editor", {
       }
     },
 
+    /**
+     * Setzt, nach wie vielen Sekunden die Reviere der gezeigten Karte
+     * zurückgesetzt werden.
+     *
+     * @param {number|null} seconds Die Zeit; 0 heißt nie, `null` nimmt die
+     *   Angabe weg, dann gilt die Vorgabe des Spiels.
+     */
+    setReset(seconds) {
+      if (seconds === null) delete this.map.reset;
+      else this.map.reset = seconds;
+    },
+
     /** Ein Klick auf ein Feld des feinen Gitters, je nach gewähltem Werkzeug. */
     clickCell(gx, gy) {
       this.pending = "step";

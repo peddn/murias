@@ -89,6 +89,12 @@ class TestCheck(SimpleTestCase):
     def test_files_of_version_2_are_accepted(self):
         karten.check({**project(OBEN, UNTEN), "version": 2})
 
+    def test_the_reset_time_of_a_map(self):
+        data = project({**OBEN, "reset": 600}, {**UNTEN, "reset": 0})
+        self.assertIs(karten.check(data), data)
+        self.assertEqual(karten.resets(data), {"oben": 600, "unten": 0})
+        self.assertEqual(karten.resets(project(OBEN, UNTEN)), {})
+
     def test_stocks_and_fixed_mobs_pass(self):
         data = {
             **project(
@@ -133,7 +139,7 @@ class TestCheck(SimpleTestCase):
         target = {"zcoord": "unten", "x": 0, "y": 0}
         cases = {
             "keine Kartendatei": {"format": "anders"},
-            "Unbekannte Version": {**project(OBEN), "version": 5},
+            "Unbekannte Version": {**project(OBEN), "version": 6},
             "keine Karte": project(),
             "ist keine Liste": {**project(), "maps": "text"},
             "Name der Karte": changed(zcoord="Oben!"),
@@ -165,6 +171,7 @@ class TestCheck(SimpleTestCase):
             "Revier": changed(rooms=[room(0, 1, territory="Keller!")]),
             "fester Gegner": changed(rooms=[room(0, 1, fixed=[{"prototype": "", "delay": 1}])]),
             "Wartezeit": changed(rooms=[room(0, 1, fixed=[{"prototype": "RATTE", "delay": -1}])]),
+            "Karte „oben“: Die Zeit bis zum Reset": changed(reset="30"),
             "Bestand": {**project(OBEN, UNTEN), "stocks": [stock(count="2")]},
             "Bestand „keller/RATTE“ kommt doppelt vor": {
                 **project(OBEN, UNTEN),

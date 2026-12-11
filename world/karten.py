@@ -8,17 +8,17 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 4)
+Das Format (Version 5)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 4,
+      "format": "murias-karten", "version": 5,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
       "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
                   "count": 2, "delay": 300}],
       "maps": [{
-        "zcoord": "baumbar_keller",
+        "zcoord": "baumbar_keller", "reset": 1800,
         "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
                    "details": [{"words": ["fass"], "text": "…"}],
                    "template": "Kellerraum", "territory": "keller",
@@ -49,6 +49,12 @@ steht in genau einem Raum und kommt nach seiner Wartezeit dorthin zurück.
 Der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln über
 `rules` aus der Datei.
 
+Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere
+zurückgesetzt werden (`reset`; 0 heißt nie). Ohne Angabe gilt
+`reset.INTERVAL`. Geht ein Revier über mehrere Karten, gilt die kürzeste
+Zeit (`world/reset.py`). Das Kartenmodul stellt die Zeiten über `resets`
+als `RESETS` bereit.
+
 Ein Weg kann einen Zusatz haben (`feature`), der die Ausgänge an seinen
 Enden verändert:
 
@@ -62,8 +68,8 @@ Enden verändert:
   über die Richtung. Wahlweise `mobs` (Gegner dürfen hindurch) und die
   Texte `text_self`, `text_others`, `text_arrive`.
 
-Versionen 1 (ohne Vorlagen), 2 (ohne Bestände) und 3 (ohne Zusätze an
-Wegen) werden weiter gelesen.
+Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
+Wegen) und 4 (ohne Reset-Zeit) werden weiter gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -78,9 +84,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 4
+VERSION = 5
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2, 3, 4)
+VERSIONS = (1, 2, 3, 4, 5)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -298,6 +304,8 @@ def check(data):
         if zcoord in rooms_of:
             raise MapError(f"Der Name der Karte „{zcoord}“ kommt doppelt vor.")
         where = f"Karte „{zcoord}“"
+        if "reset" in entry:
+            _count(entry["reset"], f"{where}: Die Zeit bis zum Reset")
         taken = set()
 
         def claim(position, what):
@@ -572,6 +580,21 @@ def rules(data, module):
                     }
                 )
     return found
+
+
+def resets(data):
+    """
+    Die Reset-Zeiten der Karten, für den Reset der Reviere (`world/reset.py`).
+
+    Args:
+        data (dict): Der Inhalt einer Kartendatei, schon geprüft.
+
+    Returns:
+        dict: Name der Karte zu Sekunden (0 heißt nie); nur Karten, die eine
+        Zeit angeben.
+
+    """
+    return {entry["zcoord"]: entry["reset"] for entry in data["maps"] if "reset" in entry}
 
 
 def legend(entry, module):

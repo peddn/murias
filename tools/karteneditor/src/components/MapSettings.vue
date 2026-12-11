@@ -1,13 +1,29 @@
 <script setup>
+import { computed } from "vue";
 import { useRouter } from "vue-router";
+
+import { formatDelay } from "../lib/format.js";
 
 import { useDialogStore } from "../stores/dialog.js";
 import { useEditorStore } from "../stores/editor.js";
 
-/** Name der gezeigten Karte, Verschieben und Löschen. */
+/** Name der gezeigten Karte, Reset-Zeit, Verschieben und Löschen. */
 const store = useEditorStore();
 const dialog = useDialogStore();
 const router = useRouter();
+
+/** Die Reset-Zeit lesbar: „nie“ bei 0, die Vorgabe des Spiels ohne Angabe. */
+const resetText = computed(() => {
+  if (!("reset" in store.map)) return "Vorgabe: 30 min";
+  if (store.map.reset === 0) return "nie";
+  return formatDelay(store.map.reset);
+});
+
+/** Leeres Feld nimmt die Angabe weg; sonst die Zahl, auch eine falsche, damit die Hinweise sie melden. */
+function setReset(event) {
+  const text = event.target.value.trim();
+  store.setReset(text === "" ? null : Number(text));
+}
 
 async function remove() {
   if (store.project.maps.length === 1) return store.deleteMap();
@@ -40,6 +56,20 @@ async function remove() {
         :value="store.map.zcoord"
         @input="store.renameMap($event.target.value)"
       />
+    </label>
+    <label class="flex items-center gap-2 text-sm">
+      <span class="group-label">Reset (Sekunden)</span>
+      <input
+        class="field w-24"
+        type="number"
+        min="0"
+        placeholder="1800"
+        title="Nach so vielen Sekunden gehen die Türen in den Revieren dieser Karte in ihren Anfangszustand zurück; 0 heißt nie, leer die Vorgabe des Spiels."
+        data-test="reset"
+        :value="store.map.reset ?? ''"
+        @input="setReset"
+      />
+      <span class="text-neutral-500" data-test="reset-text">{{ resetText }}</span>
     </label>
     <div class="flex items-center gap-1">
       <span class="group-label">Verschieben</span>

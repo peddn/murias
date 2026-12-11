@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 5, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 6, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -195,6 +195,21 @@ describe("Türen und Durchgänge", () => {
       "a, Weg bei (1.5, 0): Ein Durchgang braucht mindestens eine Eingabe.",
       "a, Weg bei (2.5, 0): Abgeschlossen sein kann nur eine geschlossene Tür.",
     ]);
+  });
+});
+
+describe("Reset-Zeit einer Karte", () => {
+  it("behält die Zeit, auch 0, und lässt sie ohne Angabe weg", () => {
+    const data = project({ zcoord: "a", reset: 600 }, { zcoord: "b", reset: 0 }, { zcoord: "c" });
+    const maps = karten.normalize(data).maps;
+    expect(maps.map((map) => map.reset)).toEqual([600, 0, undefined]);
+    expect("reset" in maps[2]).toBe(false);
+    expect(Object.keys(maps[0])).toEqual(["zcoord", "reset", "rooms", "transitions", "links"]);
+  });
+
+  it("meldet eine Zeit, die keine ganze Zahl ab 0 ist", () => {
+    const a = { ...karten.emptyMap("a"), reset: -5 };
+    expect(karten.problems(project(a))).toEqual(["a: Die Zeit bis zum Reset muss eine ganze Zahl ab 0 sein."]);
   });
 });
 
