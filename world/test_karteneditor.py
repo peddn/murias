@@ -14,28 +14,55 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from evennia.utils.test_resources import EvenniaTest
+from evennia.accounts.models import AccountDB
+from evennia.utils import create
+from evennia.utils.test_resources import EvenniaTestCase
 
 from web.website.views import karteneditor
 
 from . import karten
 from .test_karten import OBEN, UNTEN, project
 
+PROTOTYPES_URL = "/karteneditor/api/prototypen/"
 
-class AsBuilder:
-    """Mixin: `builder()` meldet das Konto als Builder auf der Webseite an."""
 
-    def builder(self):
-        """
-        Meldet das Konto als Builder auf der Webseite an. Evennias Tests
-        geben ihm sonst schon die Berechtigung Developer.
-        """
+class WithAccount:
+    """
+    Mixin für die Tests der Webseite: ein Konto, einmal je Klasse angelegt.
+    Mehr brauchen die Seiten nicht; Figuren, Räume und Dinge, wie sie
+    Evennias `EvenniaTest` für jeden Test baut, kosten nur Zeit.
+
+    Jeder Test läuft in einer eigenen Transaktion, die danach zurückgerollt
+    wird, und `EvenniaTestCase` leert danach Evennias Zwischenspeicher der
+    Objekte. `setUp` holt das Konto deshalb frisch aus der Datenbank, mit
+    dem Stand vom Anfang: ohne Berechtigung und nicht angemeldet.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        """Legt das Konto an."""
+        super().setUpTestData()
+        cls.account_id = create.create_account(
+            "TestAccount", email="test@test.com", password="testpassword"
+        ).id
+
+    def setUp(self):
+        """Holt das Konto für diesen Test."""
+        super().setUp()
+        self.account = AccountDB.objects.get(id=self.account_id)
+
+    def login(self, permission):
+        """Meldet das Konto mit dieser Berechtigung auf der Webseite an."""
         self.account.permissions.clear()
-        self.account.permissions.add("Builder")
+        self.account.permissions.add(permission)
         self.client.force_login(self.account)
 
+    def builder(self):
+        """Meldet das Konto als Builder auf der Webseite an."""
+        self.login("Builder")
 
-class TestEditorPage(AsBuilder, EvenniaTest):
+
+class TestEditorPage(WithAccount, EvenniaTestCase):
     """Die Adressen unter `/karteneditor/`."""
 
     url = "/karteneditor/"
@@ -69,9 +96,7 @@ class TestEditorPage(AsBuilder, EvenniaTest):
             self.assertIn(f"next={url}", response.url)
 
     def test_players_are_refused(self):
-        self.account.permissions.clear()
-        self.account.permissions.add("Player")
-        self.client.force_login(self.account)
+        self.login("Player")
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.get(self.url + "assets/index-abc.js").status_code, 403)
 
@@ -116,7 +141,7 @@ class TestEditorPage(AsBuilder, EvenniaTest):
         self.assertIn("npm run build", self.body(response))
 
 
-class TestEditorApi(AsBuilder, EvenniaTest):
+class TestEditorApi(WithAccount, EvenniaTestCase):
     """Karten auf dem Server lesen und speichern, unter `/karteneditor/api/karten/`."""
 
     url = "/karteneditor/api/karten/"
@@ -148,15 +173,16 @@ class TestEditorApi(AsBuilder, EvenniaTest):
         )
 
     def test_only_builders_get_an_answer(self):
-        for url in (self.url, self.url + "probe/"):
+        # auch die Liste der Gegnerarten (`/karteneditor/api/prototypen/`)
+        urls = (self.url, self.url + "probe/", PROTOTYPES_URL)
+        for url in urls:
             response = self.client.get(url)
             self.assertEqual(response.status_code, 401, url)
             self.assertIn("angemeldet", response.json()["error"])
         self.assertEqual(self.put("probe", self.good).status_code, 401)
-        self.account.permissions.clear()
-        self.account.permissions.add("Player")
-        self.client.force_login(self.account)
-        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.login("Player")
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 403, url)
         self.assertEqual(self.put("probe", self.good).status_code, 403)
         self.assertEqual(karten.read(self.folder / "probe.json"), self.good)
 
@@ -210,12 +236,16 @@ class TestEditorApi(AsBuilder, EvenniaTest):
 
     def test_save(self):
         self.builder()
+        path = self.folder / "probe.json"
+        # inzwischen ändert sich die Datei; ohne Fassung wird trotzdem überschrieben
+        meanwhile = json.loads(json.dumps(self.good))
+        meanwhile["maps"][0]["rooms"][0]["key"] = "Von woanders"
+        path.write_text(karten.dump(meanwhile), encoding="utf-8")
         changed = json.loads(json.dumps(self.good))
         changed["maps"][0]["rooms"][0]["key"] = "Größerer Raum"
         response = self.put("probe", changed)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"saved": "probe"})
-        path = self.folder / "probe.json"
         self.assertEqual(karten.read(path), changed)
         # in der Form des Editors, Umlaute lesbar
         self.assertEqual(path.read_text(encoding="utf-8"), karten.dump(changed))
@@ -223,6 +253,9 @@ class TestEditorApi(AsBuilder, EvenniaTest):
             sorted(p.name for p in self.folder.iterdir()),
             sorted(["kaputt.json", "notiz.txt", "probe.json"]),
         )
+        # eine neue Datei
+        self.assertEqual(self.put("neu_2", self.good).status_code, 200)
+        self.assertEqual(karten.read(self.folder / "neu_2.json"), self.good)
 
     def test_save_the_version_that_was_read(self):
         self.builder()
@@ -257,21 +290,6 @@ class TestEditorApi(AsBuilder, EvenniaTest):
         self.assertEqual(self.put("probe", self.good, version).status_code, 412)
         self.assertFalse(path.exists())
 
-    def test_without_a_version_the_file_is_overwritten(self):
-        self.builder()
-        path = self.folder / "probe.json"
-        meanwhile = json.loads(json.dumps(self.good))
-        meanwhile["maps"][0]["rooms"][0]["key"] = "Von woanders"
-        path.write_text(karten.dump(meanwhile), encoding="utf-8")
-        response = self.put("probe", self.good)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(karten.read(path), self.good)
-
-    def test_save_a_new_file(self):
-        self.builder()
-        self.assertEqual(self.put("neu_2", self.good).status_code, 200)
-        self.assertEqual(karten.read(self.folder / "neu_2.json"), self.good)
-
     def test_bad_maps_are_not_saved(self):
         self.builder()
         before = (self.folder / "probe.json").read_text(encoding="utf-8")
@@ -303,7 +321,7 @@ class TestEditorApi(AsBuilder, EvenniaTest):
         self.assertTrue((self.folder / "probe.json").exists())
 
 
-class TestBringIntoGame(EvenniaTest):
+class TestBringIntoGame(WithAccount, EvenniaTestCase):
     """
     Der Knopf „Ins Spiel bringen“: `POST /karteneditor/api/karten/<name>/ins-spiel/`.
 
@@ -340,12 +358,6 @@ class TestBringIntoGame(EvenniaTest):
             patcher = patch(f"web.website.views.karteneditor.{target}", value)
             patcher.start()
             self.addCleanup(patcher.stop)
-
-    def login(self, permission):
-        """Meldet das Konto mit dieser Berechtigung auf der Webseite an."""
-        self.account.permissions.clear()
-        self.account.permissions.add(permission)
-        self.client.force_login(self.account)
 
     def test_only_developers_may(self):
         response = self.client.post(self.url)
@@ -416,23 +428,15 @@ class TestBringIntoGame(EvenniaTest):
         self.assertEqual(self.calls, [])
 
 
-class TestPrototypeList(EvenniaTest):
-    """Die Gegnerarten für die Bestände: `GET /karteneditor/api/prototypen/`."""
-
-    url = "/karteneditor/api/prototypen/"
-
-    def test_only_builders_get_an_answer(self):
-        self.assertEqual(self.client.get(self.url).status_code, 401)
-        self.account.permissions.clear()
-        self.account.permissions.add("Player")
-        self.client.force_login(self.account)
-        self.assertEqual(self.client.get(self.url).status_code, 403)
+class TestPrototypeList(WithAccount, EvenniaTestCase):
+    """
+    Die Gegnerarten für die Bestände: `GET /karteneditor/api/prototypen/`.
+    Wer sie nicht sehen darf, prüft `TestEditorApi.test_only_builders_get_an_answer`.
+    """
 
     def test_lists_the_mobs(self):
-        self.account.permissions.clear()
-        self.account.permissions.add("Builder")
-        self.client.force_login(self.account)
-        response = self.client.get(self.url)
+        self.builder()
+        response = self.client.get(PROTOTYPES_URL)
         self.assertEqual(response.status_code, 200)
         mobs = response.json()["prototypes"]
         # nur Gegner, nach dem Namen des Prototyps sortiert, mit dem Namen im Spiel

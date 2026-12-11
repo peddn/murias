@@ -14,7 +14,6 @@ from django.test import SimpleTestCase
 
 from evennia.contrib.grid.xyzgrid import xymap_legend
 from evennia.contrib.grid.xyzgrid.xymap import XYMap
-from evennia.utils.test_resources import EvenniaTest
 
 from . import karten
 
@@ -83,54 +82,48 @@ class TestCheck(SimpleTestCase):
         self.assertIs(karten.check(data), data)
         self.assertEqual(data, before)
 
-    def test_files_of_version_1_are_accepted(self):
-        karten.check({**project(OBEN, UNTEN), "version": 1})
-
-    def test_files_of_version_2_are_accepted(self):
-        karten.check({**project(OBEN, UNTEN), "version": 2})
+    def test_good_data_is_accepted(self):
+        # Dateien der ersten Fassung des Editors nennen je Karte eine "variable"
+        old = {**copy.deepcopy(OBEN), "variable": "OBEN"}
+        cases = {
+            "Version 1": {**project(OBEN, UNTEN), "version": 1},
+            "Version 2": {**project(OBEN, UNTEN), "version": 2},
+            "Zeit bis zum Reset": project({**OBEN, "reset": 600}, {**UNTEN, "reset": 0}),
+            "Bestände und feste Gegner": {
+                **project(
+                    {
+                        **OBEN,
+                        "rooms": [
+                            room(0, 1, territory="keller"),
+                            room(
+                                1,
+                                1,
+                                territory="keller",
+                                fixed=[{"prototype": "RIESENSPINNE", "delay": 0}],
+                            ),
+                        ],
+                    },
+                    UNTEN,
+                ),
+                "stocks": [stock(), stock(prototype="FLEDERMAUS", count=0)],
+            },
+            "Vorlagen": {
+                **project(
+                    {**OBEN, "rooms": [room(0, 1, key="", template="Gasse"), OBEN["rooms"][1]]},
+                    UNTEN,
+                ),
+                "templates": [template("Gasse")],
+            },
+            "alte Vorsilbe für Blöcke": project(old, UNTEN),
+        }
+        for name, data in cases.items():
+            with self.subTest(name=name):
+                self.assertIs(karten.check(data), data)
 
     def test_the_reset_time_of_a_map(self):
         data = project({**OBEN, "reset": 600}, {**UNTEN, "reset": 0})
-        self.assertIs(karten.check(data), data)
         self.assertEqual(karten.resets(data), {"oben": 600, "unten": 0})
         self.assertEqual(karten.resets(project(OBEN, UNTEN)), {})
-
-    def test_stocks_and_fixed_mobs_pass(self):
-        data = {
-            **project(
-                {
-                    **OBEN,
-                    "rooms": [
-                        room(0, 1, territory="keller"),
-                        room(
-                            1,
-                            1,
-                            territory="keller",
-                            fixed=[{"prototype": "RIESENSPINNE", "delay": 0}],
-                        ),
-                    ],
-                },
-                UNTEN,
-            ),
-            "stocks": [stock(), stock(prototype="FLEDERMAUS", count=0)],
-        }
-        self.assertIs(karten.check(data), data)
-
-    def test_templates_pass(self):
-        data = {
-            **project(
-                {**OBEN, "rooms": [room(0, 1, key="", template="Gasse"), OBEN["rooms"][1]]},
-                UNTEN,
-            ),
-            "templates": [template("Gasse")],
-        }
-        self.assertIs(karten.check(data), data)
-
-    def test_the_old_prefix_for_blocks_is_accepted(self):
-        # Dateien der ersten Fassung des Editors nennen je Karte eine "variable"
-        old = copy.deepcopy(OBEN)
-        old["variable"] = "OBEN"
-        karten.check(project(old, UNTEN))
 
     def test_bad_data_is_refused_with_a_reason(self):
         def changed(**fields):
@@ -478,8 +471,7 @@ class TestBuild(SimpleTestCase):
         plain = karten.build(project(OBEN, UNTEN), __name__)
         self.assertEqual(plain[1]["prototypes"], karten.prototypes(UNTEN))
         self.assertNotIn("options", plain[1])
-
-    def test_build_refuses_bad_data(self):
+        # was die Prüfung nicht besteht, wird nicht gebaut
         with self.assertRaises(karten.MapError):
             karten.build({"format": "anders"}, __name__)
 
@@ -502,8 +494,8 @@ class TestBuild(SimpleTestCase):
                 karten.read(path)
 
 
-class TestParse(EvenniaTest):
-    """Was `build` liefert, liest das Contrib ein."""
+class TestParse(SimpleTestCase):
+    """Was `build` liefert, liest das Contrib ein, ohne Datenbank."""
 
     def test_the_contrib_reads_the_result(self):
         links = [

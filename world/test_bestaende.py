@@ -5,6 +5,7 @@ Tests für den Verwalter der Bestände (`world/bestaende.py`).
 
 """
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
@@ -12,7 +13,7 @@ from django.test import SimpleTestCase
 from evennia.contrib.grid.xyzgrid.xyzroom import XYZRoom
 from evennia.utils import create
 from evennia.utils.search import search_tag
-from evennia.utils.test_resources import EvenniaTest
+from evennia.utils.test_resources import EvenniaTest, EvenniaTestCase
 
 from . import bestaende
 from .testhilfe import NeutralTexts
@@ -34,24 +35,43 @@ def rule(**more):
 
 
 class TestPlan(SimpleTestCase):
-    """Die Rechnung, wie viele Gegner jetzt entstehen, ohne Datenbank."""
+    """Wie viele Gegner jetzt entstehen und wo gerade jemand spielt, ohne Datenbank."""
 
-    def test_missing_without_a_death_come_at_once(self):
-        # beim ersten Start oder wenn ein Builder einen gelöscht hat
-        self.assertEqual(bestaende.plan(rule(), alive=0, waiting=[], now=100), (2, []))
-        self.assertEqual(bestaende.plan(rule(), alive=1, waiting=[], now=100), (1, []))
+    def test_plan(self):
+        # (Regel, lebend, wartend, jetzt) -> (entstehen jetzt, warten weiter)
+        cases = {
+            # beim ersten Start oder wenn ein Builder einen gelöscht hat
+            "fehlend ohne Tod sofort": [
+                ((rule(), 0, [], 100), (2, [])),
+                ((rule(), 1, [], 100), (1, [])),
+            ],
+            # einer ist gestorben und wartet bis 400, einer lebt
+            "nach einem Tod die Wartezeit": [
+                ((rule(), 1, [400], 100), (0, [400])),
+                ((rule(), 1, [400], 400), (1, [])),
+                # zwei gestorben, zu verschiedenen Zeiten
+                ((rule(), 0, [500, 400], 450), (1, [500])),
+            ],
+            # etwa nachdem die Sollzahl gesenkt wurde
+            "genug am Leben vergisst das Warten": [
+                ((rule(), 2, [400], 100), (0, [])),
+                ((rule(count=1), 3, [], 100), (0, [])),
+            ],
+        }
+        for name, rows in cases.items():
+            for (entry, alive, waiting, now), expected in rows:
+                with self.subTest(name=name, alive=alive, waiting=waiting, now=now):
+                    self.assertEqual(
+                        bestaende.plan(entry, alive=alive, waiting=waiting, now=now), expected
+                    )
 
-    def test_after_a_death_the_wait(self):
-        # einer ist gestorben und wartet bis 400, einer lebt
-        self.assertEqual(bestaende.plan(rule(), alive=1, waiting=[400], now=100), (0, [400]))
-        self.assertEqual(bestaende.plan(rule(), alive=1, waiting=[400], now=400), (1, []))
-        # zwei gestorben, zu verschiedenen Zeiten
-        self.assertEqual(bestaende.plan(rule(), alive=0, waiting=[500, 400], now=450), (1, [500]))
+    def test_has_players(self):
+        def thing(**more):
+            return SimpleNamespace(**more)
 
-    def test_enough_alive_forgets_the_waiting(self):
-        # etwa nachdem die Sollzahl gesenkt wurde
-        self.assertEqual(bestaende.plan(rule(), alive=2, waiting=[400], now=100), (0, []))
-        self.assertEqual(bestaende.plan(rule(count=1), alive=3, waiting=[], now=100), (0, []))
+        self.assertFalse(bestaende.has_players(thing(contents=[])))
+        self.assertFalse(bestaende.has_players(thing(contents=[thing(), thing(has_account=False)])))
+        self.assertTrue(bestaende.has_players(thing(contents=[thing(), thing(has_account=True)])))
 
 
 class TestStocks(NeutralTexts, EvenniaTest):
@@ -66,7 +86,6 @@ class TestStocks(NeutralTexts, EvenniaTest):
             self.rooms[(x, 0, "keller")] = room
         self.manager = create.create_script(bestaende.Bestaende, key="bestaende_probe")
         self.busy = set()
-        self.real_has_players = bestaende.has_players
         patcher = patch.object(bestaende, "has_players", lambda room: room in self.busy)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -168,15 +187,8 @@ class TestStocks(NeutralTexts, EvenniaTest):
         bestaende.tick(self.manager, now=1010, rules=[rule()])
         self.assertEqual(self.manager.db.waiting, {})
 
-    def test_has_players(self):
-        room = self.rooms[(0, 0, "keller")]
-        self.assertFalse(self.real_has_players(room))
-        self.char1.location = room
-        with patch.object(type(self.char1), "has_account", True):
-            self.assertTrue(self.real_has_players(room))
 
-
-class TestCollect(EvenniaTest):
+class TestCollect(EvenniaTestCase):
     """Woher der Verwalter seine Regeln hat."""
 
     def test_rules_come_from_the_map_modules_in_the_grid(self):
@@ -192,7 +204,7 @@ class TestCollect(EvenniaTest):
             self.assertEqual(bestaende.collect_rules(), [rule()])
 
 
-class TestTerritoryTags(EvenniaTest):
+class TestTerritoryTags(EvenniaTestCase):
     """Ein Kartenraum macht aus seinem Revier eine Marke, nach jedem spawn."""
 
     def test_spawn_tags_the_territory_and_keeps_the_coordinates(self):

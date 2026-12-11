@@ -16,7 +16,7 @@ from evennia.commands.cmdset import CmdSet
 from evennia.contrib.grid.xyzgrid.xymap import XYMap
 from evennia.prototypes.spawner import batch_update_objects_with_prototype, spawn
 from evennia.utils import create
-from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
+from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTestCase
 
 from commands.durchgaenge import CmdOeffne, CmdSchliesse
 from commands.parser import cmdparser
@@ -163,8 +163,8 @@ class TestFormat(SimpleTestCase):
         self.assertIn((0, 1), built["prototypes"])
 
 
-class TestParse(EvenniaTest):
-    """Das XYZGrid gibt dem richtigen Ausgang die richtige Klasse."""
+class TestParse(SimpleTestCase):
+    """Das XYZGrid gibt dem richtigen Ausgang die richtige Klasse, ohne Datenbank."""
 
     def test_the_contrib_finds_the_exit_prototypes(self):
         links = [
@@ -217,8 +217,6 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.assertIn("runter", self.down.aliases.all())
         self.assertEqual(self.down.partner(), self.up)
         self.assertEqual(self.down.get_display_name(self.char1), "Unten (geschlossene Tür)")
-
-    def test_searching_beside_a_door(self):
         # das Contrib german liest `gender` als Grammatik des Namens; die Tür
         # darf es nicht mit einer Methode überdecken
         self.assertEqual(self.char1.search("Holztür", quiet=True), [])
@@ -308,21 +306,26 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.assertIsNotNone(once.pk)
         self.assertIsNotNone(lasting.pk)
 
-    def test_a_door_without_a_lock(self):
+    def test_a_door_without_a_lock_and_one_locked_at_start(self):
         plain = make_door("north", self.oben, self.unten, door_key="", door_noun="Luke")
         self.call(CmdSchliesse(), "luke ab", "Die Luke hat kein Schloss.")
         self.assertFalse(plain.is_locked())
+        locked = make_door(
+            "south",
+            self.oben,
+            self.unten,
+            door_noun="Gitter",
+            door_gender="n",
+            locked_at_start=True,
+        )
+        self.assertTrue(locked.is_locked())
+        self.call(CmdOeffne(), "gitter", "Das Gitter ist abgeschlossen.")
 
     def test_a_door_has_its_description_and_state(self):
         self.assertIn("Die Tür ist geschlossen.", self.down.return_appearance(self.char1))
         described = make_door("east", self.oben, self.unten, desc="Text A.")
         appearance = described.return_appearance(self.char1)
         self.assertIn("Text A. Die Tür ist geschlossen.", appearance)
-
-    def test_a_door_can_start_locked(self):
-        locked = make_door("south", self.oben, self.unten, door_noun="Luke", locked_at_start=True)
-        self.assertTrue(locked.is_locked())
-        self.call(CmdOeffne(), "luke", "Die Luke ist abgeschlossen.")
 
 
 class TestPassages(NeutralTexts, EvenniaCommandTest):
@@ -414,7 +417,7 @@ class TestPassages(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(rat.location, self.unten)
 
 
-class TestSpawnChangesTheClass(EvenniaTest):
+class TestSpawnChangesTheClass(EvenniaTestCase):
     """Ein vorhandener Ausgang wird beim `spawn` zur Tür, zum Durchgang, und wieder zurück."""
 
     def test_the_exit_swaps_its_class_at_once(self):

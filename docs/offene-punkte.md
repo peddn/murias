@@ -1040,42 +1040,15 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 
 ## 2. *murias*
 
-- **Tests ausdünnen** (Durchsicht vom 11.12.2026; schon erledigt:
-  `TestPlaces` baut einmal je Klasse, gemeinsame Hilfen in
-  `world/testhilfe.py`). Fast jeder Test mit Datenbank kostet etwa 0,5 s,
-  egal was er prüft, weil Evennias `setUp` Konten, Figuren und Räume
-  anlegt. Kandidaten, umgebaut wird erst auf das Wort des Besitzers:
-  - **Doppelt** (etwa 25 Tests): die Sperre „Spieler greifen Spieler nicht
-    an“ viermal (`test_kampf`, `test_gegner`); Angriffslust und Werte der
-    Gegner zusätzlich zu `test_values`; Überleben der Ausrüstung bei
-    gleichem Wurf; Tod einer Figur dreimal mit gleichem Aufbau;
-    Erfahrung und Stufe in `test_werte` und `test_regeln`; Einzelheiten
-    „brunnen“ und `schau` in den Wildlands-Tests doppelt; Speichern ohne
-    `If-Match` im Karteneditor dreimal; `territories()`/`maps_of()` in
-    `test_reset` neben dem Test von `tick`; `test_hunting_grows_by_doing`
-    (1,7 s, der langsamste Test) prüft, was reine Tests schon prüfen.
-  - **Ohne Datenbank möglich** (etwa 15): Prüfungen, die nur Prototypen
-    oder Klassenwerte lesen (Material, `harvest`, Werte der Gegner),
-    `area_problems`, `portal_phrase`, Einstellungen und Startausrüstung der
-    Figurenerstellung, die Befehlslisten (`test_commands_are_available`
-    viermal, je eine Tabelle), `collect_resets`, `has_players`.
-  - **Tabellen statt Einzeltests:** die sieben „wird angenommen“-Tests in
-    `test_karten`, `TestPlan` in `test_reset` und `test_bestaende`, die
-    Prüfungen einer neuen Figur in `test_werte` und `test_ausruestung`.
-  - **Leichtere Grundklasse:** `test_karteneditor.py` (27 Tests) braucht
-    nur ein Konto, keine Figuren und Räume; mit Djangos `TestCase` und
-    `setUpTestData` etwa 10 s schneller. Ebenso die Klassen mit nur einem
-    Test (`TestCollect`, `TestTerritoryTags`, `TestSpawnChangesTheClass`).
-  - **Toter Code:** `Weapon.roll_damage` (`typeclasses/gear.py`) ruft
-    niemand auf; Methode und Test können weg.
-  - **Prüfen Evennia statt murias:** Beständigkeit von Attributen und
-    Traits, `GaugeTrait`, `create_script`, Zeitzone von Django.
-  - **Hängen an Inhalten des Besitzers:** `test_texte` legt Namen der
-    Karten, die Zahl der Gegnerarten (8) und Werte der Riesenratte fest;
-    die Wildlands-Tests zitieren Texte von Nereid. Ändert er sie,
-    scheitern Tests.
-  Geschätzt zusammen etwa 60 Tests weniger oder ohne Datenbank und 45 bis
-  50 s schneller.
+- **Tests, die an Inhalten des Besitzers hängen** (bewusst stehen
+  gelassen, 11.12.2026): `test_texte` legt Namen der Karten, die Zahl der
+  Gegnerarten (8) und Werte der Riesenratte fest; die Wildlands-Tests
+  zitieren Texte von Nereid; `test_values`/`test_bites` in `test_gegner`
+  und die Materialien und Wörter in `test_ausruestung` legen Werte der
+  Gegner und Ausrüstung fest. Ändert er diese Inhalte, scheitern Tests,
+  ohne dass etwas kaputt ist; dann den Test anpassen. Ebenfalls offen:
+  den Stufenaufstieg als reine Funktion (`regeln.apply_xp`) herausziehen,
+  dann braucht `test_gain_xp_and_level_up` keine Datenbank mehr.
 
 - **Reset der Reviere, Schritt 2** (Schritt 1 steht in `world/reset.py`:
   Türen zurück, Zeit je Karte in der Kartendatei und im Editor).
@@ -1343,6 +1316,15 @@ Zu beachten: Ohne die vier Übersetzungen zeigt das Contrib „Exits:“ und
 README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
+
+- **Tests ausgedünnt (11.12.2026):** 317 statt 369 Tests, etwa 103 statt
+  145 s. Doppelte Prüfungen zusammengelegt, Tabellen statt Einzeltests,
+  Prüfungen ohne Datenbank in `SimpleTestCase`, die Tests des
+  Karteneditors mit einem einzigen Konto (`setUpTestData`), `TestPlaces`
+  baut einmal je Klasse, gemeinsame Hilfen in `world/testhilfe.py`.
+  Dabei zwei Fehler gefunden, durch die sich Tests gegenseitig störten
+  (Prototypen der Module nach `TestPlaces`, ein veraltetes Attribut im
+  Zwischenspeicher). `Weapon.roll_damage` war ungenutzt und ist entfernt.
 
 - **Paket 1, Fehler, die ein Spieler bemerkt (06.12.2026):** Die Suche
   prüft erst den genauen Namen, dann gebeugte Formen, dann Wortanfänge
