@@ -371,6 +371,8 @@ export const useEditorStore = defineStore("editor", {
           this.files = list.files;
           this.mayPublish = Boolean(list.developer);
           this.serverInstance = list.instance;
+          // der neu geladene Server kennt vielleicht andere Gegner, Dinge und Raumklassen
+          await this.refreshPrototypes();
           this.say(`„${name}“ ist im Spiel.`);
           return "done";
         }

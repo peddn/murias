@@ -474,6 +474,7 @@ describe("Ins Spiel bringen", () => {
     const publish = vi
       .spyOn(api, "bringIntoGame")
       .mockResolvedValue({ done: "baumbar", output: "$ evennia xyzgrid add …", instance: "alt" });
+    const fresh = vi.spyOn(store, "refreshPrototypes").mockResolvedValue();
     const running = store.bringIntoGame();
     await vi.advanceTimersByTimeAsync(0);
     expect(publish).toHaveBeenCalledWith("baumbar");
@@ -490,6 +491,8 @@ describe("Ins Spiel bringen", () => {
     expect([store.publishing, store.serverInstance]).toEqual([false, "neu"]);
     expect(store.status).toBe("„baumbar“ ist im Spiel.");
     expect(store.output).toBe("$ evennia xyzgrid add …");
+    // der neu geladene Server kennt vielleicht andere Gegner, Dinge und Raumklassen
+    expect(fresh).toHaveBeenCalledTimes(1);
   });
 
   it("meldet, wenn ein Befehl scheitert, mit seiner Ausgabe", async () => {

@@ -243,8 +243,15 @@ class Bestaende(Script):
         self.db.waiting = {}
 
     def at_repeat(self, **kwargs):
-        """Sieht einmal nach; gibt auch den Takt für den Reset der Reviere."""
+        """
+        Sieht einmal nach; gibt auch den Takt für den Reset der Reviere.
+        Scheitert eines von beiden, kommt der Fehler ins Log, und das andere
+        läuft trotzdem.
+        """
         from world import reset  # reset braucht dieses Modul
 
-        tick(self)
-        reset.tick(self)
+        for step in (tick, reset.tick):
+            try:
+                step(self)
+            except Exception:  # noqa: BLE001 – ein Fehler hält den Takt nicht an
+                logger.log_trace(f"Verwalter der Bestände: {step.__module__}.tick")

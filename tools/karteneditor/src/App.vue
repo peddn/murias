@@ -39,13 +39,24 @@ function onLeave(event) {
   event.returnValue = "";
 }
 
+/**
+ * Kehrt man zum Reiter des Editors zurück, holt er Gegner, Dinge und
+ * Raumklassen neu vom Server: Inzwischen kann jemand auf der VM Code
+ * geändert und neu geladen haben, etwa eine Raumklasse in raeume.py.
+ */
+function onVisible() {
+  if (document.visibilityState === "visible") store.refreshPrototypes();
+}
+
 onMounted(() => {
   window.addEventListener("keydown", onKey);
   window.addEventListener("beforeunload", onLeave);
+  document.addEventListener("visibilitychange", onVisible);
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKey);
   window.removeEventListener("beforeunload", onLeave);
+  document.removeEventListener("visibilitychange", onVisible);
 });
 </script>
 

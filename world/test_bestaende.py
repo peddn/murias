@@ -121,8 +121,9 @@ class TestStocks(NeutralTexts, EvenniaTest):
     def test_a_death_waits_for_the_delay(self):
         bestaende.tick(self.manager, now=1000, rules=[rule()])
         victim = self.mobs()[0]
-        with patch.object(bestaende, "get_manager", return_value=self.manager), patch.object(
-            bestaende, "collect_rules", return_value=[rule()]
+        with (
+            patch.object(bestaende, "get_manager", return_value=self.manager),
+            patch.object(bestaende, "collect_rules", return_value=[rule()]),
         ):
             bestaende.note_death(victim, now=2000)
         victim.delete()
@@ -202,6 +203,21 @@ class TestCollect(EvenniaTestCase):
         }
         with patch("world.nereid.baumbar.RULES", [rule()]):
             self.assertEqual(bestaende.collect_rules(), [rule()])
+
+
+class TestTheTick(SimpleTestCase):
+    """Der Takt des Verwalters: Bestände und Reset der Reviere."""
+
+    def test_the_reset_runs_even_if_the_stocks_fail(self):
+        manager = SimpleNamespace()
+        with (
+            patch.object(bestaende, "tick", side_effect=RuntimeError("kaputt")),
+            patch("world.reset.tick") as reset_tick,
+            patch("world.bestaende.logger.log_trace") as logged,
+        ):
+            bestaende.Bestaende.at_repeat(manager)
+        reset_tick.assert_called_once_with(manager)
+        logged.assert_called_once()
 
 
 class TestUnreadableGrid(EvenniaTestCase):

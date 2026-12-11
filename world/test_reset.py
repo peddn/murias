@@ -41,6 +41,14 @@ class TestPlan(SimpleTestCase):
                 ({"keller": 1000}, ["keller"], 1100, 0),
                 ([], {"keller": 1100 + reset.INTERVAL}),
             ),
+            "eine kürzere Zeit gilt sofort": (
+                ({"keller": 1000 + 1800}, ["keller"], 1000, 60),
+                ([], {"keller": 1060}),
+            ),
+            "eine längere Zeit gilt ab dem nächsten Reset": (
+                ({"keller": 1060}, ["keller"], 1000, 1800),
+                ([], {"keller": 1060}),
+            ),
         }
         for name, ((next_reset, names, now, seconds), expected) in cases.items():
             with self.subTest(name=name):
