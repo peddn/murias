@@ -51,6 +51,10 @@ export const useEditorStore = defineStore("editor", {
     territoryBrush: "",
     /** Die Gegnerarten auf dem Server, wie `api.listPrototypes` sie nennt. */
     prototypes: [],
+    /** Die Dinge auf dem Server, für feste Dinge. */
+    items: [],
+    /** Welche Hinweise zu sehen sind: "map" die der gezeigten Karte und der ganzen Datei, "all" alle. */
+    problemScope: "map",
     /**
      * Was gewählt ist: ein Raum oder Übergang der gezeigten Karte
      * (`{ kind: "room" | "transition", x, y }`) oder eine Vorlage
@@ -98,8 +102,23 @@ export const useEditorStore = defineStore("editor", {
     cells() {
       return karten.cells(this.map);
     },
-    problems: (state) =>
-      karten.problems(state.project, state.prototypes.length ? state.prototypes.map((entry) => entry.key) : null),
+    /** Alle Hinweise, je mit der Nummer ihrer Karte (`null`: die ganze Datei). */
+    problemEntries: (state) =>
+      karten.problemEntries(
+        state.project,
+        state.prototypes.length ? state.prototypes.map((entry) => entry.key) : null,
+        state.items.length ? state.items.map((entry) => entry.key) : null,
+      ),
+    /** Alle Hinweise als Sätze. */
+    problems() {
+      return this.problemEntries.map((entry) => entry.text);
+    },
+    /** Die Hinweise, die gerade zu sehen sind (`problemScope`). */
+    shownProblems() {
+      if (this.problemScope === "all") return this.problemEntries;
+      const index = this.project.maps.indexOf(this.map);
+      return this.problemEntries.filter((entry) => entry.map === null || entry.map === index);
+    },
     /** Die Reviere der Datei, sortiert. */
     territories: (state) => karten.territories(state.project),
     /** Je Revier seine Farbe im Gitter. */
@@ -271,14 +290,15 @@ export const useEditorStore = defineStore("editor", {
     },
 
     /**
-     * Holt die Gegnerarten vom Server. Geht das nicht, bleibt die Liste leer;
-     * die Gegnerarten werden dann nicht geprüft.
+     * Holt Gegnerarten und Dinge vom Server. Geht das nicht, bleiben die
+     * Listen leer; dann wird nicht geprüft, ob es sie gibt.
      */
     async refreshPrototypes() {
       try {
-        this.prototypes = await api.listPrototypes();
+        ({ prototypes: this.prototypes, items: this.items } = await api.listPrototypes());
       } catch {
         this.prototypes = [];
+        this.items = [];
       }
     },
 
@@ -840,6 +860,21 @@ export const useEditorStore = defineStore("editor", {
       this.pending = "step";
       room.fixed.splice(index, 1);
       if (!room.fixed.length) delete room.fixed;
+    },
+
+    /** Gibt einem Raum ein festes Ding (noch ohne Prototyp); liefert seine Nummer. */
+    addItem(room) {
+      this.pending = "step";
+      if (!room.items) room.items = [];
+      room.items.push({ prototype: "" });
+      return room.items.length - 1;
+    },
+
+    /** Nimmt einem Raum ein festes Ding. */
+    removeItem(room, index) {
+      this.pending = "step";
+      room.items.splice(index, 1);
+      if (!room.items.length) delete room.items;
     },
 
     /**

@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 6, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 7, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -161,6 +161,31 @@ describe("Bestände in der Datei", () => {
   });
 });
 
+describe("Feste Dinge", () => {
+  it("behält die festen Dinge eines Raums und lässt eine leere Liste weg", () => {
+    const data = project({
+      zcoord: "a",
+      rooms: [
+        { x: 0, y: 0, territory: "keller", items: [{ prototype: "KELLERSCHLUESSEL" }] },
+        { x: 1, y: 0, items: [] },
+      ],
+    });
+    const rooms = karten.normalize(data).maps[0].rooms;
+    expect(rooms[0].items).toEqual([{ prototype: "KELLERSCHLUESSEL" }]);
+    expect(rooms[1]).not.toHaveProperty("items");
+  });
+
+  it("meldet ein Ding ohne Prototyp, ein unbekanntes und einen Raum ohne Revier", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { items: [{ prototype: "" }, { prototype: "ZAUBERSTAB" }] }));
+    expect(karten.problems(project(a), null, ["DOLCH"])).toEqual([
+      "a, Raum (0, 0), festes Ding 1: Der Prototyp fehlt.",
+      "a, Raum (0, 0), festes Ding 2: Ein Ding „ZAUBERSTAB“ gibt es nicht.",
+      "a, Raum (0, 0): Feste Dinge kommen nur mit dem Reset eines Reviers zurück; der Raum hat kein Revier.",
+    ]);
+  });
+});
+
 describe("Türen und Durchgänge", () => {
   it("behält die Angaben einer Tür und eines Durchgangs", () => {
     const door = { gx: 1, gy: 0, symbol: "-", feature: "door", closed: false, noun: "Gitter", gender: "n", key: "k", desc: "Text.", locked: false };
@@ -195,6 +220,22 @@ describe("Türen und Durchgänge", () => {
       "a, Weg bei (1.5, 0): Ein Durchgang braucht mindestens eine Eingabe.",
       "a, Weg bei (2.5, 0): Abgeschlossen sein kann nur eine geschlossene Tür.",
     ]);
+  });
+});
+
+describe("problemEntries", () => {
+  it("sagt je Hinweis, zu welcher Karte er gehört; Hinweise zur ganzen Datei zu keiner", () => {
+    const data = project({ ...karten.emptyMap("a"), rooms: [room(0, 0, { key: "" })] }, {
+      ...karten.emptyMap("b"),
+      rooms: [room(0, 0, { desc: "" })],
+    });
+    data.templates = [template("")];
+    expect(karten.problemEntries(data)).toEqual([
+      { map: null, text: "Eine Vorlage hat keinen Namen." },
+      { map: 0, text: "a, Raum (0, 0): Der Name fehlt." },
+      { map: 1, text: "b, Raum (0, 0): Die Beschreibung fehlt." },
+    ]);
+    expect(karten.problems(data)).toEqual(karten.problemEntries(data).map((entry) => entry.text));
   });
 });
 

@@ -8,11 +8,11 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 5)
+Das Format (Version 6)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 5,
+      "format": "murias-karten", "version": 6,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
       "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -22,7 +22,8 @@ Das Format (Version 5)
         "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
                    "details": [{"words": ["fass"], "text": "…"}],
                    "template": "Kellerraum", "territory": "keller",
-                   "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
+                   "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
+                   "items": [{"prototype": "KELLERSCHLUESSEL"}]}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
         "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -49,6 +50,11 @@ steht in genau einem Raum und kommt nach seiner Wartezeit dorthin zurück.
 Der Verwalter der Bestände (`world/bestaende.py`) liest die Regeln über
 `rules` aus der Datei.
 
+Feste Dinge (`items`) liegen in einem Raum: Ein Ding aus seinem
+Prototyp entsteht beim Ins-Spiel-Bringen und mit jedem Reset des Reviers
+neu, wenn keines dieses Prototyps mehr im Raum liegt
+(`PlaceRoom.restock`). Der Raum trägt sie als Attribut `fixed_items`.
+
 Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere
 zurückgesetzt werden (`reset`; 0 heißt nie). Ohne Angabe gilt
 `reset.INTERVAL`. Geht ein Revier über mehrere Karten, gilt die kürzeste
@@ -69,7 +75,8 @@ Enden verändert:
   Texte `text_self`, `text_others`, `text_arrive`.
 
 Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
-Wegen) und 4 (ohne Reset-Zeit) werden weiter gelesen.
+Wegen), 4 (ohne Reset-Zeit) und 5 (ohne feste Dinge) werden weiter
+gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -84,9 +91,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 5
+VERSION = 6
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2, 3, 4, 5)
+VERSIONS = (1, 2, 3, 4, 5, 6)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -333,6 +340,11 @@ def check(data):
                     raise MapError(f"{at}: Ein fester Gegner ist kein Eintrag mit Feldern.")
                 _prototype(fixed.get("prototype"), f"{at}: Ein fester Gegner")
                 _count(fixed.get("delay"), f"{at}: Die Wartezeit eines festen Gegners")
+            for item in _items(room, "items", at):
+                if not isinstance(item, dict):
+                    raise MapError(f"{at}: Ein festes Ding ist kein Eintrag mit Feldern.")
+                if not isinstance(item.get("prototype"), str) or not item["prototype"].strip():
+                    raise MapError(f"{at}: Ein festes Ding braucht einen Prototyp.")
         symbols = set()
         for transition in _items(entry, "transitions", where):
             x = _coordinate(transition.get("x"), SIZE, f"{where}, Übergang")
@@ -460,11 +472,13 @@ def prototypes(entry, templates=()):
             übernimmt von seiner, was er selbst leer lässt (`resolve`).
 
     Returns:
-        dict: `{(x, y): {"key": …, "desc": …, "territory": …}}`; hat der Raum
-        Einzelheiten, dazu `"attrs": [("details", {wort: text})]` mit einem
-        Eintrag je Wort. `territory` ist das Revier oder leer; Evennia
-        macht daraus ein Attribut, und der Raum daraus seine Marke
-        (`PlaceRoom.at_object_post_spawn`).
+        dict: `{(x, y): {"key": …, "desc": …, "territory": …,
+        "fixed_items": […]}}`; hat der Raum Einzelheiten, dazu
+        `"attrs": [("details", {wort: text})]` mit einem Eintrag je Wort.
+        `territory` ist das Revier oder leer; Evennia macht daraus ein
+        Attribut, und der Raum daraus seine Marke
+        (`PlaceRoom.at_object_post_spawn`). `fixed_items` sind die
+        Prototypen der festen Dinge, je Ding einer.
 
     """
     found = {}
@@ -472,7 +486,13 @@ def prototypes(entry, templates=()):
         key, desc, details = resolve(room, templates)
         # das Revier immer, auch leer: Beim Aktualisieren lässt Evennia einen
         # Wert stehen, der im Prototyp fehlt; die Marke bliebe dann am Raum
-        prototype = {"key": key, "desc": desc, "territory": room.get("territory", "")}
+        prototype = {
+            "key": key,
+            "desc": desc,
+            "territory": room.get("territory", ""),
+            # ebenso die festen Dinge, auch ohne welche
+            "fixed_items": [item["prototype"] for item in room.get("items", [])],
+        }
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype

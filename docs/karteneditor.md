@@ -364,7 +364,7 @@ eines Bestands leben, etwa „keller“. In der Werkzeugleiste unter
 3. Mit **(kein Revier)** nimmst du Räumen ihr Revier wieder weg.
 
 Ein Revier darf über mehrere Karten gehen. Am einzelnen Raum lässt es
-sich auch unter „Revier und feste Gegner“ wählen.
+sich auch unter „Revier, feste Gegner und Dinge“ wählen.
 
 **Umbenennen und löschen:** der Knopf **…** an einem Eintrag der Legende.
 Das Fenster nennt, wie viele Räume und Bestände dazugehören.
@@ -388,11 +388,20 @@ ein Klick auf eine Zeile klappt sie auf:
 Beim ersten Mal „Ins Spiel bringen“ entstehen alle Gegner eines Bestands
 auf einmal, verteilt auf die Räume des Reviers.
 
-**Feste Gegner.** Am Raum unter „Revier und feste Gegner“: **+ Fester
+**Feste Gegner.** Am Raum unter „Revier, feste Gegner und Dinge“: **+ Fester
 Gegner**, Gegnerart und Wartezeit. Ein fester Gegner steht immer in genau
 diesem Raum und kommt nach der Wartezeit zurück, auch wenn dort jemand
 steht, etwa die Spinne in ihrer Höhle. Fährst du im Gitter mit der Maus
 über den Raum, stehen die festen Gegner im Hinweis.
+
+**Feste Dinge.** Am Raum unter „Revier, feste Gegner und Dinge“: **+ Festes
+Ding** und das Ding aus der Liste des Servers (Dinge und Ausrüstung, mit
+dem Namen des Prototyps dahinter, weil mehrere gleich heißen können). Das
+Ding liegt nach „Ins Spiel bringen“ im Raum. Nimmt es jemand mit, behält
+er es; beim nächsten Reset des Reviers liegt ein neues da. Liegt eines
+dieses Prototyps noch im Raum, entsteht keines dazu; zweimal derselbe
+Prototyp heißt zwei Stück. Ein Raum ohne Revier wird nie zurückgesetzt;
+die Hinweise melden das.
 
 **Reset.** Jedes Revier wird in festen Abständen zurückgesetzt, auch wenn
 dort gerade Spieler stehen (`world/reset.py`). Wie oft, stellst du je
@@ -500,6 +509,11 @@ Einzelheiten, eine Vorlage ohne Namen oder mit doppeltem Namen, und was an
 Beständen und festen Gegnern nicht stimmt. Steht dort „Keine.“, ist die
 Karte in sich stimmig.
 
+Zu sehen sind die Hinweise der **gezeigten Karte**, dazu die zur ganzen
+Datei (Bestände, Vorlagen). Darunter steht, wie viele es auf anderen
+Karten noch gibt. **Alle** zeigt die Hinweise aller Karten; **Diese
+Karte** schaltet zurück.
+
 ## Was der Editor nicht kann
 
 - Die Karte ins Repository bringen; das sind die Befehle oben, von Hand.
@@ -519,7 +533,7 @@ Für den Fall, dass du die Datei von Hand ansiehst:
 ```json
 {
   "format": "murias-karten",
-  "version": 5,
+  "version": 6,
   "templates": [
     {"name": "Kellerraum", "key": "…", "desc": "…",
      "details": [{"words": ["regal"], "text": "…"}]}
@@ -556,9 +570,10 @@ also auf `(1, 2)`.
 `text_self`, `text_others`, `text_arrive`). Dateien der Version 1 haben keine
 Vorlagen, Dateien der Version 2 keine Bestände, Dateien der Version 3
 keine Zusätze an Wegen, Dateien der Version 4 keine Reset-Zeit (`reset`
-an der Karte, in Sekunden, steht nur da, wenn sie eingetragen ist); der
-Editor und das Spiel lesen sie weiter, und beim nächsten Speichern werden
-sie zu Version 5.
+an der Karte, in Sekunden, steht nur da, wenn sie eingetragen ist),
+Dateien der Version 5 keine festen Dinge (`"items": [{"prototype":
+"KELLERSCHLUESSEL"}]` am Raum); der Editor und das Spiel lesen sie
+weiter, und beim nächsten Speichern werden sie zu Version 6.
 
 **Bestände** (Version 3) stehen so in der Datei:
 

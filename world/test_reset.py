@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
+from evennia.prototypes.spawner import batch_update_objects_with_prototype
 from evennia.utils import create
 from evennia.utils.test_resources import EvenniaTest
 
@@ -80,6 +81,45 @@ class TestReset(NeutralTexts, EvenniaTest):
         self.up = make_door("up", self.unten, self.oben, locked_at_start=True)
         self.char1.location = self.oben
         self.manager = create.create_script("typeclasses.scripts.Script", key="reset_probe")
+
+    def keys_in(self, holder):
+        """Die Kellerschlüssel, die jemand oder ein Raum hat."""
+        return [
+            obj
+            for obj in holder.contents
+            if obj.tags.has("kellerschluessel", category="from_prototype")
+        ]
+
+    def test_fixed_items_come_back_into_their_room(self):
+        self.oben.db.fixed_items = ["KELLERSCHLUESSEL", "KELLERSCHLUESSEL"]
+        reset.reset_territory("keller")
+        self.assertEqual(len(self.keys_in(self.oben)), 2)
+        # wer eines mitnimmt, behält es; der Raum bekommt beim Reset ein neues
+        self.keys_in(self.oben)[0].location = self.char1
+        reset.reset_territory("keller")
+        self.assertEqual(len(self.keys_in(self.oben)), 2)
+        self.assertEqual(len(self.keys_in(self.char1)), 1)
+        # was da ist, wird nicht verdoppelt
+        reset.reset_territory("keller")
+        self.assertEqual(len(self.keys_in(self.oben)), 2)
+
+    def test_spawn_puts_the_fixed_items_in_at_once(self):
+        batch_update_objects_with_prototype(
+            {
+                "prototype_key": "probe_raum",
+                "typeclass": "world.wildlands.places.PlaceRoom",
+                "fixed_items": ["KELLERSCHLUESSEL"],
+            },
+            objects=[self.unten],
+        )
+        self.assertEqual(len(self.keys_in(self.unten)), 1)
+
+    def test_an_unknown_prototype_harms_nothing(self):
+        self.oben.db.fixed_items = ["GIBT_ES_NICHT", "KELLERSCHLUESSEL"]
+        with patch("world.wildlands.places.logger.log_err") as logged:
+            reset.reset_territory("keller")
+        self.assertEqual(len(self.keys_in(self.oben)), 1)
+        self.assertIn("GIBT_ES_NICHT", logged.call_args[0][0])
 
     def test_the_door_returns_to_its_start_on_both_sides(self):
         self.down.set_locked(False)

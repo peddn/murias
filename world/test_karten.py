@@ -115,6 +115,9 @@ class TestCheck(SimpleTestCase):
                 "templates": [template("Gasse")],
             },
             "alte Vorsilbe für Blöcke": project(old, UNTEN),
+            "feste Dinge": project(
+                {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "KELLERSCHLUESSEL"}])]}, UNTEN
+            ),
         }
         for name, data in cases.items():
             with self.subTest(name=name):
@@ -132,7 +135,7 @@ class TestCheck(SimpleTestCase):
         target = {"zcoord": "unten", "x": 0, "y": 0}
         cases = {
             "keine Kartendatei": {"format": "anders"},
-            "Unbekannte Version": {**project(OBEN), "version": 6},
+            "Unbekannte Version": {**project(OBEN), "version": 7},
             "keine Karte": project(),
             "ist keine Liste": {**project(), "maps": "text"},
             "Name der Karte": changed(zcoord="Oben!"),
@@ -164,6 +167,9 @@ class TestCheck(SimpleTestCase):
             "Revier": changed(rooms=[room(0, 1, territory="Keller!")]),
             "fester Gegner": changed(rooms=[room(0, 1, fixed=[{"prototype": "", "delay": 1}])]),
             "Wartezeit": changed(rooms=[room(0, 1, fixed=[{"prototype": "RATTE", "delay": -1}])]),
+            "Raum (0, 1): Ein festes Ding braucht einen Prototyp": changed(
+                rooms=[room(0, 1, items=[{"prototype": ""}])]
+            ),
             "Karte „oben“: Die Zeit bis zum Reset": changed(reset="30"),
             "Bestand": {**project(OBEN, UNTEN), "stocks": [stock(count="2")]},
             "Bestand „keller/RATTE“ kommt doppelt vor": {
@@ -292,8 +298,8 @@ class TestRules(SimpleTestCase):
         self.assertEqual(
             karten.prototypes(entry),
             {
-                (0, 0): {"key": "Raum", "desc": "Text.", "territory": "keller"},
-                (1, 0): {"key": "Raum", "desc": "Text.", "territory": ""},
+                (0, 0): {"key": "Raum", "desc": "Text.", "territory": "keller", "fixed_items": []},
+                (1, 0): {"key": "Raum", "desc": "Text.", "territory": "", "fixed_items": []},
             },
         )
 
@@ -323,16 +329,21 @@ class TestBuild(SimpleTestCase):
         self.assertEqual(
             karten.prototypes(OBEN),
             {
-                (0, 1): {"key": "Erster", "desc": "Text.", "territory": ""},
+                (0, 1): {"key": "Erster", "desc": "Text.", "territory": "", "fixed_items": []},
                 (1, 1): {
                     "key": "Zweiter",
                     "desc": "Absatz eins.\n\nAbsatz zwei.",
                     "territory": "",
+                    "fixed_items": [],
                     # ein Eintrag je Wort, alle mit demselben Text
                     "attrs": [("details", {"fass": "Ein Fass.", "fässer": "Ein Fass."})],
                 },
             },
         )
+
+    def test_fixed_items_become_an_attribute_of_the_room(self):
+        entry = {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "A"}, {"prototype": "A"}])]}
+        self.assertEqual(karten.prototypes(entry)[(0, 1)]["fixed_items"], ["A", "A"])
 
     def test_rooms_inherit_from_their_template(self):
         gasse = template(
@@ -369,6 +380,7 @@ class TestBuild(SimpleTestCase):
                     "key": "Gasse",
                     "desc": "Eine Gasse.",
                     "territory": "",
+                    "fixed_items": [],
                     "attrs": [
                         (
                             "details",
@@ -380,6 +392,7 @@ class TestBuild(SimpleTestCase):
                     "key": "Ecke",
                     "desc": "Eine Gasse.",
                     "territory": "",
+                    "fixed_items": [],
                     "attrs": [
                         (
                             "details",

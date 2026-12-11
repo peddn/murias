@@ -1,10 +1,10 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 5):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 6):
  *
  *   {
- *     "format": "murias-karten", "version": 5,
+ *     "format": "murias-karten", "version": 6,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
  *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -15,7 +15,8 @@
  *       "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
  *                  "details": [{"words": ["fass"], "text": "…"}],
  *                  "template": "Kellerraum", "territory": "keller",
- *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}]}],
+ *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
+ *                  "items": [{"prototype": "KELLERSCHLUESSEL"}]}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
  *       "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -35,7 +36,8 @@
  * leben (Sollzahl) und nach wie vielen Sekunden ein getöteter ersetzt ist
  * (Wartezeit). Ein Revier sind alle Räume der Datei mit demselben `territory`.
  * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
- * sich `world/bestaende.py` darum.
+ * sich `world/bestaende.py` darum. Feste Dinge (`items`) liegen in einem
+ * Raum und kommen mit dem Reset seines Reviers zurück, wenn sie fehlen.
  *
  * Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere zurückgesetzt
  * werden (`reset`; 0 heißt nie). Ohne Angabe gilt die Vorgabe des Spiels
@@ -48,16 +50,17 @@
  * `text_others`, `text_arrive`).
  *
  * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
- * Wegen) und 4 (ohne Reset-Zeit) werden weiter gelesen.
+ * Wegen), 4 (ohne Reset-Zeit) und 5 (ohne feste Dinge) werden weiter
+ * gelesen.
  *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 5;
+export const VERSION = 6;
 /** Diese Versionen lassen sich lesen. */
-export const VERSIONS = [1, 2, 3, 4, 5];
+export const VERSIONS = [1, 2, 3, 4, 5, 6];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
@@ -170,6 +173,9 @@ export function normalize(data) {
       if (room.territory) result.territory = String(room.territory);
       if (room.fixed?.length) {
         result.fixed = room.fixed.map((fixed) => ({ prototype: String(fixed.prototype || ""), delay: fixed.delay }));
+      }
+      if (room.items?.length) {
+        result.items = room.items.map((item) => ({ prototype: String(item.prototype || "") }));
       }
       return result;
     });
@@ -330,9 +336,21 @@ function spawnProblems(entry, at, known) {
  * @param {object} project Das Projekt.
  * @param {string[]} [known] Die Gegnerarten, die es auf dem Server gibt
  *   (Namen der Prototypen); ohne sie werden die Gegnerarten nicht geprüft.
+ * @param {string[]} [knownItems] Ebenso die Dinge für feste Dinge.
  */
-export function problems(project, known = null) {
+export function problems(project, known = null, knownItems = null) {
+  return problemEntries(project, known, knownItems).map((entry) => entry.text);
+}
+
+/**
+ * Wie `problems`, aber je Hinweis mit der Karte, zu der er gehört.
+ *
+ * @returns {{map: number|null, text: string}[]} `map` ist die Nummer der
+ *   Karte; `null` bei Hinweisen zur ganzen Datei (Bestände, Vorlagen).
+ */
+export function problemEntries(project, known = null, knownItems = null) {
   const found = [];
+  const mapOf = [];
   const territories = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.territory).filter(Boolean)));
   const stockKeys = (project.stocks || []).map((stock) => `${stock.territory}/${stock.prototype}`);
   (project.stocks || []).forEach((stock, index) => {
@@ -354,6 +372,7 @@ export function problems(project, known = null) {
   });
   const zcoords = project.maps.map((map) => map.zcoord);
   project.maps.forEach((map, index) => {
+    const first = found.length;
     const name = map.zcoord || `Karte ${index + 1}`;
     if (!/^[a-z0-9_]+$/.test(map.zcoord)) {
       found.push(`${name}: Der Name der Karte darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
@@ -373,6 +392,16 @@ export function problems(project, known = null) {
       (room.fixed || []).forEach((fixed, number) => {
         found.push(...spawnProblems(fixed, `${at}, fester Gegner ${number + 1}`, known));
       });
+      (room.items || []).forEach((item, number) => {
+        const where = `${at}, festes Ding ${number + 1}`;
+        if (!item.prototype.trim()) found.push(`${where}: Der Prototyp fehlt.`);
+        else if (knownItems && !knownItems.includes(item.prototype)) {
+          found.push(`${where}: Ein Ding „${item.prototype}“ gibt es nicht.`);
+        }
+      });
+      if (room.items?.length && !room.territory) {
+        found.push(`${at}: Feste Dinge kommen nur mit dem Reset eines Reviers zurück; der Raum hat kein Revier.`);
+      }
       if (!resolved.key.trim()) found.push(`${at}: Der Name fehlt.`);
       if (!resolved.desc.trim()) found.push(`${at}: Die Beschreibung fehlt.`);
       found.push(...detailProblems(room, at, resolved.desc));
@@ -412,6 +441,7 @@ export function problems(project, known = null) {
         found.push(`${at}: Von ${target.zcoord} führt kein Übergang zurück.`);
       }
     });
+    for (let position = first; position < found.length; position++) mapOf[position] = index;
   });
-  return found;
+  return found.map((text, position) => ({ map: mapOf[position] ?? null, text }));
 }
