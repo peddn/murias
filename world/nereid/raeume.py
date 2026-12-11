@@ -38,7 +38,7 @@ class CmdHebe(Command):
 class BretterraumCmdSet(CmdSet):
     """Die Befehle des Bretterraums."""
 
-    key = "BretteraumCmdSet"
+    key = "BretterraumCmdSet"
 
     def at_cmdset_creation(self):
         """Nimmt den Befehl auf."""
@@ -53,5 +53,5 @@ class Bretterraum(PlaceRoom):
     def at_object_creation(self):
         """Hängt die Befehle des Raums an."""
         super().at_object_creation()
-        self.cmdset.add(ProbenCmdSet, persistent=True)
+        self.cmdset.add(BretterraumCmdSet, persistent=True)
 
