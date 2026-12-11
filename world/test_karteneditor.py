@@ -444,3 +444,13 @@ class TestPrototypeList(WithAccount, EvenniaTestCase):
         self.assertIn({"key": "RIESENSPINNE", "name": "Riesenspinne"}, mobs)
         self.assertNotIn("KURZSCHWERT", [mob["key"] for mob in mobs])
         self.assertEqual([mob["key"] for mob in mobs], sorted(mob["key"] for mob in mobs))
+
+    def test_lists_the_things_for_fixed_items(self):
+        self.builder()
+        things = self.client.get(PROTOTYPES_URL).json()["items"]
+        keys = [thing["key"] for thing in things]
+        # Dinge und Ausrüstung, keine Gegner, sortiert
+        self.assertIn("KELLERSCHLUESSEL", keys)
+        self.assertIn("KURZSCHWERT", keys)
+        self.assertNotIn("RATTE", keys)
+        self.assertEqual(keys, sorted(keys))

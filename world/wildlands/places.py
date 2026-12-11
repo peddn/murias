@@ -42,6 +42,7 @@ from evennia.contrib.base_systems.german import GermanObjectMixin
 from evennia.contrib.grid import wilderness
 from evennia.contrib.grid.extended_room.extended_room import ExtendedRoom
 from evennia.contrib.grid.xyzgrid.xyzroom import XYZExit, XYZRoom
+from evennia.prototypes.spawner import spawn
 from evennia.utils import create, logger
 
 from .rooms import DIRECTIONS, exits_line, portal_phrase
@@ -175,6 +176,49 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
             self.tags.clear(category=TERRITORY_TAG_CATEGORY)
             if territory:
                 self.tags.add(territory, category=TERRITORY_TAG_CATEGORY)
+        self.restock()
+
+    def restock(self):
+        """
+        Legt die festen Dinge des Raums (Attribut `fixed_items`, je Ding der
+        Name seines Prototyps) neu hinein, soweit nicht genug Dinge dieses
+        Prototyps im Raum liegen. Was jemand mitgenommen hat, behält er.
+        Ein Prototyp, den es nicht gibt, kommt ins Log und hält nichts auf.
+
+        Returns:
+            list: Die Dinge, die neu entstanden sind.
+
+        """
+        wanted = {}
+        for key in self.attributes.get("fixed_items") or []:
+            wanted[key] = wanted.get(key, 0) + 1
+        created = []
+        for key, count in wanted.items():
+            there = sum(
+                1
+                for obj in self.contents
+                if obj.tags.has(key.lower(), category="from_prototype")
+            )
+            for _ in range(count - there):
+                try:
+                    obj = spawn(key)[0]
+                except Exception as error:  # noqa: BLE001 – ein falscher Prototyp hält nichts auf
+                    logger.log_err(f"Raum {self.key} (#{self.id}): festes Ding {key}: {error}")
+                    break
+                obj.location = self
+                created.append(obj)
+        return created
+
+    def at_revier_reset(self, territory):
+        """
+        Hook für den Reset eines Reviers (`world/reset.py`): Die festen
+        Dinge kommen zurück, soweit sie fehlen.
+
+        Args:
+            territory (str): Das Revier, das zurückgesetzt wird.
+
+        """
+        self.restock()
 
     @property
     def area(self):

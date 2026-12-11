@@ -16,8 +16,11 @@ Zeit, die nicht 0 ist. Eine geänderte Zeit gilt ab dem nächsten Reset.
 Was ein Reset für ein Ding bedeutet, entscheidet das Ding selbst in seinem
 Hook `at_revier_reset`. Aufgerufen wird er für alles, was in einem Raum
 des Reviers liegt oder steht, Ausgänge eingeschlossen; wer den Hook nicht
-hat, bleibt, wie er ist. Bisher hat ihn die Tür (`DoorExit` in
-`typeclasses/exits.py`): Sie geht in ihren Anfangszustand zurück.
+hat, bleibt, wie er ist; ebenso für jeden Raum selbst. Bisher haben ihn
+die Tür (`DoorExit` in `typeclasses/exits.py`), die in ihren
+Anfangszustand zurückgeht, und der Raum (`PlaceRoom` in
+`world/wildlands/places.py`), der seine festen Dinge wieder hineinlegt,
+soweit sie fehlen.
 
 Den Takt gibt der Verwalter der Bestände (`Bestaende.at_repeat`); wann
 welches Revier dran ist, merkt er sich in `db.next_reset`.
@@ -142,16 +145,15 @@ def territories():
 
 def reset_territory(name):
     """
-    Setzt ein Revier zurück: ruft `at_revier_reset` an allem in seinen
-    Räumen.
+    Setzt ein Revier zurück: ruft `at_revier_reset` an seinen Räumen und an
+    allem in ihnen.
 
     Args:
         name (str): Das Revier.
 
     """
-    for obj in [
-        obj for room in search_tag(name, category=TERRITORY_TAG_CATEGORY) for obj in room.contents
-    ]:
+    rooms = list(search_tag(name, category=TERRITORY_TAG_CATEGORY))
+    for obj in rooms + [obj for room in rooms for obj in room.contents]:
         hook = getattr(obj, "at_revier_reset", None)
         if not hook or not obj.pk:
             continue
