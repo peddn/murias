@@ -482,35 +482,54 @@ def api_prototypes(request):
 def room_classes():
     """
     Die Raumklassen mit eigenem Verhalten: jede Unterklasse von `PlaceRoom`,
-    die in einem Modul aus `karten.BEHAVIOR_MODULES` geschrieben ist (nicht
-    nur dort importiert).
+    die in einer Datei eines Ordners aus `karten.BEHAVIOR_PACKAGES`
+    geschrieben ist (nicht nur dort importiert). Ein Eintrag, der kein
+    Ordner, sondern eine einzelne Datei ist, zählt selbst.
 
     Returns:
         tuple: `(klassen, fehler)`. Je Klasse `{"key": Python-Pfad, "name":
         Name der Klasse, "doc": erste Zeile ihrer Beschreibung}`, nach dem
-        Pfad sortiert. Je Modul, das sich nicht laden lässt (etwa wegen
-        eines Tippfehlers im Code), ein Satz mit dem Grund; die anderen
-        Module zählen trotzdem.
+        Pfad sortiert. Je Datei oder Ordner, die sich nicht laden lassen
+        (etwa wegen eines Tippfehlers im Code), ein Satz mit dem Grund; die
+        anderen zählen trotzdem.
 
     """
     import importlib
     import inspect
+    import pkgutil
 
     from world import karten
     from world.wildlands.places import PlaceRoom
 
-    classes, errors = [], []
-    for name in karten.BEHAVIOR_MODULES:
+    def load(name):
         try:
-            module = importlib.import_module(name)
+            return importlib.import_module(name)
         except Exception as error:  # noqa: BLE001 – der Grund geht an den Editor
             errors.append(f"{name} lässt sich nicht laden: {type(error).__name__}: {error}")
+            return None
+
+    classes, errors, modules = [], [], []
+    for package_name in karten.BEHAVIOR_PACKAGES:
+        package = load(package_name)
+        if package is None:
             continue
+        if not hasattr(package, "__path__"):
+            modules.append(package)
+            continue
+        for info in sorted(pkgutil.iter_modules(package.__path__), key=lambda info: info.name):
+            module = load(f"{package_name}.{info.name}")
+            if module is not None:
+                modules.append(module)
+    for module in modules:
         for cls_name, cls in inspect.getmembers(module, inspect.isclass):
-            if issubclass(cls, PlaceRoom) and cls.__module__ == name:
+            if issubclass(cls, PlaceRoom) and cls.__module__ == module.__name__:
                 doc = (inspect.getdoc(cls) or "").strip().splitlines()
                 classes.append(
-                    {"key": f"{name}.{cls_name}", "name": cls_name, "doc": doc[0] if doc else ""}
+                    {
+                        "key": f"{module.__name__}.{cls_name}",
+                        "name": cls_name,
+                        "doc": doc[0] if doc else "",
+                    }
                 )
     return sorted(classes, key=lambda entry: entry["key"]), errors
 

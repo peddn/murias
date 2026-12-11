@@ -17,7 +17,7 @@
  *                  "template": "Kellerraum", "territory": "keller",
  *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
  *                  "items": [{"prototype": "KELLERSCHLUESSEL"}],
- *                  "typeclass": "world.nereid.raeume.Teppichraum"}],
+ *                  "typeclass": "world.nereid.raeume.baumbar.Bretterraum"}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
  *       "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -40,7 +40,7 @@
  * sich `world/bestaende.py` darum. Feste Dinge (`items`) liegen in einem
  * Raum und kommen mit dem Reset seines Reviers zurück, wenn sie fehlen.
  * Ein Raum mit eigenem Verhalten (`typeclass`) bekommt eine Raumklasse aus
- * dem Code des Spiels (`world/nereid/raeume.py`).
+ * dem Code des Spiels (`world/nereid/raeume/`, eine Datei je Ort).
  *
  * Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere zurückgesetzt
  * werden (`reset`; 0 heißt nie). Ohne Angabe gilt die Vorgabe des Spiels

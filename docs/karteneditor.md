@@ -288,23 +288,25 @@ erscheinen sollen.
 
 Was ein Raum über die Felder des Editors hinaus können soll (ein Befehl
 nur in diesem Raum, eine Reaktion, ein Rätsel), steht als Python-Klasse
-in `world/nereid/raeume.py`: eine Unterklasse von `PlaceRoom`. Der Editor
-fragt den Server, welche Klassen es dort gibt, und bietet sie am Raum
+im Ordner `world/nereid/raeume/`, eine Datei je Ort (etwa `baumbar.py`):
+eine Unterklasse von `PlaceRoom`. Der Editor fragt den Server, welche
+Klassen es in den Dateien dieses Ordners gibt, und bietet sie am Raum
 unter **Verhalten** an, mit dem Namen der Klasse und der ersten Zeile
 ihrer Beschreibung. Der Name einer Klasse darf nicht mit `_` beginnen
 oder enden: Evennia macht aus jeder Klasse ein Datenbankmodell, und
 Django lehnt solche Namen ab; der Server startet dann nicht.
 
-- Lässt sich die Datei nicht laden, etwa wegen eines Tippfehlers im Code,
-  steht unter der Auswahl rot, warum. Die Karte lässt sich trotzdem
-  speichern.
+- Eine neue Datei im Ordner findet der Editor von selbst.
+- Lässt sich eine Datei nicht laden, etwa wegen eines Tippfehlers im Code,
+  steht unter der Auswahl rot, welche und warum. Die Klassen der anderen
+  Dateien stehen trotzdem zur Wahl, und die Karte lässt sich speichern.
 - Nach „Ins Spiel bringen“ hat der Raum sofort seine neue Klasse; wählst
   du wieder „(gewöhnlicher Raum)“, bekommt er die gewöhnliche zurück.
   Attribute, Dinge und Koordinaten bleiben dabei.
 - Eine Klasse, die es auf dem Server nicht (mehr) gibt, melden die
   Hinweise.
-- Eine weitere Datei mit Raumklassen trägst du in `BEHAVIOR_MODULES` in
-  `world/karten.py` ein.
+- Ein weiterer Ordner mit Raumklassen kommt in `BEHAVIOR_PACKAGES` in
+  `world/karten.py`.
 
 ## Einzelheiten
 
@@ -599,7 +601,7 @@ keine Zusätze an Wegen, Dateien der Version 4 keine Reset-Zeit (`reset`
 an der Karte, in Sekunden, steht nur da, wenn sie eingetragen ist),
 Dateien der Version 5 keine festen Dinge (`"items": [{"prototype":
 "KELLERSCHLUESSEL"}]` am Raum), Dateien der Version 6 kein Verhalten
-(`"typeclass": "world.nereid.raeume.…"` am Raum); der Editor und das
+(`"typeclass": "world.nereid.raeume.baumbar.Bretterraum"` am Raum); der Editor und das
 Spiel lesen sie weiter, und beim nächsten Speichern werden sie zu
 Version 7.
 

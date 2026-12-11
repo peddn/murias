@@ -116,7 +116,11 @@ class TestCheck(SimpleTestCase):
             },
             "alte Vorsilbe für Blöcke": project(old, UNTEN),
             "Verhalten": project(
-                {**OBEN, "rooms": [room(0, 1, typeclass="world.nereid.raeume.Teppichraum")]}, UNTEN
+                {
+                    **OBEN,
+                    "rooms": [room(0, 1, typeclass="world.nereid.raeume.baumbar.Bretterraum")],
+                },
+                UNTEN,
             ),
             "feste Dinge": project(
                 {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "KELLERSCHLUESSEL"}])]}, UNTEN

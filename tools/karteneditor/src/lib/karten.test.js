@@ -166,12 +166,12 @@ describe("Verhalten eines Raums", () => {
     const data = project({
       zcoord: "a",
       rooms: [
-        { x: 0, y: 0, typeclass: "world.nereid.raeume.Teppichraum" },
+        { x: 0, y: 0, typeclass: "world.nereid.raeume.baumbar.Bretterraum" },
         { x: 1, y: 0, typeclass: "" },
       ],
     });
     const rooms = karten.normalize(data).maps[0].rooms;
-    expect(rooms[0].typeclass).toBe("world.nereid.raeume.Teppichraum");
+    expect(rooms[0].typeclass).toBe("world.nereid.raeume.baumbar.Bretterraum");
     expect(rooms[1]).not.toHaveProperty("typeclass");
   });
 

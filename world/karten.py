@@ -24,7 +24,7 @@ Das Format (Version 7)
                    "template": "Kellerraum", "territory": "keller",
                    "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
                    "items": [{"prototype": "KELLERSCHLUESSEL"}],
-                   "typeclass": "world.nereid.raeume.Teppichraum"}],
+                   "typeclass": "world.nereid.raeume.baumbar.Bretterraum"}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
         "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -57,8 +57,8 @@ neu, wenn keines dieses Prototyps mehr im Raum liegt
 (`PlaceRoom.restock`). Der Raum trägt sie als Attribut `fixed_items`.
 
 Ein Raum mit eigenem Verhalten (`typeclass`) bekommt statt `PlaceRoom` eine
-Unterklasse davon, geschrieben in einem Modul aus `BEHAVIOR_MODULES`, etwa
-`world/nereid/raeume.py`. Ohne Angabe erbt er die Klasse des
+Unterklasse davon, geschrieben in einer Datei eines Ordners aus
+`BEHAVIOR_PACKAGES`, etwa `world/nereid/raeume/baumbar.py`. Ohne Angabe erbt er die Klasse des
 Eltern-Prototyps.
 
 Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere
@@ -110,12 +110,12 @@ LINKS = ("-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">")
 TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
 
 _NAME = re.compile(r"[a-z0-9_]+")
-# Der Python-Pfad einer Klasse, etwa world.nereid.raeume.Teppichraum.
+# Der Python-Pfad einer Klasse, etwa world.nereid.raeume.baumbar.Bretterraum.
 _CLASS_PATH = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)+")
-# In diesen Modulen stehen Raumklassen mit eigenem Verhalten; der Editor
-# bietet jede Unterklasse von PlaceRoom daraus an. Ein neues Modul hier
-# eintragen.
-BEHAVIOR_MODULES = ("world.nereid.raeume",)
+# In diesen Ordnern stehen Raumklassen mit eigenem Verhalten, eine Datei je
+# Ort; der Editor bietet jede Unterklasse von PlaceRoom aus jeder Datei darin
+# an. Eine neue Datei findet er von selbst, ein neuer Ordner kommt hierher.
+BEHAVIOR_PACKAGES = ("world.nereid.raeume",)
 # Zusätze an Wegen und die Klassen der Ausgänge, die sie ergeben.
 DOOR_EXIT = "typeclasses.exits.DoorExit"
 PASSAGE_EXIT = "typeclasses.exits.PassageExit"
@@ -363,7 +363,7 @@ def check(data):
             ):
                 raise MapError(
                     f"{at}: Das Verhalten muss der Python-Pfad einer Klasse sein, etwa"
-                    " world.nereid.raeume.Teppichraum."
+                    " world.nereid.raeume.baumbar.Bretterraum."
                 )
         symbols = set()
         for transition in _items(entry, "transitions", where):
@@ -765,7 +765,7 @@ def build(data, module, finish=None, options=None):
         importlib.import_module(path.rsplit(".", 1)[0])
     # Ebenso die Klassen der Räume mit eigenem Verhalten. Hat ihr Modul einen
     # Fehler, trifft das nur diese Räume: Er kommt ins Log, und die Karte
-    # lässt sich trotzdem lesen. Sonst machte ein Tippfehler in raeume.py
+    # lässt sich trotzdem lesen. Sonst machte ein Tippfehler in einer Datei mit Raumklassen
     # die ganze Karte und die gespeicherten Daten des XYZGrid unlesbar.
     modules = {
         room["typeclass"].rsplit(".", 1)[0]

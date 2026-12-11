@@ -80,7 +80,7 @@ function adapt(detail) {
     <select
       id="room-behavior"
       class="field"
-      title="Eine Raumklasse aus dem Code des Spiels (world/nereid/raeume.py), für Räume mit eigenen Befehlen oder Reaktionen"
+      title="Eine Raumklasse aus dem Code des Spiels (world/nereid/raeume/, eine Datei je Ort), für Räume mit eigenen Befehlen oder Reaktionen"
       :value="room.typeclass ?? ''"
       data-test="room-behavior"
       @change="store.setBehavior(room, $event.target.value || null)"

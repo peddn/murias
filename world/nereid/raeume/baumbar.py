@@ -1,3 +1,7 @@
+"""
+Räume mit eigenem Verhalten in der Baumbar.
+"""
+
 from evennia import CmdSet, Command
 from evennia.contrib.game_systems.cooldowns import CooldownHandler
 from evennia.prototypes.spawner import spawn

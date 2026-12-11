@@ -1,7 +1,4 @@
-"""
-Eine Raumklasse nur für die Tests des Felds „Verhalten“ (Kartendatei,
-Karteneditor). Im Spiel kommt sie nicht vor.
-"""
+"""Eine Raumklasse für die Tests, mit einem Befehl, wie eine Datei je Ort."""
 
 from evennia import CmdSet, Command
 

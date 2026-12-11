@@ -1315,7 +1315,7 @@ README des Contribs nennt sie als Voraussetzung.
 ## Erledigt
 
 - **Feld „Verhalten“ (11.12.2026):** Ein Raum kann im Karteneditor eine
-  Raumklasse aus `world/nereid/raeume.py` bekommen (`typeclass` in der
+  Raumklasse aus `world/nereid/raeume/` bekommen (`typeclass` in der
   Kartendatei, Version 7). Grundlage dafür, dass der Besitzer eigenen
   Python-Code schreibt; die Datei `raeume.py` ist angelegt, die Klassen
   schreibt er. Das Laden der Module vor dem `spawn` verhindert doppelte
