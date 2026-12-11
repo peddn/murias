@@ -20,11 +20,38 @@ Eine weitere Datei dieser Art trägst du in `BEHAVIOR_MODULES` in
 
 """
 
-from world.wildlands.places import PlaceRoom  # noqa: F401 – für die Raumklassen hier
+from evennia import CmdSet, Command
+
+from world.wildlands.places import PlaceRoom
+
+
+class CmdHebe(Command):
+    """Ein Befehl, den es nur im Bretterraum gibt."""
+
+    key = "hebe"
+
+    def func(self):
+        """Antwortet."""
+        self.caller.msg("Du hebst etwas.")
+
+
+class BretterraumCmdSet(CmdSet):
+    """Die Befehle des Bretterraums."""
+
+    key = "BretteraumCmdSet"
+
+    def at_cmdset_creation(self):
+        """Nimmt den Befehl auf."""
+        self.add(CmdHebe())
+
 
 class Bretterraum(PlaceRoom):
     """
     Ein Raum mit besonderen Brettern.
     """
-    pass
+    
+    def at_object_creation(self):
+        """Hängt die Befehle des Raums an."""
+        super().at_object_creation()
+        self.cmdset.add(ProbenCmdSet, persistent=True)
 
