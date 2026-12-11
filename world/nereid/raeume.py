@@ -21,6 +21,7 @@ Eine weitere Datei dieser Art trägst du in `BEHAVIOR_MODULES` in
 """
 
 from evennia import CmdSet, Command
+from evennia.prototypes.spawner import spawn
 
 from world.wildlands.places import PlaceRoom
 
