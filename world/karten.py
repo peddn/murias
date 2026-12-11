@@ -8,23 +8,25 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 7)
+Das Format (Version 8)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 7,
+      "format": "murias-karten", "version": 8,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
-                     "details": [{"words": ["regal"], "text": "…"}]}],
+                     "details": [{"words": ["regal"], "text": "…"}],
+                     "messages": ["…"]}],
       "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
                   "count": 2, "delay": 300}],
       "maps": [{
         "zcoord": "baumbar_keller", "reset": 1800,
         "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
                    "details": [{"words": ["fass"], "text": "…"}],
+                   "messages": ["…"],
                    "template": "Kellerraum", "territory": "keller",
                    "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
                    "items": [{"prototype": "KELLERSCHLUESSEL"}],
-                   "typeclass": "world.nereid.raeume.Teppichraum"}],
+                   "typeclass": "world.nereid.raeume.baumbar.Bretterraum"}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
         "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -39,8 +41,13 @@ lässt sich jedes Zeichen der Zeichnung genau festhalten.
 
 Vorlagen (`templates`) gelten für alle Karten der Datei. Ein Raum mit einer
 Vorlage (`template`, ihr Name) übernimmt von ihr, was er selbst leer lässt:
-Name und Beschreibung, und die Einzelheiten der Vorlage, soweit er kein
-Wort davon selbst belegt.
+Name, Beschreibung und Raummeldungen, und die Einzelheiten der Vorlage,
+soweit er kein Wort davon selbst belegt.
+
+Raummeldungen (`messages`) sind Sätze, von denen ab und zu einer im Raum
+erscheint, solange dort jemand spielt (`world/ambient.py`). Im Spiel
+trägt der Raum sie als Attribut `room_messages`, wie Evennias
+`ExtendedRoom` es vorsieht.
 
 Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Revier
 leben sollen und wie lange es dauert, bis ein getöteter ersetzt ist
@@ -57,8 +64,8 @@ neu, wenn keines dieses Prototyps mehr im Raum liegt
 (`PlaceRoom.restock`). Der Raum trägt sie als Attribut `fixed_items`.
 
 Ein Raum mit eigenem Verhalten (`typeclass`) bekommt statt `PlaceRoom` eine
-Unterklasse davon, geschrieben in einem Modul aus `BEHAVIOR_MODULES`, etwa
-`world/nereid/raeume.py`. Ohne Angabe erbt er die Klasse des
+Unterklasse davon, geschrieben in einer Datei eines Ordners aus
+`BEHAVIOR_PACKAGES`, etwa `world/nereid/raeume/baumbar.py`. Ohne Angabe erbt er die Klasse des
 Eltern-Prototyps.
 
 Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere
@@ -81,8 +88,8 @@ Enden verändert:
   Texte `text_self`, `text_others`, `text_arrive`.
 
 Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
-Wegen), 4 (ohne Reset-Zeit), 5 (ohne feste Dinge) und 6 (ohne
-Verhalten) werden weiter gelesen.
+Wegen), 4 (ohne Reset-Zeit), 5 (ohne feste Dinge), 6 (ohne Verhalten)
+und 7 (ohne Raummeldungen) werden weiter gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -98,9 +105,9 @@ from evennia.contrib.grid.xyzgrid import xymap_legend
 from evennia.utils import logger
 
 FORMAT = "murias-karten"
-VERSION = 7
+VERSION = 8
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2, 3, 4, 5, 6, 7)
+VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -110,12 +117,12 @@ LINKS = ("-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">")
 TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
 
 _NAME = re.compile(r"[a-z0-9_]+")
-# Der Python-Pfad einer Klasse, etwa world.nereid.raeume.Teppichraum.
+# Der Python-Pfad einer Klasse, etwa world.nereid.raeume.baumbar.Bretterraum.
 _CLASS_PATH = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)+")
-# In diesen Modulen stehen Raumklassen mit eigenem Verhalten; der Editor
-# bietet jede Unterklasse von PlaceRoom daraus an. Ein neues Modul hier
-# eintragen.
-BEHAVIOR_MODULES = ("world.nereid.raeume",)
+# In diesen Ordnern stehen Raumklassen mit eigenem Verhalten, eine Datei je
+# Ort; der Editor bietet jede Unterklasse von PlaceRoom aus jeder Datei darin
+# an. Eine neue Datei findet er von selbst, ein neuer Ordner kommt hierher.
+BEHAVIOR_PACKAGES = ("world.nereid.raeume",)
 # Zusätze an Wegen und die Klassen der Ausgänge, die sie ergeben.
 DOOR_EXIT = "typeclasses.exits.DoorExit"
 PASSAGE_EXIT = "typeclasses.exits.PassageExit"
@@ -252,9 +259,12 @@ def _check_feature(link, at):
 
 
 def _check_texts(holder, at):
-    """Prüft Name, Beschreibung und Einzelheiten eines Raums oder einer Vorlage."""
+    """Prüft Name, Beschreibung, Einzelheiten und Raummeldungen eines Raums oder einer Vorlage."""
     _text(holder.get("key", ""), f"{at}: Der Name")
     _text(holder.get("desc", ""), f"{at}: Die Beschreibung")
+    messages = holder.get("messages", [])
+    if not isinstance(messages, list) or not all(isinstance(text, str) for text in messages):
+        raise MapError(f"{at}: Die Raummeldungen sind keine Liste von Texten.")
     for detail in _items(holder, "details", at):
         words = detail.get("words") if isinstance(detail, dict) else None
         if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
@@ -363,7 +373,7 @@ def check(data):
             ):
                 raise MapError(
                     f"{at}: Das Verhalten muss der Python-Pfad einer Klasse sein, etwa"
-                    " world.nereid.raeume.Teppichraum."
+                    " world.nereid.raeume.baumbar.Bretterraum."
                 )
         symbols = set()
         for transition in _items(entry, "transitions", where):
@@ -466,20 +476,22 @@ def resolve(room, templates=()):
         templates (list, optional): Die Vorlagen der Datei.
 
     Returns:
-        tuple: `(key, desc, details)`, die Einzelheiten als `{wort: text}`.
-        Name und Beschreibung kommen aus der Vorlage, wenn sie im Raum leer
-        sind; die Einzelheiten der Vorlage gelten, soweit der Raum kein Wort
-        davon selbst belegt.
+        tuple: `(key, desc, details, messages)`, die Einzelheiten als
+        `{wort: text}`. Name, Beschreibung und Raummeldungen kommen aus der
+        Vorlage, wenn sie im Raum leer sind; die Einzelheiten der Vorlage
+        gelten, soweit der Raum kein Wort davon selbst belegt.
 
     """
     key, desc = room.get("key", ""), room.get("desc", "")
     details = _details(room)
+    messages = [text for text in room.get("messages", []) if text.strip()]
     template = next((t for t in templates if t["name"] == room.get("template")), None)
     if template:
         key = key if key.strip() else template.get("key", "")
         desc = desc if desc.strip() else template.get("desc", "")
         details = {**_details(template), **details}
-    return key, desc, details
+        messages = messages or [text for text in template.get("messages", []) if text.strip()]
+    return key, desc, details, messages
 
 
 def prototypes(entry, templates=()):
@@ -504,7 +516,7 @@ def prototypes(entry, templates=()):
     """
     found = {}
     for room in entry.get("rooms", []):
-        key, desc, details = resolve(room, templates)
+        key, desc, details, messages = resolve(room, templates)
         # das Revier immer, auch leer: Beim Aktualisieren lässt Evennia einen
         # Wert stehen, der im Prototyp fehlt; die Marke bliebe dann am Raum
         prototype = {
@@ -513,6 +525,8 @@ def prototypes(entry, templates=()):
             "territory": room.get("territory", ""),
             # ebenso die festen Dinge, auch ohne welche
             "fixed_items": [item["prototype"] for item in room.get("items", [])],
+            # ebenso die Raummeldungen, auch ohne welche
+            "room_messages": messages,
         }
         if room.get("typeclass"):
             prototype["typeclass"] = room["typeclass"]
@@ -765,7 +779,7 @@ def build(data, module, finish=None, options=None):
         importlib.import_module(path.rsplit(".", 1)[0])
     # Ebenso die Klassen der Räume mit eigenem Verhalten. Hat ihr Modul einen
     # Fehler, trifft das nur diese Räume: Er kommt ins Log, und die Karte
-    # lässt sich trotzdem lesen. Sonst machte ein Tippfehler in raeume.py
+    # lässt sich trotzdem lesen. Sonst machte ein Tippfehler in einer Datei mit Raumklassen
     # die ganze Karte und die gespeicherten Daten des XYZGrid unlesbar.
     modules = {
         room["typeclass"].rsplit(".", 1)[0]

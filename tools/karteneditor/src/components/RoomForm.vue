@@ -80,7 +80,7 @@ function adapt(detail) {
     <select
       id="room-behavior"
       class="field"
-      title="Eine Raumklasse aus dem Code des Spiels (world/nereid/raeume.py), für Räume mit eigenen Befehlen oder Reaktionen"
+      title="Eine Raumklasse aus dem Code des Spiels (world/nereid/raeume/, eine Datei je Ort), für Räume mit eigenen Befehlen oder Reaktionen"
       :value="room.typeclass ?? ''"
       data-test="room-behavior"
       @change="store.setBehavior(room, $event.target.value || null)"
@@ -99,6 +99,7 @@ function adapt(detail) {
       :holder="room"
       :inherited-key="resolved.template ? resolved.template.key : ''"
       :inherited-desc="resolved.template ? resolved.template.desc : ''"
+      :inherited-messages="resolved.messagesInherited ? resolved.messages : []"
     />
 
     <section v-if="resolved.inherited.length" class="mt-4" data-test="inherited">

@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 8, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 9, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -161,17 +161,34 @@ describe("Bestände in der Datei", () => {
   });
 });
 
+describe("Raummeldungen", () => {
+  it("behält die Meldungen von Raum und Vorlage, ohne leere Zeilen, und lässt keine weg", () => {
+    const data = project({
+      zcoord: "a",
+      rooms: [
+        { x: 0, y: 0, messages: ["Es tropft. ", "", "  ", "Es zieht."] },
+        { x: 1, y: 0, messages: ["", " "] },
+      ],
+    });
+    data.templates = [template("Gang", { messages: ["Wind."] })];
+    const result = karten.normalize(data);
+    expect(result.maps[0].rooms[0].messages).toEqual(["Es tropft.", "Es zieht."]);
+    expect(result.maps[0].rooms[1]).not.toHaveProperty("messages");
+    expect(result.templates[0].messages).toEqual(["Wind."]);
+  });
+});
+
 describe("Verhalten eines Raums", () => {
   it("behält die Klasse und lässt eine leere weg", () => {
     const data = project({
       zcoord: "a",
       rooms: [
-        { x: 0, y: 0, typeclass: "world.nereid.raeume.Teppichraum" },
+        { x: 0, y: 0, typeclass: "world.nereid.raeume.baumbar.Bretterraum" },
         { x: 1, y: 0, typeclass: "" },
       ],
     });
     const rooms = karten.normalize(data).maps[0].rooms;
-    expect(rooms[0].typeclass).toBe("world.nereid.raeume.Teppichraum");
+    expect(rooms[0].typeclass).toBe("world.nereid.raeume.baumbar.Bretterraum");
     expect(rooms[1]).not.toHaveProperty("typeclass");
   });
 
@@ -318,6 +335,12 @@ describe("resolveRoom", () => {
       descInherited: true,
     });
     expect(resolved.inherited).toEqual(gasse.details);
+    // Raummeldungen: die der Vorlage, solange der Raum keine eigenen hat
+    const windig = { ...gasse, messages: ["Wind."] };
+    const inherits = karten.resolveRoom(room(0, 0, { template: "Gasse", messages: ["", " "] }), [windig]);
+    expect([inherits.messages, inherits.messagesInherited]).toEqual([["Wind."], true]);
+    const own = karten.resolveRoom(room(0, 0, { template: "Gasse", messages: ["Regen."] }), [windig]);
+    expect([own.messages, own.messagesInherited]).toEqual([["Regen."], false]);
   });
 
   it("eigene Felder und Wörter gehen vor", () => {

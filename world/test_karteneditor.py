@@ -446,22 +446,26 @@ class TestPrototypeList(WithAccount, EvenniaTestCase):
         self.assertEqual([mob["key"] for mob in mobs], sorted(mob["key"] for mob in mobs))
 
     def test_lists_the_room_classes_and_what_fails_to_load(self):
+        # ein Ordner mit einer Datei je Ort; eine Datei darin ist kaputt, und
+        # einen zweiten Ordner gibt es gar nicht
         self.builder()
-        modules = ("world.testhilfe_raeume", "world.gibt_es_nicht")
-        with patch("world.karten.BEHAVIOR_MODULES", modules):
+        packages = ("world.testhilfe_raeume", "world.gibt_es_nicht")
+        with patch("world.karten.BEHAVIOR_PACKAGES", packages):
             data = self.client.get(PROTOTYPES_URL).json()
         self.assertEqual(
             data["rooms"],
             [
                 {
-                    "key": "world.testhilfe_raeume.Probenraum",
+                    "key": "world.testhilfe_raeume.probe.Probenraum",
                     "name": "Probenraum",
                     "doc": "Ein Raum für Tests. Zweite Zeile, die der Editor nicht zeigt.",
                 }
             ],
         )
-        self.assertEqual(len(data["room_errors"]), 1)
-        self.assertIn("world.gibt_es_nicht", data["room_errors"][0])
+        self.assertEqual(len(data["room_errors"]), 2)
+        self.assertIn("world.testhilfe_raeume.kaputt", data["room_errors"][0])
+        self.assertIn("absichtlich kaputt", data["room_errors"][0])
+        self.assertIn("world.gibt_es_nicht", data["room_errors"][1])
 
     def test_lists_the_things_for_fixed_items(self):
         self.builder()

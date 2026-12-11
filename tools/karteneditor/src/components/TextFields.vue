@@ -1,13 +1,13 @@
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import { useEditorStore } from "../stores/editor.js";
 import DetailList from "./DetailList.vue";
 
 /**
- * Name, Beschreibung und Einzelheiten: gleich für einen Raum und eine
- * Vorlage. Was ein Raum von seiner Vorlage übernimmt, steht grau im leeren
- * Feld.
+ * Name, Beschreibung, Einzelheiten und Raummeldungen: gleich für einen Raum
+ * und eine Vorlage. Was ein Raum von seiner Vorlage übernimmt, steht grau im
+ * leeren Feld.
  */
 const props = defineProps({
   /** Der Raum oder die Vorlage. */
@@ -16,11 +16,26 @@ const props = defineProps({
   inheritedKey: { type: String, default: "" },
   /** Beschreibung aus der Vorlage, wenn der Raum keine eigene hat. */
   inheritedDesc: { type: String, default: "" },
+  /** Raummeldungen aus der Vorlage, wenn der Raum keine eigenen hat. */
+  inheritedMessages: { type: Array, default: () => [] },
 });
 
 const store = useEditorStore();
 const desc = ref(null);
 const details = ref(null);
+
+/**
+ * Die Raummeldungen als Text, eine je Zeile. Beim Tippen bleiben leere
+ * Zeilen stehen, sonst verschwände jede neue Zeile sofort; beim Speichern
+ * fallen sie weg (`normalize`).
+ */
+const messages = computed({
+  get: () => (props.holder.messages || []).join("\n"),
+  set: (text) => {
+    if (text.trim()) props.holder.messages = text.split("\n");
+    else delete props.holder.messages;
+  },
+});
 
 /** Macht aus dem in der Beschreibung markierten Wort eine Einzelheit. */
 function detailFromSelection() {
@@ -76,5 +91,20 @@ defineExpose({
       Markiertes Wort als Einzelheit
     </button>
     <DetailList ref="details" :holder="holder" :desc="holder.desc.trim() ? holder.desc : inheritedDesc" />
+    <label class="label" for="text-messages">
+      Raummeldungen
+      <span class="font-normal text-neutral-500">
+        – eine je Zeile{{ inheritedMessages.length ? "; leer: aus der Vorlage" : "" }}
+      </span>
+    </label>
+    <textarea
+      id="text-messages"
+      v-model="messages"
+      class="field"
+      rows="3"
+      title="Sätze, von denen ab und zu einer im Raum erscheint, solange dort jemand spielt"
+      :placeholder="inheritedMessages.join('\n')"
+      data-test="room-messages"
+    ></textarea>
   </div>
 </template>

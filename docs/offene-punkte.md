@@ -708,7 +708,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 116 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 117 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1314,8 +1314,18 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Raumklassen und Raummeldungen (11.12.2026):** Raumklassen stehen im
+  Ordner `world/nereid/raeume/`, eine Datei je Ort (der Bretterraum in
+  `baumbar.py`); der Editor findet neue Dateien von selbst. Raummeldungen
+  an Raum und Vorlage im Editor (Kartendatei Version 8), im Spiel als
+  `room_messages` des Raums, abgespielt von `world/ambient.py` im Wechsel
+  mit den Gegnern, nur wo jemand spielt.
+- **Bretterraum (11.12.2026):** die erste Raumklasse, vom Besitzer selbst
+  geschrieben (`hebe bretter`, Abklingzeit über das Contrib `cooldowns`).
+  Ein Test dafür fehlt noch; der Besitzer will ihn später schreiben.
+
 - **Feld „Verhalten“ (11.12.2026):** Ein Raum kann im Karteneditor eine
-  Raumklasse aus `world/nereid/raeume.py` bekommen (`typeclass` in der
+  Raumklasse aus `world/nereid/raeume/` bekommen (`typeclass` in der
   Kartendatei, Version 7). Grundlage dafür, dass der Besitzer eigenen
   Python-Code schreibt; die Datei `raeume.py` ist angelegt, die Klassen
   schreibt er. Das Laden der Module vor dem `spawn` verhindert doppelte
@@ -1441,6 +1451,15 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Verhalten gegen Inhalt (11.12.2026): Was Logik hat, steht als
+  Raumklasse im Code (`world/nereid/raeume/`, eine Datei je Ort); Texte
+  wie Raummeldungen stehen in der Kartendatei und im Editor. Für
+  Handlungen, die nach einer Weile wieder gehen, eine Abklingzeit je Ding
+  (Contrib `cooldowns`); der Reset der Reviere bleibt für den Zustand
+  eines Ortes (Türen, feste Dinge). Klassen, die beim Neuladen nicht zu
+  laden sind und zu `DefaultObject` werden, sind für den Besitzer kein
+  Problem.
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
 - Globale Suchen kennen nur den Namen ohne Beugung.

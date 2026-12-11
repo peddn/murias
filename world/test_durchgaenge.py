@@ -442,7 +442,7 @@ class TestSpawnChangesTheClass(EvenniaTestCase):
         self.assertIn("runter", exit_obj.aliases.all())
 
     def test_a_room_takes_its_behaviour_at_once_and_gives_it_back(self):
-        from world.testhilfe_raeume import Probenraum
+        from world.testhilfe_raeume.probe import Probenraum
 
         room_obj = PlaceRoom.create("Raum", xyz=(5, 5, "probe"))[0]
 
@@ -450,7 +450,7 @@ class TestSpawnChangesTheClass(EvenniaTestCase):
             prototype = {"prototype_key": "probe_raum", "typeclass": typeclass, "key": "Raum"}
             batch_update_objects_with_prototype(prototype, objects=[room_obj])
 
-        update("world.testhilfe_raeume.Probenraum")
+        update("world.testhilfe_raeume.probe.Probenraum")
         self.assertIsInstance(room_obj, Probenraum)
         self.assertEqual(room_obj.xyz, (5, 5, "probe"))
         # at_object_creation der neuen Klasse ist gelaufen: Der Raum hat ihre Befehle
@@ -484,11 +484,12 @@ class TestClassesAreLoaded(SimpleTestCase):
         import sys
 
         data = project(
-            {**OBEN, "rooms": [room(0, 1, typeclass="world.testhilfe_raeume.Probenraum")]}, UNTEN
+            {**OBEN, "rooms": [room(0, 1, typeclass="world.testhilfe_raeume.probe.Probenraum")]},
+            UNTEN,
         )
-        sys.modules.pop("world.testhilfe_raeume", None)
+        sys.modules.pop("world.testhilfe_raeume.probe", None)
         karten.build(data, __name__)
-        self.assertIn("world.testhilfe_raeume", sys.modules)
+        self.assertIn("world.testhilfe_raeume.probe", sys.modules)
 
     def test_a_room_class_that_fails_to_load_harms_only_its_room(self):
         # ein Fehler in raeume.py darf nicht die ganze Karte unlesbar machen
