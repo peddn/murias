@@ -441,6 +441,25 @@ class TestSpawnChangesTheClass(EvenniaTestCase):
         self.assertNotIsInstance(exit_obj, (DoorExit, PassageExit))
         self.assertIn("runter", exit_obj.aliases.all())
 
+    def test_a_room_takes_its_behaviour_at_once_and_gives_it_back(self):
+        from world.testhilfe_raeume import Probenraum
+
+        room_obj = PlaceRoom.create("Raum", xyz=(5, 5, "probe"))[0]
+
+        def update(typeclass):
+            prototype = {"prototype_key": "probe_raum", "typeclass": typeclass, "key": "Raum"}
+            batch_update_objects_with_prototype(prototype, objects=[room_obj])
+
+        update("world.testhilfe_raeume.Probenraum")
+        self.assertIsInstance(room_obj, Probenraum)
+        self.assertEqual(room_obj.xyz, (5, 5, "probe"))
+        # at_object_creation der neuen Klasse ist gelaufen: Der Raum hat ihre Befehle
+        self.assertTrue(room_obj.cmdset.has("ProbenCmdSet"))
+        update("world.wildlands.places.PlaceRoom")
+        self.assertNotIsInstance(room_obj, Probenraum)
+        # zurück beim gewöhnlichen Raum bleibt kein Befehl hängen
+        self.assertFalse(room_obj.cmdset.has("ProbenCmdSet"))
+
 
 class TestClassesAreLoaded(SimpleTestCase):
     """
@@ -460,3 +479,13 @@ class TestClassesAreLoaded(SimpleTestCase):
             self.assertIn(module, sys.modules)
         finally:
             sys.modules[module] = loaded
+
+    def test_reading_a_map_file_loads_the_room_classes(self):
+        import sys
+
+        data = project(
+            {**OBEN, "rooms": [room(0, 1, typeclass="world.testhilfe_raeume.Probenraum")]}, UNTEN
+        )
+        sys.modules.pop("world.testhilfe_raeume", None)
+        karten.build(data, __name__)
+        self.assertIn("world.testhilfe_raeume", sys.modules)

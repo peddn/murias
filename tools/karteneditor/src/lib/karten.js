@@ -1,10 +1,10 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 6):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 7):
  *
  *   {
- *     "format": "murias-karten", "version": 6,
+ *     "format": "murias-karten", "version": 7,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
  *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -16,7 +16,8 @@
  *                  "details": [{"words": ["fass"], "text": "…"}],
  *                  "template": "Kellerraum", "territory": "keller",
  *                  "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
- *                  "items": [{"prototype": "KELLERSCHLUESSEL"}]}],
+ *                  "items": [{"prototype": "KELLERSCHLUESSEL"}],
+ *                  "typeclass": "world.nereid.raeume.Teppichraum"}],
  *       "transitions": [{"x": 0, "y": 2, "symbol": "T",
  *                        "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
  *       "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -38,6 +39,8 @@
  * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
  * sich `world/bestaende.py` darum. Feste Dinge (`items`) liegen in einem
  * Raum und kommen mit dem Reset seines Reviers zurück, wenn sie fehlen.
+ * Ein Raum mit eigenem Verhalten (`typeclass`) bekommt eine Raumklasse aus
+ * dem Code des Spiels (`world/nereid/raeume.py`).
  *
  * Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere zurückgesetzt
  * werden (`reset`; 0 heißt nie). Ohne Angabe gilt die Vorgabe des Spiels
@@ -50,17 +53,17 @@
  * `text_others`, `text_arrive`).
  *
  * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
- * Wegen), 4 (ohne Reset-Zeit) und 5 (ohne feste Dinge) werden weiter
- * gelesen.
+ * Wegen), 4 (ohne Reset-Zeit), 5 (ohne feste Dinge) und 6 (ohne
+ * Verhalten) werden weiter gelesen.
  *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 6;
+export const VERSION = 7;
 /** Diese Versionen lassen sich lesen. */
-export const VERSIONS = [1, 2, 3, 4, 5, 6];
+export const VERSIONS = [1, 2, 3, 4, 5, 6, 7];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
@@ -177,6 +180,7 @@ export function normalize(data) {
       if (room.items?.length) {
         result.items = room.items.map((item) => ({ prototype: String(item.prototype || "") }));
       }
+      if (room.typeclass) result.typeclass = String(room.typeclass);
       return result;
     });
     const transitions = (map.transitions || []).map((transition) => {
@@ -337,9 +341,11 @@ function spawnProblems(entry, at, known) {
  * @param {string[]} [known] Die Gegnerarten, die es auf dem Server gibt
  *   (Namen der Prototypen); ohne sie werden die Gegnerarten nicht geprüft.
  * @param {string[]} [knownItems] Ebenso die Dinge für feste Dinge.
+ * @param {string[]} [knownRooms] Ebenso die Raumklassen (Python-Pfade) für
+ *   das Verhalten eines Raums.
  */
-export function problems(project, known = null, knownItems = null) {
-  return problemEntries(project, known, knownItems).map((entry) => entry.text);
+export function problems(project, known = null, knownItems = null, knownRooms = null) {
+  return problemEntries(project, known, knownItems, knownRooms).map((entry) => entry.text);
 }
 
 /**
@@ -348,7 +354,7 @@ export function problems(project, known = null, knownItems = null) {
  * @returns {{map: number|null, text: string}[]} `map` ist die Nummer der
  *   Karte; `null` bei Hinweisen zur ganzen Datei (Bestände, Vorlagen).
  */
-export function problemEntries(project, known = null, knownItems = null) {
+export function problemEntries(project, known = null, knownItems = null, knownRooms = null) {
   const found = [];
   const mapOf = [];
   const territories = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.territory).filter(Boolean)));
@@ -399,6 +405,9 @@ export function problemEntries(project, known = null, knownItems = null) {
           found.push(`${where}: Ein Ding „${item.prototype}“ gibt es nicht.`);
         }
       });
+      if (room.typeclass && knownRooms && !knownRooms.includes(room.typeclass)) {
+        found.push(`${at}: Ein Verhalten „${room.typeclass}“ gibt es nicht.`);
+      }
       if (room.items?.length && !room.territory) {
         found.push(`${at}: Feste Dinge kommen nur mit dem Reset eines Reviers zurück; der Raum hat kein Revier.`);
       }

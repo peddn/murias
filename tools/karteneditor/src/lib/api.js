@@ -111,13 +111,21 @@ export async function bringIntoGame(name) {
 }
 
 /**
- * Die Gegnerarten, die ein Bestand oder fester Gegner haben kann, und die
- * Dinge für feste Dinge.
+ * Die Gegnerarten, die ein Bestand oder fester Gegner haben kann, die
+ * Dinge für feste Dinge und die Raumklassen für das Verhalten eines Raums.
  *
- * @returns {Promise<{prototypes: Array, items: Array}>} Je Eintrag
- *   `{ key, name }`, etwa `{ key: "RATTE", name: "Ratte" }`.
+ * @returns {Promise<{prototypes: Array, items: Array, rooms: Array, roomErrors: string[]}>}
+ *   Gegner und Dinge je `{ key, name }`, etwa `{ key: "RATTE", name: "Ratte" }`;
+ *   Raumklassen je `{ key, name, doc }` (Python-Pfad, Name, erste Zeile der
+ *   Beschreibung); `roomErrors` nennt Module mit Raumklassen, die sich
+ *   nicht laden lassen.
  */
 export async function listPrototypes() {
   const data = (await request("", {}, PROTOTYPES)).data;
-  return { prototypes: data.prototypes, items: data.items ?? [] };
+  return {
+    prototypes: data.prototypes,
+    items: data.items ?? [],
+    rooms: data.rooms ?? [],
+    roomErrors: data.room_errors ?? [],
+  };
 }

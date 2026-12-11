@@ -730,6 +730,10 @@ describe("Reviere", () => {
     expect(room.fixed).toEqual([{ prototype: "", delay: 600 }]);
     store.removeFixed(room, 0);
     expect(room).not.toHaveProperty("fixed");
+    store.setBehavior(room, "a.b.Raum");
+    expect(room.typeclass).toBe("a.b.Raum");
+    store.setBehavior(room, null);
+    expect(room).not.toHaveProperty("typeclass");
     expect(store.addItem(room)).toBe(0);
     expect(room.items).toEqual([{ prototype: "" }]);
     store.removeItem(room, 0);
@@ -740,10 +744,14 @@ describe("Reviere", () => {
     vi.spyOn(api, "listPrototypes").mockResolvedValue({
       prototypes: [{ key: "RATTE", name: "Ratte" }],
       items: [{ key: "DOLCH", name: "Dolch" }],
+      rooms: [{ key: "a.b.Raum", name: "Raum", doc: "" }],
+      roomErrors: ["a.c lässt sich nicht laden"],
     });
     await store.refreshPrototypes();
     expect(store.prototypes).toEqual([{ key: "RATTE", name: "Ratte" }]);
     expect(store.items).toEqual([{ key: "DOLCH", name: "Dolch" }]);
+    expect(store.roomClasses).toEqual([{ key: "a.b.Raum", name: "Raum", doc: "" }]);
+    expect(store.roomErrors).toEqual(["a.c lässt sich nicht laden"]);
     store.addStock("keller");
     store.project.stocks[0].prototype = "DRACHE";
     const room = roomAt(0, 0);
@@ -756,6 +764,7 @@ describe("Reviere", () => {
     // ohne Liste wird nicht geprüft
     expect(store.prototypes).toEqual([]);
     expect(store.items).toEqual([]);
+    expect(store.roomClasses).toEqual([]);
     expect(store.problems.join()).not.toContain("gibt es nicht");
   });
 });

@@ -8,11 +8,11 @@ und baut daraus je Karte die Zeichnung, die Prototypen der Räume und die
 Übergänge. Ein Kartenmodul des Spiels braucht dann nur noch wenige Zeilen,
 siehe `world/nereid/baumbar.py`.
 
-Das Format (Version 6)
+Das Format (Version 7)
 ----------------------
 
     {
-      "format": "murias-karten", "version": 6,
+      "format": "murias-karten", "version": 7,
       "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
                      "details": [{"words": ["regal"], "text": "…"}]}],
       "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -23,7 +23,8 @@ Das Format (Version 6)
                    "details": [{"words": ["fass"], "text": "…"}],
                    "template": "Kellerraum", "territory": "keller",
                    "fixed": [{"prototype": "RIESENSPINNE", "delay": 1800}],
-                   "items": [{"prototype": "KELLERSCHLUESSEL"}]}],
+                   "items": [{"prototype": "KELLERSCHLUESSEL"}],
+                   "typeclass": "world.nereid.raeume.Teppichraum"}],
         "transitions": [{"x": 0, "y": 2, "symbol": "T",
                          "target": {"zcoord": "baumbar", "x": 0, "y": 1}}],
         "links": [{"gx": 1, "gy": 2, "symbol": "-"},
@@ -55,6 +56,11 @@ Prototyp entsteht beim Ins-Spiel-Bringen und mit jedem Reset des Reviers
 neu, wenn keines dieses Prototyps mehr im Raum liegt
 (`PlaceRoom.restock`). Der Raum trägt sie als Attribut `fixed_items`.
 
+Ein Raum mit eigenem Verhalten (`typeclass`) bekommt statt `PlaceRoom` eine
+Unterklasse davon, geschrieben in einem Modul aus `BEHAVIOR_MODULES`, etwa
+`world/nereid/raeume.py`. Ohne Angabe erbt er die Klasse des
+Eltern-Prototyps.
+
 Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere
 zurückgesetzt werden (`reset`; 0 heißt nie). Ohne Angabe gilt
 `reset.INTERVAL`. Geht ein Revier über mehrere Karten, gilt die kürzeste
@@ -75,8 +81,8 @@ Enden verändert:
   Texte `text_self`, `text_others`, `text_arrive`.
 
 Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
-Wegen), 4 (ohne Reset-Zeit) und 5 (ohne feste Dinge) werden weiter
-gelesen.
+Wegen), 4 (ohne Reset-Zeit), 5 (ohne feste Dinge) und 6 (ohne
+Verhalten) werden weiter gelesen.
 
 Alles hier sind reine Funktionen ohne Datenbank.
 
@@ -91,9 +97,9 @@ import sys
 from evennia.contrib.grid.xyzgrid import xymap_legend
 
 FORMAT = "murias-karten"
-VERSION = 6
+VERSION = 7
 # Diese Versionen lassen sich lesen.
-VERSIONS = (1, 2, 3, 4, 5, 6)
+VERSIONS = (1, 2, 3, 4, 5, 6, 7)
 # Größte Karte: so viele Räume je Richtung.
 SIZE = 20
 # Zeichen für Wege, wie sie das Contrib kennt.
@@ -103,6 +109,12 @@ LINKS = ("-", "|", "/", "\\", "x", "+", "u", "d", "v", "^", "<", ">")
 TRANSITIONS = tuple("TLABCDEFGHJKMNOPQRSUVWXYZ")
 
 _NAME = re.compile(r"[a-z0-9_]+")
+# Der Python-Pfad einer Klasse, etwa world.nereid.raeume.Teppichraum.
+_CLASS_PATH = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)+")
+# In diesen Modulen stehen Raumklassen mit eigenem Verhalten; der Editor
+# bietet jede Unterklasse von PlaceRoom daraus an. Ein neues Modul hier
+# eintragen.
+BEHAVIOR_MODULES = ("world.nereid.raeume",)
 # Zusätze an Wegen und die Klassen der Ausgänge, die sie ergeben.
 DOOR_EXIT = "typeclasses.exits.DoorExit"
 PASSAGE_EXIT = "typeclasses.exits.PassageExit"
@@ -345,6 +357,13 @@ def check(data):
                     raise MapError(f"{at}: Ein festes Ding ist kein Eintrag mit Feldern.")
                 if not isinstance(item.get("prototype"), str) or not item["prototype"].strip():
                     raise MapError(f"{at}: Ein festes Ding braucht einen Prototyp.")
+            if "typeclass" in room and not (
+                isinstance(room["typeclass"], str) and _CLASS_PATH.fullmatch(room["typeclass"])
+            ):
+                raise MapError(
+                    f"{at}: Das Verhalten muss der Python-Pfad einer Klasse sein, etwa"
+                    " world.nereid.raeume.Teppichraum."
+                )
         symbols = set()
         for transition in _items(entry, "transitions", where):
             x = _coordinate(transition.get("x"), SIZE, f"{where}, Übergang")
@@ -478,7 +497,8 @@ def prototypes(entry, templates=()):
         `territory` ist das Revier oder leer; Evennia macht daraus ein
         Attribut, und der Raum daraus seine Marke
         (`PlaceRoom.at_object_post_spawn`). `fixed_items` sind die
-        Prototypen der festen Dinge, je Ding einer.
+        Prototypen der festen Dinge, je Ding einer. `typeclass` steht nur
+        da, wenn der Raum ein eigenes Verhalten hat.
 
     """
     found = {}
@@ -493,6 +513,8 @@ def prototypes(entry, templates=()):
             # ebenso die festen Dinge, auch ohne welche
             "fixed_items": [item["prototype"] for item in room.get("items", [])],
         }
+        if room.get("typeclass"):
+            prototype["typeclass"] = room["typeclass"]
         if details:
             prototype["attrs"] = [("details", details)]
         found[(room["x"], room["y"])] = prototype
@@ -738,7 +760,14 @@ def build(data, module, finish=None, options=None):
     # XYZExit, die Python schon geladen hat. `evennia xyzgrid spawn` läuft als
     # eigener Prozess; ohne die Klassen der Türen und Durchgänge legte es
     # neben jeder vorhandenen Tür eine zweite an.
-    for path in FEATURES.values():
+    # Ebenso die Klassen der Räume mit eigenem Verhalten.
+    paths = list(FEATURES.values()) + [
+        room["typeclass"]
+        for entry in data["maps"]
+        for room in entry.get("rooms", [])
+        if room.get("typeclass")
+    ]
+    for path in paths:
         importlib.import_module(path.rsplit(".", 1)[0])
     built = []
     templates = data.get("templates", [])

@@ -440,17 +440,20 @@ def api_publish(request, name):
 def api_prototypes(request):
     """
     Nennt die Gegnerarten, die ein Bestand oder ein fester Gegner haben kann
-    (alle Prototypen, deren Klasse in `typeclasses/mobs.py` steht), und die
+    (alle Prototypen, deren Klasse in `typeclasses/mobs.py` steht), die
     Dinge für feste Dinge (Klassen aus `typeclasses/objects.py` und
-    `typeclasses/gear.py`).
+    `typeclasses/gear.py`) und die Raumklassen für das Verhalten eines Raums
+    (`room_classes`).
 
     Args:
         request (HttpRequest): Die Anfrage; nur GET.
 
     Returns:
         JsonResponse: `{"prototypes": [{"key": "RATTE", "name": "Ratte"}, …],
-        "items": [{"key": "KELLERSCHLUESSEL", "name": "Schlüssel"}, …]}`,
-        beide nach dem Namen des Prototyps sortiert.
+        "items": [{"key": "KELLERSCHLUESSEL", "name": "Schlüssel"}, …],
+        "rooms": […], "room_errors": […]}`, Gegner und Dinge nach dem Namen
+        des Prototyps sortiert; `rooms` und `room_errors` wie bei
+        `room_classes`.
 
     """
     from evennia.prototypes.prototypes import search_prototype
@@ -469,9 +472,47 @@ def api_prototypes(request):
         found[kind].append(
             {"key": prototype["prototype_key"].upper(), "name": prototype.get("key", "")}
         )
-    return JsonResponse(
-        {kind: sorted(entries, key=lambda entry: entry["key"]) for kind, entries in found.items()}
-    )
+    found = {
+        kind: sorted(entries, key=lambda entry: entry["key"]) for kind, entries in found.items()
+    }
+    found["rooms"], found["room_errors"] = room_classes()
+    return JsonResponse(found)
+
+
+def room_classes():
+    """
+    Die Raumklassen mit eigenem Verhalten: jede Unterklasse von `PlaceRoom`,
+    die in einem Modul aus `karten.BEHAVIOR_MODULES` geschrieben ist (nicht
+    nur dort importiert).
+
+    Returns:
+        tuple: `(klassen, fehler)`. Je Klasse `{"key": Python-Pfad, "name":
+        Name der Klasse, "doc": erste Zeile ihrer Beschreibung}`, nach dem
+        Pfad sortiert. Je Modul, das sich nicht laden lässt (etwa wegen
+        eines Tippfehlers im Code), ein Satz mit dem Grund; die anderen
+        Module zählen trotzdem.
+
+    """
+    import importlib
+    import inspect
+
+    from world import karten
+    from world.wildlands.places import PlaceRoom
+
+    classes, errors = [], []
+    for name in karten.BEHAVIOR_MODULES:
+        try:
+            module = importlib.import_module(name)
+        except Exception as error:  # noqa: BLE001 – der Grund geht an den Editor
+            errors.append(f"{name} lässt sich nicht laden: {type(error).__name__}: {error}")
+            continue
+        for cls_name, cls in inspect.getmembers(module, inspect.isclass):
+            if issubclass(cls, PlaceRoom) and cls.__module__ == name:
+                doc = (inspect.getdoc(cls) or "").strip().splitlines()
+                classes.append(
+                    {"key": f"{name}.{cls_name}", "name": cls_name, "doc": doc[0] if doc else ""}
+                )
+    return sorted(classes, key=lambda entry: entry["key"]), errors
 
 
 @_api
