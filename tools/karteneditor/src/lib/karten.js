@@ -332,7 +332,18 @@ function spawnProblems(entry, at, known) {
  *   (Namen der Prototypen); ohne sie werden die Gegnerarten nicht geprüft.
  */
 export function problems(project, known = null) {
+  return problemEntries(project, known).map((entry) => entry.text);
+}
+
+/**
+ * Wie `problems`, aber je Hinweis mit der Karte, zu der er gehört.
+ *
+ * @returns {{map: number|null, text: string}[]} `map` ist die Nummer der
+ *   Karte; `null` bei Hinweisen zur ganzen Datei (Bestände, Vorlagen).
+ */
+export function problemEntries(project, known = null) {
   const found = [];
+  const mapOf = [];
   const territories = new Set(project.maps.flatMap((map) => map.rooms.map((room) => room.territory).filter(Boolean)));
   const stockKeys = (project.stocks || []).map((stock) => `${stock.territory}/${stock.prototype}`);
   (project.stocks || []).forEach((stock, index) => {
@@ -354,6 +365,7 @@ export function problems(project, known = null) {
   });
   const zcoords = project.maps.map((map) => map.zcoord);
   project.maps.forEach((map, index) => {
+    const first = found.length;
     const name = map.zcoord || `Karte ${index + 1}`;
     if (!/^[a-z0-9_]+$/.test(map.zcoord)) {
       found.push(`${name}: Der Name der Karte darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
@@ -412,6 +424,7 @@ export function problems(project, known = null) {
         found.push(`${at}: Von ${target.zcoord} führt kein Übergang zurück.`);
       }
     });
+    for (let position = first; position < found.length; position++) mapOf[position] = index;
   });
-  return found;
+  return found.map((text, position) => ({ map: mapOf[position] ?? null, text }));
 }

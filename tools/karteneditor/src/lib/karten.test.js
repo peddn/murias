@@ -198,6 +198,22 @@ describe("Türen und Durchgänge", () => {
   });
 });
 
+describe("problemEntries", () => {
+  it("sagt je Hinweis, zu welcher Karte er gehört; Hinweise zur ganzen Datei zu keiner", () => {
+    const data = project({ ...karten.emptyMap("a"), rooms: [room(0, 0, { key: "" })] }, {
+      ...karten.emptyMap("b"),
+      rooms: [room(0, 0, { desc: "" })],
+    });
+    data.templates = [template("")];
+    expect(karten.problemEntries(data)).toEqual([
+      { map: null, text: "Eine Vorlage hat keinen Namen." },
+      { map: 0, text: "a, Raum (0, 0): Der Name fehlt." },
+      { map: 1, text: "b, Raum (0, 0): Die Beschreibung fehlt." },
+    ]);
+    expect(karten.problems(data)).toEqual(karten.problemEntries(data).map((entry) => entry.text));
+  });
+});
+
 describe("Reset-Zeit einer Karte", () => {
   it("behält die Zeit, auch 0, und lässt sie ohne Angabe weg", () => {
     const data = project({ zcoord: "a", reset: 600 }, { zcoord: "b", reset: 0 }, { zcoord: "c" });

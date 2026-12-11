@@ -500,6 +500,11 @@ Einzelheiten, eine Vorlage ohne Namen oder mit doppeltem Namen, und was an
 Beständen und festen Gegnern nicht stimmt. Steht dort „Keine.“, ist die
 Karte in sich stimmig.
 
+Zu sehen sind die Hinweise der **gezeigten Karte**, dazu die zur ganzen
+Datei (Bestände, Vorlagen). Darunter steht, wie viele es auf anderen
+Karten noch gibt. **Alle** zeigt die Hinweise aller Karten; **Diese
+Karte** schaltet zurück.
+
 ## Was der Editor nicht kann
 
 - Die Karte ins Repository bringen; das sind die Befehle oben, von Hand.

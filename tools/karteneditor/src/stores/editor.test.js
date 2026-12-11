@@ -747,6 +747,23 @@ describe("Reviere", () => {
   });
 });
 
+describe("Hinweise je Karte", () => {
+  it("zeigt die Hinweise der gezeigten Karte und der ganzen Datei, auf Wunsch alle", () => {
+    click("room", 0, 0);
+    store.show(store.addMap());
+    click("room", 0, 0);
+    store.addTemplate("Gang");
+    store.project.templates[0].name = "";
+    const texts = () => store.shownProblems.map((entry) => entry.text);
+    expect(store.problemScope).toBe("map");
+    expect(texts().every((text) => !text.startsWith("karte,"))).toBe(true);
+    expect(texts()).toContain("Eine Vorlage hat keinen Namen.");
+    expect(texts().some((text) => text.startsWith(`${store.map.zcoord},`))).toBe(true);
+    store.problemScope = "all";
+    expect(texts()).toEqual(store.problems);
+  });
+});
+
 describe("Revier löschen", () => {
   it("nimmt es allen Räumen auf allen Karten und streicht seine Bestände", () => {
     click("room", 0, 0);
