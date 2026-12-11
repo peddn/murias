@@ -159,7 +159,9 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
         Evennia ruft das nach jedem `spawn`, der den Raum anlegt oder ändert.
         Hat der Prototyp ihm eine andere Klasse gegeben (ein Verhalten aus
         dem Karteneditor, oder keins mehr), tauscht er sie sofort aus, wie
-        `PlaceExit`, und die neue Klasse macht hier weiter.
+        `PlaceExit`, und die neue Klasse macht hier weiter. Dabei laufen ihre
+        Erstellungs-Hooks (`at_object_creation`), und die Befehlssätze der
+        alten Klasse fallen weg; Attribute und Marken bleiben.
         Der Raum macht aus seinem Revier (Attribut `territory`) die Marke in
         der Gruppe `revier`; ohne Revier hat er keine. In den Prototyp
         gehört deshalb nur das Attribut, keine Marke: Marken im Prototyp
@@ -172,7 +174,9 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
 
         """
         if self.typeclass_path != self.__class__.path:
-            self.swap_typeclass(self.typeclass_path, clean_attributes=False, run_start_hooks=None)
+            self.swap_typeclass(
+                self.typeclass_path, clean_attributes=False, run_start_hooks="all", clean_cmdsets=True
+            )
             return self.at_object_post_spawn(prototype=prototype)
         super().at_object_post_spawn(prototype=prototype)
         territory = self.attributes.get(TERRITORY_ATTRIBUTE) or ""

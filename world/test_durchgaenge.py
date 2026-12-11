@@ -453,8 +453,12 @@ class TestSpawnChangesTheClass(EvenniaTestCase):
         update("world.testhilfe_raeume.Probenraum")
         self.assertIsInstance(room_obj, Probenraum)
         self.assertEqual(room_obj.xyz, (5, 5, "probe"))
+        # at_object_creation der neuen Klasse ist gelaufen: Der Raum hat ihre Befehle
+        self.assertTrue(room_obj.cmdset.has("ProbenCmdSet"))
         update("world.wildlands.places.PlaceRoom")
         self.assertNotIsInstance(room_obj, Probenraum)
+        # zurück beim gewöhnlichen Raum bleibt kein Befehl hängen
+        self.assertFalse(room_obj.cmdset.has("ProbenCmdSet"))
 
 
 class TestClassesAreLoaded(SimpleTestCase):
