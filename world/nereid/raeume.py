@@ -26,13 +26,35 @@ from world.wildlands.places import PlaceRoom
 
 
 class CmdHebe(Command):
-    """Ein Befehl, den es nur im Bretterraum gibt."""
+    """
+    Etwas anheben
+
+    Verwendung:
+      hebe <was>
+
+    (Hilfetext fehlt.)
+    """
 
     key = "hebe"
+    locks = "cmd:all()"
+    help_category = "Allgemein"
 
     def func(self):
-        """Antwortet."""
-        self.caller.msg("Du hebst etwas.")
+        """Hebt die Bretter an; darunter liegt ein Ding."""
+        caller = self.caller
+        what = self.args.strip().lower()
+        if not what:
+            self.msg("Was willst du anheben?")
+            return
+        if what != "bretter":
+            self.msg("Das lässt sich nicht anheben.")
+            return
+        thing = spawn("EDELSTEIN")[0]
+        thing.location = caller.location
+        self.msg("Als du die Bretter anhebst, fällt ein kleiner Edelstein auf den Boden.")
+        caller.location.msg_contents(
+            "Als {actor} die Bretter anhebt, fällt etwas kleines auf den Boden.", exclude=caller, mapping={"actor": caller}
+        )
 
 
 class BretterraumCmdSet(CmdSet):
