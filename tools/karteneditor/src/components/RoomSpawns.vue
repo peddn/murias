@@ -4,7 +4,7 @@ import { useDialogStore } from "../stores/dialog.js";
 import { useEditorStore } from "../stores/editor.js";
 import PrototypeSelect from "./PrototypeSelect.vue";
 
-/** Revier und feste Gegner eines Raums. */
+/** Revier, feste Gegner und feste Dinge eines Raums. */
 const props = defineProps({ room: { type: Object, required: true } });
 const store = useEditorStore();
 const dialog = useDialogStore();
@@ -32,7 +32,7 @@ function number(event) {
 
 <template>
   <section class="mt-4" data-test="room-spawns">
-    <h3 class="text-sm font-medium text-neutral-200">Revier und feste Gegner</h3>
+    <h3 class="text-sm font-medium text-neutral-200">Revier, feste Gegner und Dinge</h3>
     <label class="label" for="room-territory">Revier</label>
     <select
       id="room-territory"
@@ -72,6 +72,28 @@ function number(event) {
           title="Diesen festen Gegner entfernen"
           data-test="fixed-remove"
           @click="store.removeFixed(room, index)"
+        >
+          ×
+        </button>
+      </li>
+    </ul>
+
+    <div class="mt-3 flex items-center justify-between gap-2">
+      <span class="text-xs text-neutral-400">
+        Feste Dinge liegen in diesem Raum und kommen mit dem Reset des Reviers zurück, wenn sie fehlen.
+      </span>
+      <button class="btn shrink-0" data-test="item-add" @click="store.addItem(room)">+ Festes Ding</button>
+    </div>
+    <ul v-if="room.items?.length" class="mt-1 space-y-1.5">
+      <li v-for="(item, index) in room.items" :key="index" class="flex items-center gap-1.5" data-test="item">
+        <div class="min-w-0 flex-1">
+          <PrototypeSelect v-model="item.prototype" kind="item" test-id="item-prototype" />
+        </div>
+        <button
+          class="btn btn-ghost px-1.5"
+          title="Dieses feste Ding entfernen"
+          data-test="item-remove"
+          @click="store.removeItem(room, index)"
         >
           ×
         </button>

@@ -708,7 +708,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 112 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 114 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1050,14 +1050,11 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
   den Stufenaufstieg als reine Funktion (`regeln.apply_xp`) herausziehen,
   dann braucht `test_gain_xp_and_level_up` keine Datenbank mehr.
 
-- **Reset der Reviere, Schritt 2** (Schritt 1 steht in `world/reset.py`:
-  Türen zurück, Zeit je Karte in der Kartendatei und im Editor).
-  Offen: **feste Dinge** am Raum wie die festen Gegner (ein Ding aus einem
-  Prototyp, das beim Reset neu entsteht, wenn es fehlt); ob Spieler etwas
-  vom Reset merken sollen, außer an Türen. Die Meldungen „Der Schlüssel ist verbraucht.“ und die
-  der Tür sind Meldungen der Spielmechanik und können vom Besitzer
+- **Reset der Reviere, offen:** ob Spieler etwas vom Reset merken sollen,
+  außer an Türen; feste Dinge auch an Vorlagen; feste Dinge in Truhen
+  statt auf dem Boden. Die Meldungen „Der Schlüssel ist verbraucht.“ und
+  die der Tür sind Meldungen der Spielmechanik und können vom Besitzer
   ersetzt werden.
-
 - **Vorhaben: das Wildlands-System durchgehen und dabei dokumentieren.**
   In sechs Teilen, jeder Teil wird am Quelltext besprochen und ergibt einen
   Abschnitt in [wildlands.md](wildlands.md). Plan und Stand stehen dort in
@@ -1316,6 +1313,13 @@ Zu beachten: Ohne die vier Übersetzungen zeigt das Contrib „Exits:“ und
 README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
+
+- **Reset der Reviere, Schritt 2 (11.12.2026):** feste Dinge am Raum
+  (`items` in der Kartendatei, Version 6; im Editor am Raum). Vorläufig
+  so gewählt, bis der Besitzer anders entscheidet: Ein festes Ding kommt
+  zurück, wenn keines seines Prototyps mehr im Raum liegt (wer es
+  mitnimmt, behält es); es liegt schon nach „Ins Spiel bringen“ da; nur
+  Räume mit Revier werden zurückgesetzt.
 
 - **Tests ausgedünnt (11.12.2026):** 317 statt 369 Tests, etwa 103 statt
   145 s. Doppelte Prüfungen zusammengelegt, Tabellen statt Einzeltests,

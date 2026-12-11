@@ -31,10 +31,14 @@ describe("Karten auf dem Server", () => {
     expect(fetch).toHaveBeenCalledWith(BASE, { credentials: "same-origin" });
   });
 
-  it("liest die Gegnerarten", async () => {
-    fetch.mockResolvedValue(answer(200, { prototypes: [{ key: "RATTE", name: "Ratte" }] }));
-    expect(await api.listPrototypes()).toEqual([{ key: "RATTE", name: "Ratte" }]);
+  it("liest die Gegnerarten und die Dinge", async () => {
+    const data = { prototypes: [{ key: "RATTE", name: "Ratte" }], items: [{ key: "DOLCH", name: "Dolch" }] };
+    fetch.mockResolvedValue(answer(200, data));
+    expect(await api.listPrototypes()).toEqual(data);
     expect(fetch.mock.calls[0][0]).toBe(import.meta.env.BASE_URL + "api/prototypen/");
+    // ein Server ohne Dinge
+    fetch.mockResolvedValue(answer(200, { prototypes: [] }));
+    expect(await api.listPrototypes()).toEqual({ prototypes: [], items: [] });
   });
 
   it("bringt eine Datei ins Spiel", async () => {

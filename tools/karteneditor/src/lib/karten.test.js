@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 6, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 7, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -158,6 +158,31 @@ describe("Bestände in der Datei", () => {
         "Bestand „leer/“: Der Prototyp fehlt.",
       ]),
     );
+  });
+});
+
+describe("Feste Dinge", () => {
+  it("behält die festen Dinge eines Raums und lässt eine leere Liste weg", () => {
+    const data = project({
+      zcoord: "a",
+      rooms: [
+        { x: 0, y: 0, territory: "keller", items: [{ prototype: "KELLERSCHLUESSEL" }] },
+        { x: 1, y: 0, items: [] },
+      ],
+    });
+    const rooms = karten.normalize(data).maps[0].rooms;
+    expect(rooms[0].items).toEqual([{ prototype: "KELLERSCHLUESSEL" }]);
+    expect(rooms[1]).not.toHaveProperty("items");
+  });
+
+  it("meldet ein Ding ohne Prototyp, ein unbekanntes und einen Raum ohne Revier", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { items: [{ prototype: "" }, { prototype: "ZAUBERSTAB" }] }));
+    expect(karten.problems(project(a), null, ["DOLCH"])).toEqual([
+      "a, Raum (0, 0), festes Ding 1: Der Prototyp fehlt.",
+      "a, Raum (0, 0), festes Ding 2: Ein Ding „ZAUBERSTAB“ gibt es nicht.",
+      "a, Raum (0, 0): Feste Dinge kommen nur mit dem Reset eines Reviers zurück; der Raum hat kein Revier.",
+    ]);
   });
 });
 

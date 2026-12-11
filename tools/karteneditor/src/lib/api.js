@@ -111,11 +111,13 @@ export async function bringIntoGame(name) {
 }
 
 /**
- * Die Gegnerarten, die ein Bestand oder fester Gegner haben kann.
+ * Die Gegnerarten, die ein Bestand oder fester Gegner haben kann, und die
+ * Dinge für feste Dinge.
  *
- * @returns {Promise<Array>} Je Art `{ key, name }`, etwa
- *   `{ key: "RATTE", name: "Ratte" }`.
+ * @returns {Promise<{prototypes: Array, items: Array}>} Je Eintrag
+ *   `{ key, name }`, etwa `{ key: "RATTE", name: "Ratte" }`.
  */
 export async function listPrototypes() {
-  return (await request("", {}, PROTOTYPES)).data.prototypes;
+  const data = (await request("", {}, PROTOTYPES)).data;
+  return { prototypes: data.prototypes, items: data.items ?? [] };
 }

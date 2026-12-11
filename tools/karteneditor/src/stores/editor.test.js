@@ -730,19 +730,32 @@ describe("Reviere", () => {
     expect(room.fixed).toEqual([{ prototype: "", delay: 600 }]);
     store.removeFixed(room, 0);
     expect(room).not.toHaveProperty("fixed");
+    expect(store.addItem(room)).toBe(0);
+    expect(room.items).toEqual([{ prototype: "" }]);
+    store.removeItem(room, 0);
+    expect(room).not.toHaveProperty("items");
   });
 
-  it("holt die Gegnerarten vom Server und prüft damit", async () => {
-    vi.spyOn(api, "listPrototypes").mockResolvedValue([{ key: "RATTE", name: "Ratte" }]);
+  it("holt Gegnerarten und Dinge vom Server und prüft damit", async () => {
+    vi.spyOn(api, "listPrototypes").mockResolvedValue({
+      prototypes: [{ key: "RATTE", name: "Ratte" }],
+      items: [{ key: "DOLCH", name: "Dolch" }],
+    });
     await store.refreshPrototypes();
     expect(store.prototypes).toEqual([{ key: "RATTE", name: "Ratte" }]);
+    expect(store.items).toEqual([{ key: "DOLCH", name: "Dolch" }]);
     store.addStock("keller");
     store.project.stocks[0].prototype = "DRACHE";
+    const room = roomAt(0, 0);
+    store.addItem(room);
+    room.items[0].prototype = "ZAUBERSTAB";
     expect(store.problems.join()).toContain("„DRACHE“ gibt es nicht");
+    expect(store.problems.join()).toContain("Ein Ding „ZAUBERSTAB“ gibt es nicht");
     api.listPrototypes.mockRejectedValue(new Error("Der Server ist nicht erreichbar."));
     await store.refreshPrototypes();
     // ohne Liste wird nicht geprüft
     expect(store.prototypes).toEqual([]);
+    expect(store.items).toEqual([]);
     expect(store.problems.join()).not.toContain("gibt es nicht");
   });
 });
