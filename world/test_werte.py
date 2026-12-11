@@ -21,7 +21,7 @@ from commands.werte import (
 )
 
 from . import regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen
 
 
 class TestValues(NeutralTexts, EvenniaCommandTest):
@@ -223,8 +223,7 @@ class TestValues(NeutralTexts, EvenniaCommandTest):
         self.assertEqual((self.char1.traits.hp.max, self.char1.traits.mp.max), (40, 45))
 
     def test_level_up_tells_the_player_and_starts_recovery(self):
-        seen = []
-        self.char1.msg = lambda text=None, **kwargs: seen.append(str(text))
+        seen = listen(self.char1)
         self.char1.traits.hp.current = 5
         self.char1.gain_xp(100)
         self.assertEqual(seen[0], "Du gewinnst 100 Erfahrung.")

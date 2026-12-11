@@ -19,7 +19,7 @@ from typeclasses.corpse import Corpse
 from typeclasses.gear import Gear
 
 from . import regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestCrafting(NeutralTexts, EvenniaCommandTest):
@@ -27,9 +27,7 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
 
     def give(self, prototype_key):
         """Erzeugt ein Stück im Besitz von `char1`."""
-        item = spawn(prototype_key)[0]
-        item.location = self.char1
-        return item
+        return spawn_at(prototype_key, self.char1)
 
     def corpse_of(self, prototype_key):
         """Lässt einen Gegner sterben und liefert seine Leiche."""
@@ -152,8 +150,7 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
 
     def test_others_see_it_and_looting_still_works(self):
         self.give("DOLCH")
-        seen = []
-        self.char2.msg = lambda text=None, **kwargs: seen.append(str(text))
+        seen = listen(self.char2)
         self.verwerte(5)
         self.assertIn("Char macht sich an einer Leiche zu schaffen.", "".join(seen))
         self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")

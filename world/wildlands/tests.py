@@ -171,7 +171,17 @@ class TestWorld(SimpleTestCase):
         self.assertIn("steg", self.world.get_details(BRIDGE, t=SUMMER_DAY))
 
 
-class TestWildlandsInGame(BaseEvenniaCommandTest):
+class EnterWilderness:
+    """Mixin: `enter(coordinates)` setzt `char1` in die Wildnis „nereid“."""
+
+    def enter(self, coordinates):
+        """Setzt `char1` an diese Koordinaten der Wildnis."""
+        self.assertTrue(
+            wilderness.enter_wilderness(self.char1, coordinates=coordinates, name="nereid")
+        )
+
+
+class TestWildlandsInGame(EnterWilderness, BaseEvenniaCommandTest):
     # die Typeclasses des Spiels, sie bringen die deutsche Grammatik mit
     character_typeclass = Character
     object_typeclass = Object
@@ -186,11 +196,6 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         patcher = mock.patch.object(WorldDefinition, "now", return_value=SUMMER_DAY)
         patcher.start()
         self.addCleanup(patcher.stop)
-
-    def enter(self, coordinates):
-        self.assertTrue(
-            wilderness.enter_wilderness(self.char1, coordinates=coordinates, name="nereid")
-        )
 
     def coordinates(self):
         return self.script.db.itemcoordinates[self.char1]
@@ -593,7 +598,7 @@ class TestSentences(SimpleTestCase):
         self.fail("in 60 Tagen hat es auf der Wiese nie zu regnen begonnen")
 
 
-class TestPlaces(BaseEvenniaCommandTest):
+class TestPlaces(EnterWilderness, BaseEvenniaCommandTest):
     """Orte aus normalen Räumen und ihre Zugänge, anhand von Furtheim und dem Wachturm."""
 
     character_typeclass = Character
@@ -637,11 +642,6 @@ class TestPlaces(BaseEvenniaCommandTest):
 
     def place(self, x, y, z="furtheim"):
         return find_place_room((x, y, z))
-
-    def enter(self, coordinates):
-        self.assertTrue(
-            wilderness.enter_wilderness(self.char1, coordinates=coordinates, name="nereid")
-        )
 
     def wild_exit(self, key):
         return [e for e in self.char1.location.exits if e.key == key][0]

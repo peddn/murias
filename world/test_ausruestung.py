@@ -12,7 +12,6 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 
 from evennia.contrib.base_systems.german.german import named
-from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.ausruestung import CmdAusruestung, CmdEntferne, CmdRueste, parse_rueste
@@ -20,7 +19,7 @@ from commands.default_cmdsets import CharacterCmdSet
 from typeclasses.gear import Armour, Gear, Shield, Weapon
 
 from . import prototypes, regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestParse(SimpleTestCase):
@@ -113,11 +112,7 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
 
     def give(self, *prototype_keys):
         """Erzeugt Stücke im Besitz von `char1` und liefert sie."""
-        items = []
-        for key in prototype_keys:
-            item = spawn(key)[0]
-            item.location = self.char1
-            items.append(item)
+        items = [spawn_at(key, self.char1) for key in prototype_keys]
         return items if len(items) > 1 else items[0]
 
     def slots(self):
@@ -317,8 +312,7 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
 
     def test_rueste_two_handed_and_what_others_see(self):
         self.give("ZWEIHAENDER")
-        seen = []
-        self.char2.msg = lambda text=None, **kwargs: seen.append(str(text))
+        seen = listen(self.char2)
         self.call(CmdRueste(), "Zweihänder aus", "Du nimmst den Zweihänder in beide Hände.")
         self.assertIn("Char nimmt einen Zweihänder in beide Hände.", "".join(seen))
 

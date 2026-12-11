@@ -9,13 +9,12 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from evennia.prototypes.spawner import batch_update_objects_with_prototype
 from evennia.utils import create
 from evennia.utils.test_resources import EvenniaTest
 
-from . import karten, reset
-from .testhilfe import NeutralTexts
-from .wildlands.places import TERRITORY_TAG_CATEGORY, PlaceExit, PlaceRoom
+from . import reset
+from .testhilfe import NeutralTexts, make_door
+from .wildlands.places import TERRITORY_TAG_CATEGORY, PlaceRoom
 
 
 class TestPlan(SimpleTestCase):
@@ -67,28 +66,10 @@ class TestReset(NeutralTexts, EvenniaTest):
         self.unten = PlaceRoom.create("Unten", xyz=(0, 0, "probe"))[0]
         for room in (self.oben, self.unten):
             room.tags.add("keller", category=TERRITORY_TAG_CATEGORY)
-        self.down = self.make_door("down", self.oben, self.unten)
-        self.up = self.make_door("up", self.unten, self.oben)
+        self.down = make_door("down", self.oben, self.unten, locked_at_start=True)
+        self.up = make_door("up", self.unten, self.oben, locked_at_start=True)
         self.char1.location = self.oben
         self.manager = create.create_script("typeclasses.scripts.Script", key="reset_probe")
-
-    def make_door(self, key, location, destination, **attrs):
-        """Eine Tür, wie sie das XYZGrid aus der Kartendatei anlegt."""
-        exit_obj = create.create_object(
-            PlaceExit, key=key, location=location, destination=destination
-        )
-        prototype = {
-            "prototype_key": f"probe_tuer_{key}",
-            "typeclass": karten.DOOR_EXIT,
-            "closed_at_start": True,
-            "locked_at_start": True,
-            "door_noun": "Tür",
-            "door_gender": "f",
-            "door_key": "kellertuer",
-            **attrs,
-        }
-        batch_update_objects_with_prototype(prototype, objects=[exit_obj])
-        return exit_obj
 
     def test_territories_are_the_painted_ones(self):
         self.assertIn("keller", reset.territories())
@@ -110,7 +91,7 @@ class TestReset(NeutralTexts, EvenniaTest):
         heard.assert_not_called()
 
     def test_a_door_that_starts_open_opens_again(self):
-        gate = self.make_door("east", self.oben, self.unten, closed_at_start=False)
+        gate = make_door("east", self.oben, self.unten, closed_at_start=False)
         gate.set_closed(True)
         reset.reset_territory("keller")
         self.assertFalse(gate.is_closed())

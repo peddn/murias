@@ -22,7 +22,20 @@ from . import karten
 from .test_karten import OBEN, UNTEN, project
 
 
-class TestEditorPage(EvenniaTest):
+class AsBuilder:
+    """Mixin: `builder()` meldet das Konto als Builder auf der Webseite an."""
+
+    def builder(self):
+        """
+        Meldet das Konto als Builder auf der Webseite an. Evennias Tests
+        geben ihm sonst schon die Berechtigung Developer.
+        """
+        self.account.permissions.clear()
+        self.account.permissions.add("Builder")
+        self.client.force_login(self.account)
+
+
+class TestEditorPage(AsBuilder, EvenniaTest):
     """Die Adressen unter `/karteneditor/`."""
 
     url = "/karteneditor/"
@@ -41,15 +54,6 @@ class TestEditorPage(EvenniaTest):
         patcher = patch("web.website.views.karteneditor.DIST", self.dist)
         patcher.start()
         self.addCleanup(patcher.stop)
-
-    def builder(self):
-        """
-        Meldet das Konto als Builder auf der Webseite an. Evennias Tests
-        geben ihm sonst schon die Berechtigung Developer.
-        """
-        self.account.permissions.clear()
-        self.account.permissions.add("Builder")
-        self.client.force_login(self.account)
 
     def body(self, response):
         """Der Inhalt einer Antwort als Text, auch wenn sie eine Datei ausliefert."""
@@ -112,7 +116,7 @@ class TestEditorPage(EvenniaTest):
         self.assertIn("npm run build", self.body(response))
 
 
-class TestEditorApi(EvenniaTest):
+class TestEditorApi(AsBuilder, EvenniaTest):
     """Karten auf dem Server lesen und speichern, unter `/karteneditor/api/karten/`."""
 
     url = "/karteneditor/api/karten/"
@@ -131,15 +135,6 @@ class TestEditorApi(EvenniaTest):
         patcher = patch("web.website.views.karteneditor.MAP_DIR", self.folder)
         patcher.start()
         self.addCleanup(patcher.stop)
-
-    def builder(self):
-        """
-        Meldet das Konto als Builder auf der Webseite an. Evennias Tests
-        geben ihm sonst schon die Berechtigung Developer.
-        """
-        self.account.permissions.clear()
-        self.account.permissions.add("Builder")
-        self.client.force_login(self.account)
 
     def put(self, name, data, version=None):
         """

@@ -25,7 +25,7 @@ from world.wildlands.places import PlaceExit, PlaceRoom
 
 from . import karten
 from .test_karten import OBEN, UNTEN, area, project, room
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, make_door
 
 
 def with_links(*links):
@@ -195,29 +195,11 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         super().setUp()
         self.oben = PlaceRoom.create("Oben", xyz=(0, 1, "probe"))[0]
         self.unten = PlaceRoom.create("Unten", xyz=(0, 0, "probe"))[0]
-        self.down = self.make_door("down", self.oben, self.unten)
-        self.up = self.make_door("up", self.unten, self.oben)
+        self.down = make_door("down", self.oben, self.unten)
+        self.up = make_door("up", self.unten, self.oben)
         self.char1.location = self.oben
         self.char2.location = self.unten
         self.obj1.location = self.oben
-
-    def make_door(self, key, location, destination, **attrs):
-        """Eine Tür, wie sie das XYZGrid aus der Kartendatei anlegt."""
-        exit_obj = create.create_object(
-            PlaceExit, key=key, location=location, destination=destination
-        )
-        prototype = {
-            "prototype_key": f"probe_tuer_{key}",
-            "typeclass": karten.DOOR_EXIT,
-            "closed_at_start": True,
-            "locked_at_start": False,
-            "door_noun": "Tür",
-            "door_gender": "f",
-            "door_key": "kellertuer",
-            **attrs,
-        }
-        batch_update_objects_with_prototype(prototype, objects=[exit_obj])
-        return exit_obj
 
     def give_key(self, fits="kellertuer"):
         """Gibt Char1 einen Schlüssel, der zu dieser Tür passt."""
@@ -269,13 +251,13 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.assertIn("Die Tür öffnet sich.", heard.call_args[0][0])
 
     def test_any_word_and_gender(self):
-        gate = self.make_door("east", self.oben, self.unten, door_noun="Gitter", door_gender="n")
+        gate = make_door("east", self.oben, self.unten, door_noun="Gitter", door_gender="n")
         self.assertIn("gitter", gate.aliases.all())
         self.assertNotIn("tür", gate.aliases.all())
         self.assertEqual(gate.get_display_name(self.char1), "Osten (geschlossenes Gitter)")
         self.call(CmdOeffne(), "gitter", "Du öffnest das Gitter.")
         self.call(CmdOeffne(), "gitter", "Das Gitter ist schon offen.")
-        hatch = self.make_door("west", self.oben, self.unten, door_noun="Riegel", door_gender="m")
+        hatch = make_door("west", self.oben, self.unten, door_noun="Riegel", door_gender="m")
         self.assertEqual(hatch.get_display_name(self.char1), "Westen (geschlossener Riegel)")
         self.call(CmdOeffne(), "riegel", "Du öffnest den Riegel.")
         # ein anderes Wort beim nächsten spawn: das alte Stichwort verschwindet
@@ -327,20 +309,18 @@ class TestDoors(NeutralTexts, EvenniaCommandTest):
         self.assertIsNotNone(lasting.pk)
 
     def test_a_door_without_a_lock(self):
-        plain = self.make_door("north", self.oben, self.unten, door_key="", door_noun="Luke")
+        plain = make_door("north", self.oben, self.unten, door_key="", door_noun="Luke")
         self.call(CmdSchliesse(), "luke ab", "Die Luke hat kein Schloss.")
         self.assertFalse(plain.is_locked())
 
     def test_a_door_has_its_description_and_state(self):
         self.assertIn("Die Tür ist geschlossen.", self.down.return_appearance(self.char1))
-        described = self.make_door("east", self.oben, self.unten, desc="Text A.")
+        described = make_door("east", self.oben, self.unten, desc="Text A.")
         appearance = described.return_appearance(self.char1)
         self.assertIn("Text A. Die Tür ist geschlossen.", appearance)
 
     def test_a_door_can_start_locked(self):
-        locked = self.make_door(
-            "south", self.oben, self.unten, door_noun="Luke", locked_at_start=True
-        )
+        locked = make_door("south", self.oben, self.unten, door_noun="Luke", locked_at_start=True)
         self.assertTrue(locked.is_locked())
         self.call(CmdOeffne(), "luke", "Die Luke ist abgeschlossen.")
 

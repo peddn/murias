@@ -26,7 +26,7 @@ from typeclasses.mobs import (
 )
 
 from . import kampf, regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestMobs(NeutralTexts, EvenniaCommandTest):
@@ -46,16 +46,11 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
             Character, "has_account", new_callable=PropertyMock, return_value=True
         )
         self.played.start()
-        self.seen = []
-        self.char1.msg = lambda text=None, **kwargs: self.seen.append(
-            str(text[0] if isinstance(text, tuple) else text)
-        )
+        self.seen = listen(self.char1)
 
     def mob(self, prototype_key, room=None):
         """Erzeugt einen Gegner, ohne dass er dabei jemanden sieht."""
-        mob = spawn(prototype_key)[0]
-        mob.location = room or self.room2
-        return mob
+        return spawn_at(prototype_key, room or self.room2)
 
     def enter(self, character=None):
         """Lässt eine Figur von `room1` nach `room2` gehen."""

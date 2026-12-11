@@ -23,7 +23,7 @@ from typeclasses.gear import Gear
 from typeclasses.mobs import Mob, Ork, Ratte
 
 from . import kampf, prototypes, regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestCombat(NeutralTexts, EvenniaCommandTest):
@@ -50,24 +50,15 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
 
     def listen(self, who):
         """Sammelt, was jemand zu lesen bekommt, in `self.seen[who]`."""
-        lines = self.seen.setdefault(who, [])
-
-        def collect(text=None, **kwargs):
-            # Meldungen an den Raum kommen als Paar aus Text und Angaben
-            lines.append(str(text[0] if isinstance(text, tuple) else text))
-
-        who.msg = collect
+        self.seen[who] = listen(who)
 
     def mob(self, prototype_key="RATTE"):
         """Erzeugt einen Gegner im Raum von `char1`."""
-        mob = spawn(prototype_key)[0]
-        mob.location = self.room1
-        return mob
+        return spawn_at(prototype_key, self.room1)
 
     def give(self, prototype_key):
         """Erzeugt ein Stück im Besitz von `char1` und legt es an."""
-        item = spawn(prototype_key)[0]
-        item.location = self.char1
+        item = spawn_at(prototype_key, self.char1)
         self.assertEqual(self.char1.equip(item), "")
         return item
 
