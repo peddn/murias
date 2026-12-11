@@ -102,8 +102,14 @@ def map_modules():
     from evennia.contrib.grid.xyzgrid.xyzgrid import XYZGrid
 
     grid = XYZGrid.objects.first()
+    map_data = (grid.db.map_data or {}) if grid else {}
+    if not hasattr(map_data, "values"):
+        # Evennia konnte die gespeicherten Kartendaten nicht lesen, meist weil
+        # ein Kartenmodul beim Laden scheitert; die Ursache steht davor im Log
+        logger.log_err("Bestände: Die Kartendaten des XYZGrid sind nicht lesbar.")
+        return []
     modules = []
-    for data in ((grid.db.map_data or {}) if grid else {}).values():
+    for data in map_data.values():
         module = data.get("module_path")
         if module and module not in modules:
             modules.append(module)
