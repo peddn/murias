@@ -122,6 +122,10 @@ class TestCheck(SimpleTestCase):
                 },
                 UNTEN,
             ),
+            "Raummeldungen": {
+                **project({**OBEN, "rooms": [room(0, 1, messages=["Es tropft."])]}, UNTEN),
+                "templates": [template("Gasse", messages=["Wind."])],
+            },
             "feste Dinge": project(
                 {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "KELLERSCHLUESSEL"}])]}, UNTEN
             ),
@@ -142,7 +146,12 @@ class TestCheck(SimpleTestCase):
         target = {"zcoord": "unten", "x": 0, "y": 0}
         cases = {
             "keine Kartendatei": {"format": "anders"},
-            "Unbekannte Version": {**project(OBEN), "version": 8},
+            "Unbekannte Version": {**project(OBEN), "version": 9},
+            "Raum (0, 1): Die Raummeldungen": changed(rooms=[room(0, 1, messages="Es tropft.")]),
+            "Vorlage „Gasse“: Die Raummeldungen": {
+                **project(OBEN, UNTEN),
+                "templates": [template("Gasse", messages=["gut", 7])],
+            },
             "Raum (0, 1): Das Verhalten": changed(rooms=[room(0, 1, typeclass="kein Pfad")]),
             "keine Karte": project(),
             "ist keine Liste": {**project(), "maps": "text"},
@@ -306,8 +315,20 @@ class TestRules(SimpleTestCase):
         self.assertEqual(
             karten.prototypes(entry),
             {
-                (0, 0): {"key": "Raum", "desc": "Text.", "territory": "keller", "fixed_items": []},
-                (1, 0): {"key": "Raum", "desc": "Text.", "territory": "", "fixed_items": []},
+                (0, 0): {
+                    "key": "Raum",
+                    "desc": "Text.",
+                    "territory": "keller",
+                    "fixed_items": [],
+                    "room_messages": [],
+                },
+                (1, 0): {
+                    "key": "Raum",
+                    "desc": "Text.",
+                    "territory": "",
+                    "fixed_items": [],
+                    "room_messages": [],
+                },
             },
         )
 
@@ -337,12 +358,19 @@ class TestBuild(SimpleTestCase):
         self.assertEqual(
             karten.prototypes(OBEN),
             {
-                (0, 1): {"key": "Erster", "desc": "Text.", "territory": "", "fixed_items": []},
+                (0, 1): {
+                    "key": "Erster",
+                    "desc": "Text.",
+                    "territory": "",
+                    "fixed_items": [],
+                    "room_messages": [],
+                },
                 (1, 1): {
                     "key": "Zweiter",
                     "desc": "Absatz eins.\n\nAbsatz zwei.",
                     "territory": "",
                     "fixed_items": [],
+                    "room_messages": [],
                     # ein Eintrag je Wort, alle mit demselben Text
                     "attrs": [("details", {"fass": "Ein Fass.", "fässer": "Ein Fass."})],
                 },
@@ -355,6 +383,22 @@ class TestBuild(SimpleTestCase):
         self.assertEqual(found[(0, 1)]["typeclass"], "a.b.Raum")
         # ohne Verhalten keine Klasse: Der Raum erbt die des Eltern-Prototyps
         self.assertNotIn("typeclass", found[(1, 1)])
+
+    def test_room_messages_come_from_the_room_or_else_its_template(self):
+        gasse = template("Gasse", messages=["Wind."])
+        entry = {
+            **OBEN,
+            "rooms": [
+                room(0, 1, messages=["Es tropft."], template="Gasse"),
+                room(1, 1, template="Gasse"),
+                room(2, 1),
+            ],
+        }
+        found = karten.prototypes(entry, [gasse])
+        self.assertEqual(found[(0, 1)]["room_messages"], ["Es tropft."])
+        self.assertEqual(found[(1, 1)]["room_messages"], ["Wind."])
+        # auch ohne Meldungen steht die Liste da, damit alte verschwinden
+        self.assertEqual(found[(2, 1)]["room_messages"], [])
 
     def test_fixed_items_become_an_attribute_of_the_room(self):
         entry = {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "A"}, {"prototype": "A"}])]}
@@ -396,6 +440,7 @@ class TestBuild(SimpleTestCase):
                     "desc": "Eine Gasse.",
                     "territory": "",
                     "fixed_items": [],
+                    "room_messages": [],
                     "attrs": [
                         (
                             "details",
@@ -408,6 +453,7 @@ class TestBuild(SimpleTestCase):
                     "desc": "Eine Gasse.",
                     "territory": "",
                     "fixed_items": [],
+                    "room_messages": [],
                     "attrs": [
                         (
                             "details",

@@ -99,6 +99,7 @@ function adapt(detail) {
       :holder="room"
       :inherited-key="resolved.template ? resolved.template.key : ''"
       :inherited-desc="resolved.template ? resolved.template.desc : ''"
+      :inherited-messages="resolved.messagesInherited ? resolved.messages : []"
     />
 
     <section v-if="resolved.inherited.length" class="mt-4" data-test="inherited">

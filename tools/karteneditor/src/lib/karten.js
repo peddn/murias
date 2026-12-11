@@ -1,10 +1,10 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 7):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 8):
  *
  *   {
- *     "format": "murias-karten", "version": 7,
+ *     "format": "murias-karten", "version": 8,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
  *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
@@ -33,6 +33,10 @@
  * Vorlagen gelten für alle Karten der Datei. Ein Raum mit einer Vorlage
  * übernimmt von ihr, was er selbst leer lässt (`resolveRoom`).
  *
+ * Raummeldungen (`messages`, an Raum und Vorlage) sind Sätze, von denen ab
+ * und zu einer im Raum erscheint, solange dort jemand spielt
+ * (`world/ambient.py`). Ein Raum ohne eigene übernimmt die seiner Vorlage.
+ *
  * Bestände (`stocks`) sagen, wie viele Gegner einer Art in einem Revier
  * leben (Sollzahl) und nach wie vielen Sekunden ein getöteter ersetzt ist
  * (Wartezeit). Ein Revier sind alle Räume der Datei mit demselben `territory`.
@@ -53,17 +57,17 @@
  * `text_others`, `text_arrive`).
  *
  * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
- * Wegen), 4 (ohne Reset-Zeit), 5 (ohne feste Dinge) und 6 (ohne
- * Verhalten) werden weiter gelesen.
+ * Wegen), 4 (ohne Reset-Zeit), 5 (ohne feste Dinge), 6 (ohne Verhalten)
+ * und 7 (ohne Raummeldungen) werden weiter gelesen.
  *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 7;
+export const VERSION = 8;
 /** Diese Versionen lassen sich lesen. */
-export const VERSIONS = [1, 2, 3, 4, 5, 6, 7];
+export const VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
@@ -100,13 +104,25 @@ function coordinate(value, limit, what) {
   return value;
 }
 
-/** Name, Beschreibung und Einzelheiten eines Raums oder einer Vorlage in fester Form. */
+/**
+ * Name, Beschreibung, Einzelheiten und Raummeldungen eines Raums oder einer
+ * Vorlage in fester Form. Leere Raummeldungen fallen weg, keine heißt: kein
+ * Feld in der Datei.
+ */
 function texts(holder) {
   const details = (holder.details || []).map((detail) => ({
     words: (detail.words || []).map((word) => String(word)),
     text: String(detail.text || ""),
   }));
-  return { key: String(holder.key || ""), desc: String(holder.desc || ""), details };
+  const result = { key: String(holder.key || ""), desc: String(holder.desc || ""), details };
+  const messages = cleanMessages(holder.messages);
+  if (messages.length) result.messages = messages;
+  return result;
+}
+
+/** Raummeldungen ohne leere Zeilen und ohne Leerzeichen am Rand. */
+function cleanMessages(messages) {
+  return (messages || []).map((text) => String(text).trim()).filter(Boolean);
 }
 
 /** Der Zusatz eines Wegs mit seinen Angaben, in fester Form; leere fallen weg. */
@@ -233,15 +249,17 @@ export function cells(map) {
  * Was ein Raum im Spiel ist, mit dem, was er von seiner Vorlage übernimmt.
  * Dieselbe Regel steht in `resolve` in `world/karten.py`.
  *
- * @returns {object} `template` (die Vorlage oder `null`), `key` und `desc`,
- *   wie sie gelten, `keyInherited` und `descInherited` (ob sie aus der
- *   Vorlage kommen) und `inherited`: die Einzelheiten der Vorlage, soweit
- *   der Raum ihre Wörter nicht selbst belegt.
+ * @returns {object} `template` (die Vorlage oder `null`), `key`, `desc` und
+ *   `messages`, wie sie gelten, `keyInherited`, `descInherited` und
+ *   `messagesInherited` (ob sie aus der Vorlage kommen) und `inherited`: die
+ *   Einzelheiten der Vorlage, soweit der Raum ihre Wörter nicht selbst belegt.
  */
 export function resolveRoom(room, templates) {
   const template = (room.template && templates.find((entry) => entry.name === room.template)) || null;
   const keyInherited = Boolean(template && !room.key.trim());
   const descInherited = Boolean(template && !room.desc.trim());
+  const ownMessages = cleanMessages(room.messages);
+  const messagesInherited = Boolean(template && !ownMessages.length);
   const own = new Set(room.details.flatMap((detail) => detail.words));
   const inherited = template
     ? template.details
@@ -252,8 +270,10 @@ export function resolveRoom(room, templates) {
     template,
     key: keyInherited ? template.key : room.key,
     desc: descInherited ? template.desc : room.desc,
+    messages: messagesInherited ? cleanMessages(template.messages) : ownMessages,
     keyInherited,
     descInherited,
+    messagesInherited,
     inherited,
   };
 }

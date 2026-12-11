@@ -280,6 +280,10 @@ Einen Raum auswählen; rechts erscheinen seine Felder.
 - **Name:** die Überschrift des Raums im Spiel.
 - **Beschreibung:** der Text bei `schau`. Eine Leerzeile trennt Absätze.
 - **Einzelheiten:** was man mit `schau <wort>` ansehen kann, siehe unten.
+- **Raummeldungen:** Sätze, eine je Zeile, von denen ab und zu einer im
+  Raum erscheint, solange dort jemand spielt (etwa einer je Minute; der
+  Raum wechselt sich dabei mit den Gegnern ab, die dort stehen). Leere
+  Zeilen fallen beim Speichern weg.
 
 Anführungszeichen, Umlaute und Zeilenumbrüche schreibst du, wie sie
 erscheinen sollen.
@@ -333,14 +337,15 @@ offen.
 
 Viele Räume sind sich gleich: eine Straße, ein Kellerraum, ein Stück
 Höhle. Dafür gibt es Vorlagen. Eine Vorlage hat dieselben Felder wie ein
-Raum (Name, Beschreibung, Einzelheiten) und einen eigenen Namen, etwa
+Raum (Name, Beschreibung, Einzelheiten, Raummeldungen) und einen eigenen Namen, etwa
 „Kellerraum“. Sie gilt für alle Karten der Datei.
 
 **Was ein Raum von seiner Vorlage übernimmt:**
 
-- **Name und Beschreibung,** wenn sie im Raum leer sind. Der Text der
-  Vorlage steht dann grau im leeren Feld. Schreibst du etwas hinein, gilt
-  im Spiel dein Text.
+- **Name, Beschreibung und Raummeldungen,** wenn sie im Raum leer sind.
+  Der Text der Vorlage steht dann grau im leeren Feld. Schreibst du etwas
+  hinein, gilt im Spiel dein Text (bei den Raummeldungen: nur deine, keine
+  der Vorlage dazu).
 - **Die Einzelheiten der Vorlage,** außer denen, deren Wort der Raum
   selbst belegt. Unter den eigenen Einzelheiten des Raums stehen sie als
   „Aus der Vorlage“. **Hier anpassen** übernimmt eine davon als eigene in
@@ -561,7 +566,7 @@ Für den Fall, dass du die Datei von Hand ansiehst:
 ```json
 {
   "format": "murias-karten",
-  "version": 7,
+  "version": 8,
   "templates": [
     {"name": "Kellerraum", "key": "…", "desc": "…",
      "details": [{"words": ["regal"], "text": "…"}]}
@@ -601,9 +606,10 @@ keine Zusätze an Wegen, Dateien der Version 4 keine Reset-Zeit (`reset`
 an der Karte, in Sekunden, steht nur da, wenn sie eingetragen ist),
 Dateien der Version 5 keine festen Dinge (`"items": [{"prototype":
 "KELLERSCHLUESSEL"}]` am Raum), Dateien der Version 6 kein Verhalten
-(`"typeclass": "world.nereid.raeume.baumbar.Bretterraum"` am Raum); der Editor und das
-Spiel lesen sie weiter, und beim nächsten Speichern werden sie zu
-Version 7.
+(`"typeclass": "world.nereid.raeume.baumbar.Bretterraum"` am Raum),
+Dateien der Version 7 keine Raummeldungen (`"messages": ["…"]` an Raum
+und Vorlage); der Editor und das Spiel lesen sie weiter, und beim
+nächsten Speichern werden sie zu Version 8.
 
 **Bestände** (Version 3) stehen so in der Datei:
 

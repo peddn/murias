@@ -1,12 +1,16 @@
 """
 Zufällige Raummeldungen: Gegner tun ab und zu etwas, das man liest, ohne
-dass es eine Wirkung hat ("Der Rattensoldat kratzt sich hinter dem Ohr.").
+dass es eine Wirkung hat ("Der Rattensoldat kratzt sich hinter dem Ohr."),
+und Räume haben ihre eigenen Sätze.
 
-Die Sätze stehen je Gegnerart in `world/gegnertexte.py`. Ein einziges Skript
-für die ganze Welt (`Ambient`, eingerichtet über `GLOBAL_SCRIPTS` in den
-Einstellungen) sieht in festen Abständen nach, in welchen Räumen gerade
-Spieler stehen, und lässt dort mit einer gewissen Wahrscheinlichkeit einen
-Gegner, der nicht kämpft, einen seiner Sätze zeigen. Räume ohne Spieler
+Die Sätze der Gegner stehen je Gegnerart in `world/gegnertexte.py`, die der
+Räume in der Kartendatei (im Spiel das Attribut `room_messages` des Raums,
+wie Evennias `ExtendedRoom` es vorsieht; dessen eigener Zeitgeber bleibt
+aus). Ein einziges Skript für die ganze Welt (`Ambient`, eingerichtet über
+`GLOBAL_SCRIPTS` in den Einstellungen) sieht in festen Abständen nach, in
+welchen Räumen gerade Spieler stehen, und lässt dort mit einer gewissen
+Wahrscheinlichkeit einen Satz erscheinen: vom Raum selbst oder von einem
+Gegner, der nicht kämpft, jeder mit gleicher Aussicht. Räume ohne Spieler
 kosten nichts.
 
 """
@@ -93,10 +97,28 @@ def candidates(room):
     ]
 
 
+def voices(room):
+    """
+    Nennt, wer in einem Raum etwas zeigen könnte: der Raum selbst, wenn er
+    Raummeldungen hat, und die Gegner aus `candidates`.
+
+    Args:
+        room (Object): Der Raum.
+
+    Returns:
+        list: Erst die Gegner, dann, wenn er Sätze hat, der Raum.
+
+    """
+    found = candidates(room)
+    if getattr(room, "room_messages", None):
+        found.append(room)
+    return found
+
+
 def tick(chance=AMBIENT_CHANCE):
     """
     Sieht einmal nach und lässt in jedem Raum mit Spielern mit der gegebenen
-    Wahrscheinlichkeit einen Gegner einen seiner Sätze zeigen.
+    Wahrscheinlichkeit einen Satz erscheinen, vom Raum oder einem Gegner.
 
     Args:
         chance (float, optional): Die Wahrscheinlichkeit je Raum, 0 bis 1.
@@ -107,10 +129,13 @@ def tick(chance=AMBIENT_CHANCE):
     """
     shown = []
     for room in rooms_with_players():
-        mobs = candidates(room)
-        if mobs and random.random() < chance:
-            mob = random.choice(mobs)
-            text = render(random.choice(mob.texts()["ambient"]), mob)
+        speakers = voices(room)
+        if speakers and random.random() < chance:
+            speaker = random.choice(speakers)
+            if speaker is room:
+                text = random.choice(room.room_messages)
+            else:
+                text = render(random.choice(speaker.texts()["ambient"]), speaker)
             room.msg_contents(text)
             shown.append(text)
     return shown
@@ -122,7 +147,7 @@ class Ambient(Script):
     def at_script_creation(self):
         """Stellt Namen und Takt ein."""
         self.key = "ambient"
-        self.desc = "Zufällige Raummeldungen der Gegner"
+        self.desc = "Zufällige Raummeldungen der Räume und Gegner"
         self.interval = AMBIENT_TICK
         self.persistent = True
 
