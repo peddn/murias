@@ -9,7 +9,6 @@ hinkommt, regeln `typeclasses/characters.py` und `world/regeln.py`.
 """
 
 from evennia import AttributeProperty, create_object
-from evennia.contrib.rpg.dice import roll
 
 from world import regeln
 
@@ -84,17 +83,6 @@ class Weapon(Gear):
 
     damage = AttributeProperty("1W6")
     skill = AttributeProperty("close")
-
-    def roll_damage(self):
-        """
-        Würfelt den Schaden der Waffe, ohne den Schadensbonus der Figur.
-
-        Returns:
-            int: Der gewürfelte Schaden.
-
-        """
-        count, sides, bonus = regeln.parse_dice(self.damage)
-        return roll(count, sides) + bonus
 
 
 class Shield(Weapon):

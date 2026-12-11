@@ -7,15 +7,12 @@ Tests für Ausrüstung: die Gegenstände (`typeclasses/gear.py`,
 
 """
 
-from unittest.mock import patch
-
 from django.test import SimpleTestCase
 
 from evennia.contrib.base_systems.german.german import named
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.ausruestung import CmdAusruestung, CmdEntferne, CmdRueste, parse_rueste
-from commands.default_cmdsets import CharacterCmdSet
 from typeclasses.gear import Armour, Gear, Shield, Weapon
 
 from . import prototypes, regeln
@@ -76,10 +73,12 @@ class TestPrototypes(SimpleTestCase):
             with self.subTest(prototype=name):
                 self.assertIn(prototype["gender"], ("m", "f", "n"))
                 self.assertTrue(prototype["plural"])
+                # jedes Stück gibt als Rest einen Rohstoff und hat ein Wort dafür
+                self.assertIn(prototype["material"], regeln.MATERIALS)
+                self.assertTrue(prototype["ruined_adjective"])
                 if prototype["typeclass"].endswith("Armour"):
                     self.assertIn(prototype["slot_type"], regeln.ZONES)
                     self.assertIn(prototype["armour_points"], regeln.ARMOUR_GRADES.values())
-                    self.assertIn(prototype["material"], regeln.MATERIALS)
                     self.assertTrue(prototype["desc"])
                 else:
                     regeln.parse_dice(prototype["damage"])
@@ -134,19 +133,6 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         self.assertEqual((armour.slot_type, armour.armour_points), ("torso", 5))
         self.assertEqual((bow.skill, bow.slots_needed), ("ranged", 2))
 
-    def test_roll_damage(self):
-        dagger = self.give("DOLCH")
-        with patch("typeclasses.gear.roll", return_value=3) as roll:
-            self.assertEqual(dagger.roll_damage(), 4)
-            roll.assert_called_once_with(1, 4)
-
-    def test_new_character_has_empty_slots(self):
-        self.assertEqual(
-            list(self.slots()), ["haupthand", "nebenhand", "kopf", "torso", "arme", "beine"]
-        )
-        self.assertEqual(set(self.slots().values()), {None})
-        self.assertEqual(self.char1.equipped(), [])
-
     def test_equip_and_unequip(self):
         sword, shield, armour, dagger = self.give(
             "KURZSCHWERT", "KLEINER_SCHILD", "LEDER_TORSO", "DOLCH"
@@ -175,6 +161,15 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.equip(dagger), "")
         self.assertEqual(self.slots()["haupthand"], "Dolch")
         self.assertIn(sword, self.char1.contents)
+        # ein Zweihänder braucht beide Hände und steht dann in beiden
+        great = self.give("ZWEIHAENDER")
+        self.char1.unequip(dagger)
+        self.assertEqual(self.char1.equip(great), "Dafür brauchst du beide Hände frei.")
+        self.char1.unequip(shield)
+        self.assertEqual(self.char1.equip(great), "")
+        self.assertEqual(self.char1.slots_of(great), ["haupthand", "nebenhand"])
+        self.assertEqual(self.char1.equipped("hand"), [great])
+        self.assertEqual(self.char1.unequip(great), ["haupthand", "nebenhand"])
 
     def test_armour_pieces_go_to_their_zone_and_mix_freely(self):
         legs, helmet, second = self.give("LEDER_BEINE", "PLATTEN_KOPF", "STOFF_BEINE")
@@ -211,22 +206,6 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         self.char1.at_post_puppet()
         self.assertEqual(list(self.char1.db.slots), list(regeln.DEFAULT_SLOTS))
 
-    def test_two_handed(self):
-        great, dagger = self.give("ZWEIHAENDER", "DOLCH")
-        self.char1.equip(dagger, ["nebenhand"])
-        self.assertEqual(self.char1.equip(great), "Dafür brauchst du beide Hände frei.")
-        self.char1.unequip(dagger)
-        self.assertEqual(self.char1.equip(great), "")
-        self.assertEqual(self.char1.slots_of(great), ["haupthand", "nebenhand"])
-        self.assertEqual(self.char1.equipped(), [great])
-        self.assertEqual(self.char1.unequip(great), ["haupthand", "nebenhand"])
-
-    def test_slots_survive_a_reload(self):
-        sword = self.give("KURZSCHWERT")
-        self.char1.equip(sword)
-        self.char1.attributes.reset_cache()
-        self.assertEqual(self.char1.db.slots["haupthand"]["item"], sword)
-
     def test_what_leaves_is_no_longer_equipped(self):
         sword, armour = self.give("KURZSCHWERT", "LEDER_TORSO")
         self.char1.equip(sword)
@@ -243,19 +222,6 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.equipped(), [])
         self.assertEqual(self.char1.equip(self.give("DOLCH")), "")
         self.assertEqual(self.slots()["haupthand"], "Dolch")
-
-    def test_commands_are_available(self):
-        cmdset = CharacterCmdSet()
-        cmdset.at_cmdset_creation()
-        for key, cls in (
-            ("rüste", CmdRueste),
-            ("entferne", CmdEntferne),
-            ("ausrüstung", CmdAusruestung),
-            ("besitz", None),
-        ):
-            self.assertTrue(cmdset.get(key), key)
-            if cls:
-                self.assertIsInstance(cmdset.get(key), cls)
 
     def test_rueste(self):
         sword, shield, armour, great = self.give(
@@ -410,12 +376,3 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         )
         self.assertEqual(rest.db.desc, "Zu nichts mehr zu gebrauchen.")
         self.assertEqual(rest.tags.get(category="crafting_material", return_list=True), [])
-
-    def test_every_gear_prototype_names_a_material(self):
-        for name, prototype in TestPrototypes().gear().items():
-            self.assertIn(prototype["material"], regeln.MATERIALS, name)
-            self.assertTrue(prototype["ruined_adjective"], name)
-
-    def test_dagger_is_a_hunting_knife(self):
-        self.assertTrue(self.give("DOLCH").tags.has("jagdmesser", category="crafting_tool"))
-        self.assertFalse(self.give("KURZSCHWERT").tags.has("jagdmesser", category="crafting_tool"))

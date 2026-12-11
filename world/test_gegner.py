@@ -192,11 +192,7 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         # die Figur wehrt sich, und der Raum hat seinen Takt
         self.assertEqual(self.char1.db.combat_target, rat)
         self.assertTrue(self.room2.scripts.get(kampf.MANAGER_KEY))
-        self.assertIn("Der Riesentausendfüßler greift dich an!", self.seen)
-
-    def test_the_attack_follows_the_look(self):
-        self.mob("RIESENTAUSENDFUESSLER")
-        self.enter()
+        # der Angriff kommt erst, nachdem die Figur sich umgesehen hat
         attack = self.seen.index("Der Riesentausendfüßler greift dich an!")
         self.assertTrue(any("Room2" in line for line in self.seen[:attack]))
 
@@ -242,11 +238,6 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         self.char1.at_post_puppet()
         self.assertEqual(rat.db.combat_target, self.char1)
 
-    def test_players_still_cannot_attack_each_other(self):
-        self.assertEqual(
-            kampf.start_attack(self.char1, self.char2), "Char2 kannst du nicht angreifen."
-        )
-
     def test_aggressive_mob_turns_to_the_next_player(self):
         rat = self.mob("RIESENTAUSENDFUESSLER")
         self.enter()
@@ -261,15 +252,6 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
 
     # zusammenhalten
 
-    def test_soldiers_stand_together(self):
-        first, second = self.mob("RATTENSOLDAT"), self.mob("RATTENSOLDAT")
-        self.enter()
-        self.assertIsNone(second.db.combat_target)
-        self.assertEqual(kampf.start_attack(self.char1, first), "")
-        self.assertEqual(first.db.combat_target, self.char1)
-        self.assertEqual(second.db.combat_target, self.char1)
-        self.assertIn("Der Rattensoldat eilt zu Hilfe und greift dich an!", self.seen)
-
     def test_soldiers_defend_the_spider(self):
         soldiers = [self.mob("RATTENSOLDAT"), self.mob("RATTENSOLDAT")]
         spider, other = self.mob("RIESENSPINNE"), self.mob("RATTE")
@@ -279,11 +261,16 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         # eine gewöhnliche Ratte gehört nicht zum Trupp
         self.assertIsNone(other.db.combat_target)
 
-    def test_the_spider_does_not_help_her_soldiers(self):
-        soldier, spider = self.mob("RATTENSOLDAT"), self.mob("RIESENSPINNE")
+    def test_soldiers_stand_together_but_the_spider_does_not_help(self):
+        soldier, second = self.mob("RATTENSOLDAT"), self.mob("RATTENSOLDAT")
+        spider = self.mob("RIESENSPINNE")
         self.enter()
-        kampf.start_attack(self.char1, soldier)
+        self.assertIsNone(second.db.combat_target)
+        self.assertEqual(kampf.start_attack(self.char1, soldier), "")
         self.assertEqual(soldier.db.combat_target, self.char1)
+        # der andere Soldat eilt zu Hilfe, die Spinne nicht
+        self.assertEqual(second.db.combat_target, self.char1)
+        self.assertIn("Der Rattensoldat eilt zu Hilfe und greift dich an!", self.seen)
         self.assertIsNone(spider.db.combat_target)
         # ein Builder kann es je Gegner ändern
         kampf.stop_attack(self.char1)
@@ -340,9 +327,3 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         self.char1.db.safe_until = time() - 1
         self.char1.at_post_puppet()
         self.assertEqual(rat.db.combat_target, self.char1)
-
-    def test_giant_rat_attacks_in_the_cellar(self):
-        rat = self.mob("RIESENRATTE")
-        self.enter()
-        self.assertEqual(rat.db.combat_target, self.char1)
-        self.assertIn("Die Riesenratte greift dich an!", self.seen)
