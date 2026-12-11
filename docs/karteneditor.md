@@ -434,7 +434,8 @@ Karte ein: oben neben dem Namen der Karte unter **Reset (Sekunden)**;
 daneben steht die Zeit lesbar. Leer heißt die Vorgabe des Spiels (30
 Minuten, `INTERVAL` in `world/reset.py`), 0 heißt nie. Geht ein Revier
 über mehrere Karten, gilt die kürzeste Zeit, die nicht 0 ist. Eine
-geänderte Zeit gilt nach „Ins Spiel bringen“ ab dem nächsten Reset. Dabei geht
+kürzere Zeit gilt nach „Ins Spiel bringen“ sofort, eine längere ab dem
+nächsten Reset. Dabei geht
 jede Tür in einem Raum des Reviers auf beiden Seiten in ihren
 Anfangszustand zurück (geschlossen, abgeschlossen wie in der Karte); wer
 daneben steht, liest „Die Tür schließt sich.“ und „Im Schloss dreht sich
