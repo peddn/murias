@@ -89,6 +89,10 @@ erklären, besprechen, Fragen beantworten.
   Prüfläufen) und das auch nicht anbieten. Der Besitzer meldet sich selbst.
 - Keine Geheimnisse ins Repository: `server/conf/secret_settings.py`,
   Passwörter, private Schlüssel.
+- Wenn der Besitzer selbst etwas committen soll (eigener Code, Karten auf
+  der VM), ihm **jedes Mal** die Befehle zeigen: `git status`, `git add`
+  mit den einzelnen Dateien, `git commit -m "…"`, `git push`
+  (Entscheidung des Besitzers, 11.12.2026).
 
 ## Doku
 
