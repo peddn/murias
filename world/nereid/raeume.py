@@ -50,12 +50,17 @@ class CmdHebe(Command):
         if what != "bretter":
             self.msg("Das lässt sich nicht anheben.")
             return
+        room = self.obj
+        if room.db.angehoben:
+            self.msg("Die Bretter sind schon angehoben.")
+            return
         thing = spawn("EDELSTEIN")[0]
         thing.location = caller.location
         self.msg("Als du die Bretter anhebst, fällt ein kleiner Edelstein auf den Boden.")
         caller.location.msg_contents(
             "Als {actor} die Bretter anhebt, fällt etwas kleines auf den Boden.", exclude=caller, mapping={"actor": caller}
         )
+        room.db.angehoben = True
 
 
 class BretterraumCmdSet(CmdSet):
@@ -77,4 +82,9 @@ class Bretterraum(PlaceRoom):
         """Hängt die Befehle des Raums an."""
         super().at_object_creation()
         self.cmdset.add(BretterraumCmdSet, persistent=True)
+
+    def at_revier_reset(self, territory):
+        """Beim Reset des Reviers lassen sich die Bretter wieder anheben."""
+        super().at_revier_reset(territory)
+        self.db.angehoben = False
 
