@@ -204,6 +204,23 @@ class TestCollect(EvenniaTestCase):
             self.assertEqual(bestaende.collect_rules(), [rule()])
 
 
+class TestUnreadableGrid(EvenniaTestCase):
+    """
+    Lässt sich ein Kartenmodul nicht laden, kann Evennia die gespeicherten
+    Kartendaten des XYZGrid nicht lesen und liefert Text statt eines
+    Wörterbuchs. Der Verwalter macht dann ohne Karten weiter.
+    """
+
+    def test_map_data_that_is_no_dictionary_gives_no_modules(self):
+        from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
+
+        grid = get_xyzgrid()
+        grid.db.map_data = "unlesbar"
+        with patch("world.bestaende.logger.log_err") as logged:
+            self.assertEqual(bestaende.map_modules(), [])
+        logged.assert_called_once()
+
+
 class TestTerritoryTags(EvenniaTestCase):
     """Ein Kartenraum macht aus seinem Revier eine Marke, nach jedem spawn."""
 

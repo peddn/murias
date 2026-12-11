@@ -95,6 +95,7 @@ import re
 import sys
 
 from evennia.contrib.grid.xyzgrid import xymap_legend
+from evennia.utils import logger
 
 FORMAT = "murias-karten"
 VERSION = 7
@@ -760,15 +761,27 @@ def build(data, module, finish=None, options=None):
     # XYZExit, die Python schon geladen hat. `evennia xyzgrid spawn` läuft als
     # eigener Prozess; ohne die Klassen der Türen und Durchgänge legte es
     # neben jeder vorhandenen Tür eine zweite an.
-    # Ebenso die Klassen der Räume mit eigenem Verhalten.
-    paths = list(FEATURES.values()) + [
-        room["typeclass"]
+    for path in FEATURES.values():
+        importlib.import_module(path.rsplit(".", 1)[0])
+    # Ebenso die Klassen der Räume mit eigenem Verhalten. Hat ihr Modul einen
+    # Fehler, trifft das nur diese Räume: Er kommt ins Log, und die Karte
+    # lässt sich trotzdem lesen. Sonst machte ein Tippfehler in raeume.py
+    # die ganze Karte und die gespeicherten Daten des XYZGrid unlesbar.
+    modules = {
+        room["typeclass"].rsplit(".", 1)[0]
         for entry in data["maps"]
         for room in entry.get("rooms", [])
         if room.get("typeclass")
-    ]
-    for path in paths:
-        importlib.import_module(path.rsplit(".", 1)[0])
+    }
+    for name in sorted(modules):
+        try:
+            importlib.import_module(name)
+        except Exception as error:  # noqa: BLE001 – ein Fehler im Code eines Raums
+            logger.log_err(
+                f"Karten von {module}: Die Raumklassen in {name} lassen sich nicht laden"
+                f" ({type(error).__name__}: {error}); Räume mit diesem Verhalten"
+                " bekommen beim Neuladen eine Standardklasse."
+            )
     built = []
     templates = data.get("templates", [])
     for entry in data["maps"]:

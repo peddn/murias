@@ -489,3 +489,11 @@ class TestClassesAreLoaded(SimpleTestCase):
         sys.modules.pop("world.testhilfe_raeume", None)
         karten.build(data, __name__)
         self.assertIn("world.testhilfe_raeume", sys.modules)
+
+    def test_a_room_class_that_fails_to_load_harms_only_its_room(self):
+        # ein Fehler in raeume.py darf nicht die ganze Karte unlesbar machen
+        data = project({**OBEN, "rooms": [room(0, 1, typeclass="world.gibt_es_nicht.Raum")]}, UNTEN)
+        with patch("world.karten.logger.log_err") as logged:
+            built = karten.build(data, __name__)
+        self.assertEqual(len(built), 2)
+        self.assertIn("world.gibt_es_nicht", logged.call_args[0][0])
