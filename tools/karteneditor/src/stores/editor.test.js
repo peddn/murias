@@ -103,6 +103,13 @@ describe("Karten", () => {
     expect(transition.target).toBeNull();
   });
 
+  it("setzt die Zeit bis zum Reset und nimmt sie wieder weg", () => {
+    store.setReset(600);
+    expect(store.map.reset).toBe(600);
+    store.setReset(null);
+    expect("reset" in store.map).toBe(false);
+  });
+
   it("verschiebt nicht über den Rand und nimmt die Auswahl mit", () => {
     store.show(0);
     click("select", 0, 0);

@@ -120,12 +120,29 @@ class DoorExit(PlaceExit):
         """Die Kennung der Schlüssel, die passen; leer, wenn die Tür kein Schloss hat."""
         return self.db.door_key or ""
 
+    def fitting_key(self, holder):
+        """
+        Ein passender Schlüssel, den jemand bei sich trägt; einer, der ewig
+        hält, vor einem, der nur einmal benutzbar ist.
+
+        Args:
+            holder (Object): Wer die Tür ab- oder aufschließen will.
+
+        Returns:
+            Object or None: Der Schlüssel, oder `None`, wenn keiner passt.
+
+        """
+        key_id = self.key_id()
+        keys = [
+            item
+            for item in holder.contents
+            if key_id and item.tags.has(key_id, category=KEY_TAG_CATEGORY)
+        ]
+        return min(keys, key=lambda item: bool(item.db.single_use), default=None)
+
     def fits(self, holder):
         """Sagt, ob jemand einen passenden Schlüssel bei sich trägt."""
-        key_id = self.key_id()
-        return bool(key_id) and any(
-            item.tags.has(key_id, category=KEY_TAG_CATEGORY) for item in holder.contents
-        )
+        return self.fitting_key(holder) is not None
 
     def partner(self):
         """
@@ -152,6 +169,33 @@ class DoorExit(PlaceExit):
         for side in (self, self.partner()):
             if side:
                 side.db.locked = locked
+
+    def at_revier_reset(self, territory):
+        """
+        Hook für den Reset eines Reviers (`world/reset.py`): Die Tür geht auf
+        beiden Seiten in den Anfangszustand aus der Kartendatei zurück. Wer
+        auf einer der beiden Seiten steht, merkt es.
+
+        Args:
+            territory (str): Das Revier, das zurückgesetzt wird.
+
+        """
+        closed, locked = self.is_closed(), self.is_locked()
+        sides = [side for side in (self, self.partner()) if side]
+        for side in sides:
+            side.attributes.remove("closed")
+            side.attributes.remove("locked")
+        heard = []
+        if self.is_closed() != closed:
+            heard.append(
+                f"{self.the(capital=True)} {'schließt' if self.is_closed() else 'öffnet'} sich."
+            )
+        if self.is_locked() != locked:
+            heard.append("Im Schloss dreht sich ein Schlüssel.")
+        if heard:
+            for side in sides:
+                if side.location:
+                    side.location.msg_contents(" ".join(heard))
 
     def at_traverse(self, traversing_object, target_location, **kwargs):
         """Hält auf, solange die Tür geschlossen ist."""

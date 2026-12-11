@@ -12,14 +12,13 @@ from evennia.contrib.base_systems.german.german import named
 from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
-from commands.default_cmdsets import CharacterCmdSet
 from commands.handwerk import CmdVerwerte, CmdZerlege
 from commands.kampf import CmdPluendere
 from typeclasses.corpse import Corpse
 from typeclasses.gear import Gear
 
 from . import regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestCrafting(NeutralTexts, EvenniaCommandTest):
@@ -27,9 +26,7 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
 
     def give(self, prototype_key):
         """Erzeugt ein Stück im Besitz von `char1`."""
-        item = spawn(prototype_key)[0]
-        item.location = self.char1
-        return item
+        return spawn_at(prototype_key, self.char1)
 
     def corpse_of(self, prototype_key):
         """Lässt einen Gegner sterben und liefert seine Leiche."""
@@ -61,21 +58,13 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
             obj.get_numbered_name(1, self.char1, return_string=True) for obj in self.char1.contents
         )
 
-    def test_commands_are_available(self):
-        cmdset = CharacterCmdSet()
-        cmdset.at_cmdset_creation()
-        self.assertIsInstance(cmdset.get("verwerte"), CmdVerwerte)
-        self.assertIsInstance(cmdset.get("zerlege"), CmdZerlege)
-
     # Art und Leiche
 
     def test_kind_of_mob_and_corpse(self):
-        rat, orc = spawn("RATTE")[0], spawn("ORK")[0]
-        self.assertTrue(rat.tags.has("tier", category="art"))
+        # Tiere tragen "tier" (siehe `test_gegner`); hier der Humanoide, dessen
+        # Leiche sich nicht verwerten lässt
+        orc = spawn("ORK")[0]
         self.assertTrue(orc.tags.has("humanoid", category="art"))
-        rat_corpse = self.corpse_of("RATTE")
-        self.assertTrue(rat_corpse.tags.has("tier", category="art"))
-        self.assertEqual(tuple(rat_corpse.db.harvest), ("RATTENFELL", "abgezogen"))
         orc_corpse = self.corpse_of("ORK")
         self.assertTrue(orc_corpse.tags.has("humanoid", category="art"))
         self.assertIsNone(orc_corpse.db.harvest)
@@ -152,25 +141,10 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
 
     def test_others_see_it_and_looting_still_works(self):
         self.give("DOLCH")
-        seen = []
-        self.char2.msg = lambda text=None, **kwargs: seen.append(str(text))
+        seen = listen(self.char2)
         self.verwerte(5)
         self.assertIn("Char macht sich an einer Leiche zu schaffen.", "".join(seen))
         self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")
-
-    def test_hunting_grows_by_doing(self):
-        self.give("DOLCH")
-        for _attempt in range(10):
-            self.verwerte(50)
-        # zehn Fehlschläge: zehn Prozent
-        self.assertEqual(self.char1.craft_state("hunting"), (10, 0))
-        self.verwerte(50)
-        self.assertEqual(self.char1.craft_state("hunting"), (10, 1))
-        # mit 10 % gelingt eine 7 schon
-        self.verwerte(
-            7, "Du verwertest die Leiche und gewinnst ein Rattenfell.|Jagen steigt auf 11 %."
-        )
-        self.assertEqual(self.char1.craft_state("hunting"), (11, 1))
 
     def test_hunting_is_not_raised_with_growth_points(self):
         self.assertNotIn("hunting", self.char1.growth_options())

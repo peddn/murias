@@ -103,7 +103,8 @@ class CmdSchliesse(_CmdDoor):
 
     Schließt eine Tür, auf beiden Seiten. Durch eine geschlossene Tür kommt
     niemand, auch kein Gegner. Hat sie ein Schloss und du den passenden
-    Schlüssel bei dir, kannst du sie ab- und wieder aufschließen.
+    Schlüssel bei dir, kannst du sie ab- und wieder aufschließen. Manche
+    Schlüssel lassen sich nur einmal benutzen.
     """
 
     key = "schließe"
@@ -129,7 +130,7 @@ class CmdSchliesse(_CmdDoor):
             self.msg(f"{the} ist {'schon' if locking else 'nicht'} abgeschlossen.")
         elif locking and not door.is_closed():
             self.msg(f"Erst musst du {the_akk} schließen.")
-        elif not door.fits(self.caller):
+        elif not (key := door.fitting_key(self.caller)):
             self.msg("Dafür brauchst du den passenden Schlüssel.")
         else:
             door.set_locked(locking)
@@ -140,6 +141,10 @@ class CmdSchliesse(_CmdDoor):
                 f"{{actor}} schließt {the_akk} {way}.",
                 "Im Schloss dreht sich ein Schlüssel.",
             )
+            if key.db.single_use:
+                name = key.get_numbered_name(1, self.caller, definite=True, return_string=True)
+                self.msg(f"{name[:1].upper()}{name[1:]} ist verbraucht.")
+                key.delete()
 
 
 class CmdPassage(Command):

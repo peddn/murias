@@ -11,7 +11,7 @@ from django.test import SimpleTestCase
 
 from evennia.utils.test_resources import EvenniaCommandTest
 
-from commands.default_cmdsets import AccountCmdSet, UnloggedinCmdSet
+from commands.default_cmdsets import AccountCmdSet, CharacterCmdSet, UnloggedinCmdSet
 from commands.figuren import CmdErschaffe, CmdSpiele
 from typeclasses.characters import Character
 
@@ -35,6 +35,76 @@ class TestNames(SimpleTestCase):
             self.assertIn("nur aus Buchstaben", chargen.name_problem(bad), bad)
         for bad in ("Al", "A" * 21):
             self.assertEqual(chargen.name_problem(bad), "Ein Name hat 3 bis 20 Buchstaben.", bad)
+
+
+class TestMenuParts(SimpleTestCase):
+    """Eingaben, Startausrüstung und Einstellungen des Menüs, ohne Datenbank."""
+
+    def test_read_assignment(self):
+        names = {"str": "Stärke", "siz": "Statur", "con": "Konstitution"}
+        current = {"str": 8, "siz": 8, "con": 8}
+        self.assertEqual(chargen.read_assignment("str 14", names, current), ("str", 14))
+        self.assertEqual(chargen.read_assignment(" Stärke  14 ", names, current), ("str", 14))
+        self.assertEqual(chargen.read_assignment("kon +2", names, current), ("con", 10))
+        self.assertEqual(chargen.read_assignment("stat -1", names, current), ("siz", 7))
+        for bad in ("", "str", "14", "str viel", "str 1 4x"):
+            with self.assertRaisesMessage(ValueError, "nicht verstanden"):
+                chargen.read_assignment(bad, names, current)
+        # "st" passt auf Stärke und Statur, "mut" auf nichts
+        for bad in ("st 12", "mut 12"):
+            with self.assertRaisesMessage(ValueError, "kenne ich hier nicht"):
+                chargen.read_assignment(bad, names, current)
+
+    def test_start_gear_lists_fit_the_prototypes(self):
+        for key in chargen.START_ALWAYS + chargen.START_RANGED:
+            self.assertIsInstance(getattr(prototypes, key), dict, key)
+        for key in chargen.START_RANGED:
+            self.assertEqual(getattr(prototypes, key)["skill"], "ranged", key)
+        for style, hands in (("zweihand", 2), ("schild", 1)):
+            for key in chargen.START_STYLES[style]["close"]:
+                prototype = getattr(prototypes, key)
+                self.assertEqual((prototype["slots_needed"], prototype["skill"]), (hands, "close"))
+            for key in chargen.START_STYLES[style]["shield"]:
+                self.assertEqual(getattr(prototypes, key)["typeclass"], "typeclasses.gear.Shield")
+        self.assertEqual(chargen.gear_label("ZWEIHAENDER"), "ein Zweihänder (Schaden 2W8)")
+        self.assertEqual(chargen.gear_label("STREITAXT"), "eine Streitaxt (Schaden 1W8)")
+
+    def test_settings(self):
+        self.assertFalse(settings.AUTO_PUPPET_ON_LOGIN)
+        self.assertFalse(settings.AUTO_CREATE_CHARACTER_WITH_ACCOUNT)
+        self.assertEqual(settings.MAX_NR_CHARACTERS, 3)
+        self.assertEqual(settings.CHARGEN_MENU, "world.chargen")
+
+
+class TestCommandSets(SimpleTestCase):
+    """Welche Befehle es in und vor dem Spiel gibt, ohne Datenbank."""
+
+    def test_commands_are_available(self):
+        # je Befehlssatz die deutschen Befehle und die englischen, die daneben bleiben
+        expected = {
+            CharacterCmdSet: (
+                ("schau", "nimm", "leg", "gib", "besitz", "sag", "kürzel", "hilfe", "wetter"),
+                ("look", "get", "drop", "inventory", "say", "pose", "nick", "help"),
+            ),
+            AccountCmdSet: (
+                ("wer", "ende", "hilfe", "nachricht", "passwort", "verbindungen"),
+                ("schau", "spiele", "verlasse", "erschaffe", "lösche"),
+                ("who", "quit", "help", "page", "password"),
+                ("look", "ic", "ooc", "charcreate", "chardelete"),
+            ),
+            UnloggedinCmdSet: (("registriere", "create", "connect"),),
+        }
+        for cmdset_class, groups in expected.items():
+            cmdset = cmdset_class()
+            cmdset.at_cmdset_creation()
+            for key in (key for group in groups for key in group):
+                with self.subTest(cmdset=cmdset_class.__name__, key=key):
+                    self.assertTrue(cmdset.get(key))
+        # die Fassungen von murias, die ins Menü führen
+        cmdset = AccountCmdSet()
+        cmdset.at_cmdset_creation()
+        self.assertIsInstance(cmdset.get("erschaffe"), CmdErschaffe)
+        self.assertIsInstance(cmdset.get("spiele"), CmdSpiele)
 
 
 class TestCharacters(NeutralTexts, EvenniaCommandTest):
@@ -66,37 +136,6 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
             self.session.msg = original
         return "".join(seen)
 
-    def start_at_name(self):
-        """Beginnt eine Figur und geht ohne Änderungen bis zur Frage nach dem Namen."""
-        character = self.start()
-        text = self.enter("weiter", "mensch", "weiter", "weiter", "weiter", "zweihand", "1", "1")
-        self.assertIn("Wie soll deine Figur heißen?", text)
-        self.assertEqual(character.db.chargen_step, "menunode_name")
-        return character
-
-    def test_settings(self):
-        self.assertFalse(settings.AUTO_PUPPET_ON_LOGIN)
-        self.assertFalse(settings.AUTO_CREATE_CHARACTER_WITH_ACCOUNT)
-        self.assertEqual(settings.MAX_NR_CHARACTERS, 3)
-        self.assertEqual(settings.CHARGEN_MENU, "world.chargen")
-
-    def test_commands_are_available(self):
-        cmdset = AccountCmdSet()
-        cmdset.at_cmdset_creation()
-        for key in ("schau", "spiele", "verlasse", "erschaffe", "lösche"):
-            self.assertTrue(cmdset.get(key), key)
-        for key in ("look", "ic", "ooc", "charcreate", "chardelete"):
-            self.assertTrue(cmdset.get(key), key)
-        # die Fassungen von murias, die ins Menü führen
-        self.assertIsInstance(cmdset.get("erschaffe"), CmdErschaffe)
-        self.assertIsInstance(cmdset.get("spiele"), CmdSpiele)
-
-    def test_commands_before_logging_in(self):
-        cmdset = UnloggedinCmdSet()
-        cmdset.at_cmdset_creation()
-        for key in ("registriere", "create", "connect"):
-            self.assertTrue(cmdset.get(key), key)
-
     def test_overview(self):
         self.account.characters.add(self.char1)
         self.account.unpuppet_all()
@@ -111,21 +150,6 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertTrue(chargen.name_taken("char"))
         self.assertFalse(chargen.name_taken("Char", self.char1))
         self.assertFalse(chargen.name_taken("Niemand"))
-
-    def test_read_assignment(self):
-        names = {"str": "Stärke", "siz": "Statur", "con": "Konstitution"}
-        current = {"str": 8, "siz": 8, "con": 8}
-        self.assertEqual(chargen.read_assignment("str 14", names, current), ("str", 14))
-        self.assertEqual(chargen.read_assignment(" Stärke  14 ", names, current), ("str", 14))
-        self.assertEqual(chargen.read_assignment("kon +2", names, current), ("con", 10))
-        self.assertEqual(chargen.read_assignment("stat -1", names, current), ("siz", 7))
-        for bad in ("", "str", "14", "str viel", "str 1 4x"):
-            with self.assertRaisesMessage(ValueError, "nicht verstanden"):
-                chargen.read_assignment(bad, names, current)
-        # "st" passt auf Stärke und Statur, "mut" auf nichts
-        for bad in ("st 12", "mut 12"):
-            with self.assertRaisesMessage(ValueError, "kenne ich hier nicht"):
-                chargen.read_assignment(bad, names, current)
 
     def test_create_a_character(self):
         character = self.start()
@@ -201,7 +225,7 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertIn("ein kleiner Schild (Schaden 1W4)", text)
         text = self.enter("2")
         self.assertIn("ein Kurzbogen (Schaden 1W8)", text)
-        self.enter("2")
+        text = self.enter("2")
         self.assertEqual(
             dict(character.db.chargen_gear),
             {
@@ -214,11 +238,16 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(character.contents, [])
         self.assertEqual(character.db.chargen_step, "menunode_name")
         # Name: ungültig, vergeben, dann gut
-        self.enter("T0m")
+        self.assertIn("Wie soll deine Figur heißen?", text)
+        text = self.enter("T0m")
+        self.assertIn("nur aus Buchstaben", text)
+        self.assertIn("Gib einen anderen Namen ein.", text)
         self.assertEqual(character.db.chargen_step, "menunode_name")
-        self.enter("char")
+        text = self.enter("char")
+        self.assertIn("Der Name Char ist schon vergeben.", text)
         self.assertEqual(character.db.chargen_step, "menunode_name")
-        self.enter(" jÖRG")
+        text = self.enter(" jÖRG")
+        self.assertIn("Deine Figur heißt dann |wJörg|n. Bleibt es dabei?", text)
         self.assertEqual(character.key, "Jörg")
         self.assertEqual(character.db.chargen_step, "menunode_confirm_name")
         # doch anders
@@ -261,17 +290,6 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.enter("zurück", "mensch")
         self.assertEqual(character.characteristics, regeln.FOLKS["mensch"].start)
 
-    def test_messages_of_the_menu(self):
-        character = self.start_at_name()
-        text = self.enter("T0m")
-        self.assertIn("nur aus Buchstaben", text)
-        self.assertIn("Gib einen anderen Namen ein.", text)
-        text = self.enter("Char")
-        self.assertIn("Der Name Char ist schon vergeben.", text)
-        text = self.enter("Tom")
-        self.assertIn("Deine Figur heißt dann |wTom|n. Bleibt es dabei?", text)
-        self.assertEqual(character.key, "Tom")
-
     def test_stop_and_resume(self):
         character = self.start()
         self.enter("weiter", "elf", "dex 20", "abbrechen")
@@ -310,22 +328,6 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
             character.slots_of(character.db.slots["haupthand"]["item"]), ["haupthand", "nebenhand"]
         )
         self.assertEqual(character.db.slots["haupthand"]["item"].key, "Zweihänder")
-
-    def test_start_gear_lists_fit_the_prototypes(self):
-        from world import prototypes
-
-        for key in chargen.START_ALWAYS + chargen.START_RANGED:
-            self.assertIsInstance(getattr(prototypes, key), dict, key)
-        for key in chargen.START_RANGED:
-            self.assertEqual(getattr(prototypes, key)["skill"], "ranged", key)
-        for style, hands in (("zweihand", 2), ("schild", 1)):
-            for key in chargen.START_STYLES[style]["close"]:
-                prototype = getattr(prototypes, key)
-                self.assertEqual((prototype["slots_needed"], prototype["skill"]), (hands, "close"))
-            for key in chargen.START_STYLES[style]["shield"]:
-                self.assertEqual(getattr(prototypes, key)["typeclass"], "typeclasses.gear.Shield")
-        self.assertEqual(chargen.gear_label("ZWEIHAENDER"), "ein Zweihänder (Schaden 2W8)")
-        self.assertEqual(chargen.gear_label("STREITAXT"), "eine Streitaxt (Schaden 1W8)")
 
     def test_character_without_gear_choice_gets_nothing(self):
         self.assertEqual(chargen.create_start_gear(self.char1), [])

@@ -394,6 +394,21 @@ diesem Raum und kommt nach der Wartezeit zurück, auch wenn dort jemand
 steht, etwa die Spinne in ihrer Höhle. Fährst du im Gitter mit der Maus
 über den Raum, stehen die festen Gegner im Hinweis.
 
+**Reset.** Jedes Revier wird in festen Abständen zurückgesetzt, auch wenn
+dort gerade Spieler stehen (`world/reset.py`). Wie oft, stellst du je
+Karte ein: oben neben dem Namen der Karte unter **Reset (Sekunden)**;
+daneben steht die Zeit lesbar. Leer heißt die Vorgabe des Spiels (30
+Minuten, `INTERVAL` in `world/reset.py`), 0 heißt nie. Geht ein Revier
+über mehrere Karten, gilt die kürzeste Zeit, die nicht 0 ist. Eine
+geänderte Zeit gilt nach „Ins Spiel bringen“ ab dem nächsten Reset. Dabei geht
+jede Tür in einem Raum des Reviers auf beiden Seiten in ihren
+Anfangszustand zurück (geschlossen, abgeschlossen wie in der Karte); wer
+daneben steht, liest „Die Tür schließt sich.“ und „Im Schloss dreht sich
+ein Schlüssel.“. Gegner und Dinge setzt der Reset nicht zurück; Gegner
+wachsen nach ihren Beständen nach. Ein Revier, das neu gemalt wurde, ist
+erst nach einer vollen Runde dran. Eine Tür setzt der Reset nur zurück,
+wenn ihr Raum zu einem Revier gehört.
+
 Die Hinweise unter dem Gitter melden einen Bestand ohne Raum in seinem
 Revier, eine fehlende oder unbekannte Gegnerart und eine Sollzahl oder
 Wartezeit, die keine ganze Zahl ab 0 ist.
@@ -425,7 +440,13 @@ Ein Weg kann eine **Tür** oder ein **Durchgang** sein. Mit dem Werkzeug
 - Der **Schlüssel selbst** ist ein Ding in `world/prototypes.py`, gebaut mit
   `_schluessel("kellertuer", key=…, desc=…)`; `KELLERSCHLUESSEL` steht dort
   schon als Platzhalter. Ein Builder erzeugt ihn mit `spawn
-  KELLERSCHLUESSEL`.
+  KELLERSCHLUESSEL`. Ein Schlüssel ist **nur einmal benutzbar**: Nach
+  einmal Ab- oder Aufschließen ist er weg („Der Schlüssel ist
+  verbraucht.“). Einer, der ewig hält, bekommt `single_use=False`; trägt
+  jemand beide Sorten, wird zuerst der dauerhafte benutzt. Die
+  Riesenspinne hinterlässt den `KELLERSCHLUESSEL` immer in ihrer Leiche
+  (`loot` in `typeclasses/mobs.py`); er passt an jede Tür mit der
+  Kennung `kellertuer`.
 - Ein erneutes „Ins Spiel bringen“ ändert den Zustand einer Tür nicht, die
   schon im Spiel ist (offen, zu, abgeschlossen); Wort und Schlüssel
   schon.
@@ -498,7 +519,7 @@ Für den Fall, dass du die Datei von Hand ansiehst:
 ```json
 {
   "format": "murias-karten",
-  "version": 2,
+  "version": 5,
   "templates": [
     {"name": "Kellerraum", "key": "…", "desc": "…",
      "details": [{"words": ["regal"], "text": "…"}]}
@@ -506,6 +527,7 @@ Für den Fall, dass du die Datei von Hand ansiehst:
   "maps": [
     {
       "zcoord": "baumbar_keller",
+      "reset": 1800,
       "rooms": [
         {"x": 0, "y": 1, "key": "", "desc": "",
          "details": [{"words": ["fass"], "text": "…"}],
@@ -533,8 +555,10 @@ also auf `(1, 2)`.
 `locked`, `desc`) oder `"feature": "passage"` (`commands`, wahlweise `mobs`,
 `text_self`, `text_others`, `text_arrive`). Dateien der Version 1 haben keine
 Vorlagen, Dateien der Version 2 keine Bestände, Dateien der Version 3
-keine Zusätze an Wegen; der Editor und das Spiel lesen sie weiter, und
-beim nächsten Speichern werden sie zu Version 4.
+keine Zusätze an Wegen, Dateien der Version 4 keine Reset-Zeit (`reset`
+an der Karte, in Sekunden, steht nur da, wenn sie eingetragen ist); der
+Editor und das Spiel lesen sie weiter, und beim nächsten Speichern werden
+sie zu Version 5.
 
 **Bestände** (Version 3) stehen so in der Datei:
 

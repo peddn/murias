@@ -91,12 +91,12 @@ def has_players(room):
     return any(getattr(obj, "has_account", False) for obj in room.contents)
 
 
-def collect_rules():
+def map_modules():
     """
-    Sammelt die Regeln aller Kartenmodule, deren Karten im XYZGrid sind.
+    Die Kartenmodule, deren Karten im XYZGrid sind, jedes einmal.
 
     Returns:
-        list: Die Regeln, wie `karten.rules` sie liefert.
+        list: Ihre Pfade, etwa `world.nereid.baumbar`.
 
     """
     from evennia.contrib.grid.xyzgrid.xyzgrid import XYZGrid
@@ -107,8 +107,19 @@ def collect_rules():
         module = data.get("module_path")
         if module and module not in modules:
             modules.append(module)
+    return modules
+
+
+def collect_rules():
+    """
+    Sammelt die Regeln aller Kartenmodule, deren Karten im XYZGrid sind.
+
+    Returns:
+        list: Die Regeln, wie `karten.rules` sie liefert.
+
+    """
     found = []
-    for module in modules:
+    for module in map_modules():
         found.extend(variable_from_module(module, "RULES") or [])
     return found
 
@@ -226,5 +237,8 @@ class Bestaende(Script):
         self.db.waiting = {}
 
     def at_repeat(self, **kwargs):
-        """Sieht einmal nach."""
+        """Sieht einmal nach; gibt auch den Takt für den Reset der Reviere."""
+        from world import reset  # reset braucht dieses Modul
+
         tick(self)
+        reset.tick(self)

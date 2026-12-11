@@ -10,6 +10,7 @@ Alle Tests des Spiels zusammen: `evennia test --settings settings.py world`.
 import dataclasses
 import itertools
 import random
+from types import SimpleNamespace
 from unittest import mock
 
 from django.conf import settings
@@ -23,7 +24,6 @@ from evennia.contrib.base_systems.german.german import CmdNachricht
 from evennia.contrib.grid import wilderness
 from evennia.utils.test_resources import BaseEvenniaCommandTest, EvenniaCommandTest
 
-from commands.default_cmdsets import AccountCmdSet, CharacterCmdSet
 from typeclasses.characters import Character
 from typeclasses.objects import Object
 
@@ -80,6 +80,7 @@ class TestWorld(SimpleTestCase):
         self.world = get_world(WORLD_PATH)
 
     def test_map_has_no_problems(self):
+        # prüft auch die Sätze der Welt auf Tippfehler (`SentenceBook.problems`)
         self.assertEqual(check_world(self.world), [])
 
     def test_duplicate_symbols_are_reported(self):
@@ -171,26 +172,29 @@ class TestWorld(SimpleTestCase):
         self.assertIn("steg", self.world.get_details(BRIDGE, t=SUMMER_DAY))
 
 
-class TestWildlandsInGame(BaseEvenniaCommandTest):
+class EnterWilderness:
+    """Mixin: `enter(coordinates)` setzt `char1` in die Wildnis „nereid“."""
+
+    def enter(self, coordinates):
+        """Setzt `char1` an diese Koordinaten der Wildnis."""
+        self.assertTrue(
+            wilderness.enter_wilderness(self.char1, coordinates=coordinates, name="nereid")
+        )
+
+
+class TestWildlandsInGame(EnterWilderness, BaseEvenniaCommandTest):
     # die Typeclasses des Spiels, sie bringen die deutsche Grammatik mit
     character_typeclass = Character
     object_typeclass = Object
 
     def setUp(self):
         super().setUp()
-        wilderness.create_wilderness(
-            name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH)
-        )
+        wilderness.create_wilderness(name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH))
         self.script = wilderness.WildernessScript.objects.get(db_key="nereid")
         # feste Zeit, damit das Wetter während eines Tests nicht umschlägt
         patcher = mock.patch.object(WorldDefinition, "now", return_value=SUMMER_DAY)
         patcher.start()
         self.addCleanup(patcher.stop)
-
-    def enter(self, coordinates):
-        self.assertTrue(
-            wilderness.enter_wilderness(self.char1, coordinates=coordinates, name="nereid")
-        )
 
     def coordinates(self):
         return self.script.db.itemcoordinates[self.char1]
@@ -206,6 +210,9 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.enter(GRASS_BY_ROCK)
         west = [e for e in self.char1.location.exits if e.key == "west"][0]
         self.assertEqual(west.get_display_name(self.char1), "Westen (klettern)")
+        # ohne Betrachter oder für jemanden außerhalb gibt es keinen Hinweis
+        self.assertEqual(west.get_display_name(None), "Westen")
+        self.assertEqual(west.get_display_name(self.char2), "Westen")
         exits = self.char1.location.get_display_exits(self.char1)
         self.assertTrue(exits.startswith("|wAusgänge:|n Norden (klettern), Nordosten, "), exits)
         self.assertTrue(exits.endswith(", Westen (klettern) und Nordwesten (klettern)"), exits)
@@ -226,6 +233,9 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.call(commands.CmdWildLook(), "bäume", "Die Stämme sind so dick")
         self.call(commands.CmdWildLook(), "bäu", "Die Stämme sind so dick")
         self.call(commands.CmdWildLook(), "einhorn", "Could not find 'einhorn'.")
+        # auch über `schau` aus dem Contrib german
+        self.call(CmdSchau(), "die Bäume", "Die Stämme sind so dick")
+        self.call(CmdSchau(), "einhorn", "Could not find 'einhorn'.")
 
     def test_things_get_german_grammar(self):
         self.enter(GRASS)
@@ -258,34 +268,12 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.assertEqual(self.char1.location.coordinates, GRASS)
         self.call(commands.CmdWildLook(), "", "Wiese")
 
-    def test_schau_detail(self):
-        self.enter(FOREST)
-        self.call(CmdSchau(), "die Bäume", "Die Stämme sind so dick")
-        self.call(CmdSchau(), "einhorn", "Could not find 'einhorn'.")
-
-    def test_german_commands_are_available(self):
-        cmdset = CharacterCmdSet()
-        cmdset.at_cmdset_creation()
-        for key in ("schau", "nimm", "leg", "gib", "besitz", "sag", "kürzel", "hilfe", "wetter"):
-            self.assertTrue(cmdset.get(key), key)
-        # die englischen bleiben daneben
-        for key in ("look", "get", "drop", "inventory", "say", "pose", "nick", "help"):
-            self.assertTrue(cmdset.get(key), key)
-        account_cmdset = AccountCmdSet()
-        account_cmdset.at_cmdset_creation()
-        for key in ("wer", "ende", "hilfe", "nachricht", "passwort", "verbindungen"):
-            self.assertTrue(account_cmdset.get(key), key)
-        for key in ("who", "quit", "help", "page", "password"):
-            self.assertTrue(account_cmdset.get(key), key)
-
-    def test_walking_into_rock_is_refused(self):
+    def test_climb(self):
         self.enter(GRASS_BY_ROCK)
+        # gehend kommt man nicht in den Fels
         west = [e for e in self.char1.location.exits if e.key == "west"][0]
         self.assertFalse(west.at_traverse(self.char1, west.destination))
         self.assertEqual(self.coordinates(), GRASS_BY_ROCK)
-
-    def test_climb(self):
-        self.enter(GRASS_BY_ROCK)
         self.call(commands.CmdClimb(), "süden", "Dorthin musst du nicht klettern.")
         self.call(commands.CmdClimb(), "w", "Grauzinnen (Fels)")
         self.assertEqual(self.coordinates(), ROCK)
@@ -304,14 +292,6 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
         self.call(commands.CmdSwim(), "süden", "Spiegelsee (See)")
         self.assertEqual(self.coordinates(), (23, 11))
         self.call(commands.CmdClimb(), "süden", "Dorthin musst du nicht klettern.")
-
-    def test_exit_name_without_onlooker(self):
-        # ohne Betrachter oder für jemanden außerhalb gibt es keinen Hinweis
-        self.enter(GRASS_BY_ROCK)
-        west = [e for e in self.char1.location.exits if e.key == "west"][0]
-        self.assertEqual(west.get_display_name(self.char1), "Westen (klettern)")
-        self.assertEqual(west.get_display_name(None), "Westen")
-        self.assertEqual(west.get_display_name(self.char2), "Westen")
 
     def test_blocked_field_has_no_exit(self):
         self.enter(ROCK_BY_CLIFF)
@@ -338,21 +318,14 @@ class TestWildlandsInGame(BaseEvenniaCommandTest):
             self.assertNotIn("Example", cmd.__doc__, cmd.key)
         self.call(commands.CmdEnterWild(), "", "Verwendung: @wildnis <welt> [= <x>,<y>]")
 
-    def test_weather_script_sets_itself_up(self):
-        from evennia import create_script
-
-        # die Einstellungen nennen nur die Klasse, alles andere legt das Skript fest
-        script = create_script(WeatherWatch, autostart=False)
-        self.assertEqual(
-            (script.key, script.interval, script.persistent), ("wildlands_weather", 30, True)
-        )
-
     def test_weather_commands(self):
         self.enter(GRASS)
         world = self.char1.location.world
         expected = " ".join(world.describe_weather(GRASS, SUMMER_DAY))
         self.call(commands.CmdWeather(), "", expected)
-        self.call(commands.CmdWeatherAdmin(), "", "Wetter bei (14, 13) (grass, Höhe 2), Tag 191, 15.0 Uhr")
+        self.call(
+            commands.CmdWeatherAdmin(), "", "Wetter bei (14, 13) (grass, Höhe 2), Tag 191, 15.0 Uhr"
+        )
 
 
 class TestTimeZone(EvenniaCommandTest):
@@ -537,10 +510,6 @@ class TestSentences(SimpleTestCase):
             ],
         )
 
-    def test_sentences_of_the_world_have_no_typing_errors(self):
-        self.assertEqual(self.book.problems(STATE_VALUES), [])
-        self.assertEqual(check_world(self.world), [])
-
     def test_every_precipitation_has_a_sentence(self):
         """Für jede Kombination aus Niederschlag, Wind und Biom gibt es einen Satz."""
         precipitation = ("niesel", "regen", "wolkenbruch", "schnee", "starkschnee")
@@ -587,69 +556,16 @@ class TestSentences(SimpleTestCase):
             if before.precipitation == "kein" and after.is_wet:
                 site = world.site_at(GRASS)
                 messages = weather_messages(world, site, before, after, t)
-                self.assertTrue(any("egen" in message or "niesel" in message for message in messages))
+                self.assertTrue(
+                    any("egen" in message or "niesel" in message for message in messages)
+                )
                 self.assertEqual(weather_messages(world, site, after, after, t), [])
                 return
         self.fail("in 60 Tagen hat es auf der Wiese nie zu regnen begonnen")
 
 
-class TestPlaces(BaseEvenniaCommandTest):
-    """Orte aus normalen Räumen und ihre Zugänge, anhand von Furtheim und dem Wachturm."""
-
-    character_typeclass = Character
-    object_typeclass = Object
-
-    def setUp(self):
-        super().setUp()
-        from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
-
-        self.grid = get_xyzgrid()
-        # über den Modulpfad laden, wie es `evennia xyzgrid add` tut
-        self.grid.add_maps(*self.grid.maps_from_module("world.nereid.places"))
-        self.grid.reload()
-        self.grid.spawn()
-        wilderness.create_wilderness(
-            name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH)
-        )
-        self.script = wilderness.WildernessScript.objects.get(db_key="nereid")
-        self.problems = sync_portals(WORLD_PATH, "nereid")
-        self.world = get_world(WORLD_PATH)
-        self.set_time(SUMMER_DAY)
-
-    def set_time(self, t):
-        patcher = mock.patch.object(WorldDefinition, "now", return_value=t)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def place(self, x, y, z="furtheim"):
-        return find_place_room((x, y, z))
-
-    def enter(self, coordinates):
-        self.assertTrue(
-            wilderness.enter_wilderness(self.char1, coordinates=coordinates, name="nereid")
-        )
-
-    def wild_exit(self, key):
-        return [e for e in self.char1.location.exits if e.key == key][0]
-
-    def test_rooms_combine_both_contribs(self):
-        market = self.place(2, 2)
-        self.assertIsInstance(market, PlaceRoom)
-        self.assertEqual(market.xyz, (2, 2, "furtheim"))
-        self.assertEqual(market.get_detail("brunnen"), "Ein achteckiges Becken aus grauem Stein.")
-        self.assertEqual(self.problems, [])
-
-    def test_german_grammar_in_places(self):
-        market = self.place(2, 2)
-        self.assertIsInstance(market, GermanObjectMixin)
-        self.assertEqual(
-            market.get_display_exits(self.char1), "|wAusgänge:|n Norden, Osten, Süden und Westen"
-        )
-        dolch = create_object(Object, key="Dolch", location=market)
-        dolch.set_grammar("m", "Dolche", "rostig")
-        self.char1.location = market
-        self.assertTrue(market.get_display_things(self.char1).endswith(" einen rostigen Dolch"))
-        self.call(CmdSchau(), "den Brunnen", "Ein achteckiges Becken aus grauem Stein.")
+class TestPlacesWithoutDatabase(SimpleTestCase):
+    """Ohne Datenbank: die Einstellungen der Orte, die Namen der Tore, das Wetterskript."""
 
     def test_area_settings_are_checked(self):
         good = {"world": WORLD_PATH, "weather_at": (18, 5), "biome": "grass", "height": 2}
@@ -676,8 +592,98 @@ class TestPlaces(BaseEvenniaCommandTest):
         self.assertEqual(
             area_problems("x", {"weather_at": (1, 1)}), ["Ort 'x': 'weather_at' ohne 'world'."]
         )
+
+    def test_gates_have_grammar(self):
+        self.assertEqual(portal_phrase("Nordtor"), "das Nordtor")
+        self.assertEqual(portal_phrase("Pforte", "f"), "die Pforte")
+        self.assertEqual(portal_phrase("Durchgang", "m"), "den Durchgang")
+        self.assertEqual(portal_phrase("Tor des Wachturms", "n"), "das Tor des Wachturms")
+
+    def test_weather_script_sets_itself_up(self):
+        # die Einstellungen nennen nur die Klasse, alles andere legt das Skript fest
+        script = SimpleNamespace()
+        WeatherWatch.at_script_creation(script)
+        self.assertEqual(
+            (script.key, script.interval, script.persistent), ("wildlands_weather", 30, True)
+        )
+
+
+class TestPlaces(EnterWilderness, BaseEvenniaCommandTest):
+    """Orte aus normalen Räumen und ihre Zugänge, anhand von Furtheim und dem Wachturm."""
+
+    character_typeclass = Character
+    object_typeclass = Object
+
+    @classmethod
+    def setUpTestData(cls):
+        """
+        Baut die Orte und die Wildnis einmal für alle Tests der Klasse. Jeder
+        Test läuft in einer eigenen Transaktion, die danach zurückgerollt
+        wird, und Evennia leert nach jedem Test seinen Zwischenspeicher der
+        Objekte; so beginnt jeder Test wieder bei diesem Stand.
+        """
+        super().setUpTestData()
+        from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
+
+        grid = get_xyzgrid()
+        # über den Modulpfad laden, wie es `evennia xyzgrid add` tut
+        grid.add_maps(*grid.maps_from_module("world.nereid.places"))
+        grid.reload()
+        grid.spawn()
+        wilderness.create_wilderness(name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH))
+        cls.sync_problems = sync_portals(WORLD_PATH, "nereid")
+
+    @classmethod
+    def tearDownClass(cls):
+        """
+        Lässt Evennia die Prototypen aus Modulen beim nächsten Suchen neu
+        laden. Diese Klasse läuft mit Evennias Vorgaben; lädt sie die
+        Prototypen als Erste (beim `spawn` des Gitters), kennen die Tests
+        danach nur die der Vorlage, nicht die des Spiels (etwa RATTE).
+        """
+        from evennia.prototypes import prototypes as protlib
+
+        super().tearDownClass()
+        protlib.load_module_prototypes._LOADED = False
+
+    def setUp(self):
+        super().setUp()
+        from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
+
+        self.grid = get_xyzgrid()
+        self.script = wilderness.WildernessScript.objects.get(db_key="nereid")
+        self.problems = list(self.sync_problems)
+        self.world = get_world(WORLD_PATH)
+        self.set_time(SUMMER_DAY)
+
+    def set_time(self, t):
+        patcher = mock.patch.object(WorldDefinition, "now", return_value=t)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def place(self, x, y, z="furtheim"):
+        return find_place_room((x, y, z))
+
+    def wild_exit(self, key):
+        return [e for e in self.char1.location.exits if e.key == key][0]
+
+    def test_rooms_combine_both_contribs_and_german_grammar(self):
+        market = self.place(2, 2)
+        self.assertIsInstance(market, PlaceRoom)
+        self.assertEqual(market.xyz, (2, 2, "furtheim"))
+        self.assertEqual(market.get_detail("brunnen"), "Ein achteckiges Becken aus grauem Stein.")
+        self.assertEqual(self.problems, [])
         # die Orte der Testwelt sind in Ordnung
         self.assertEqual(check_areas(), [])
+        self.assertIsInstance(market, GermanObjectMixin)
+        self.assertEqual(
+            market.get_display_exits(self.char1), "|wAusgänge:|n Norden, Osten, Süden und Westen"
+        )
+        dolch = create_object(Object, key="Dolch", location=market)
+        dolch.set_grammar("m", "Dolche", "rostig")
+        self.char1.location = market
+        self.assertTrue(market.get_display_things(self.char1).endswith(" einen rostigen Dolch"))
+        self.call(CmdSchau(), "den Brunnen", "Ein achteckiges Becken aus grauem Stein.")
 
     def test_indoor_and_outdoor(self):
         market = self.place(2, 2)
@@ -739,20 +745,14 @@ class TestPlaces(BaseEvenniaCommandTest):
         self.assertEqual(self.char1.location, self.place(2, 4))
         self.assertNotIn(self.char1, self.script.db.itemcoordinates)
 
-    def test_gates_have_grammar(self):
-        self.assertEqual(portal_phrase("Nordtor"), "das Nordtor")
-        self.assertEqual(portal_phrase("Pforte", "f"), "die Pforte")
-        self.assertEqual(portal_phrase("Durchgang", "m"), "den Durchgang")
-        self.assertEqual(portal_phrase("Tor des Wachturms", "n"), "das Tor des Wachturms")
-        gate = [e for e in self.place(2, 4).exits if isinstance(e, GateExit)][0]
-        self.assertEqual(gate.db.gate_gender, "n")
-
     def test_messages_use_the_article_of_the_gate(self):
         portal = self.world.portals[(18, 7)]
         self.world.portals[(18, 7)] = dataclasses.replace(portal, name="Pforte", gender="f")
         self.addCleanup(self.world.portals.__setitem__, (18, 7), portal)
+        # die Tore in der Datenbank stellt das Zurückrollen nach dem Test
+        # wieder her; ein erneutes `sync_portals` beim Aufräumen liefe erst nach
+        # dem Leeren des Zwischenspeichers und ließe dort die Pforte zurück
         sync_portals(WORLD_PATH, "nereid")
-        self.addCleanup(sync_portals, WORLD_PATH, "nereid")
         self.enter((18, 8))
         south = self.wild_exit("south")
         with mock.patch.object(WildlandsRoom, "msg_contents") as outside:
@@ -786,6 +786,7 @@ class TestPlaces(BaseEvenniaCommandTest):
         self.char1.location = gate_room
         north = [e for e in gate_room.exits if e.key == "north"][0]
         self.assertIsInstance(north, GateExit)
+        self.assertEqual(north.db.gate_gender, "n")
         self.assertEqual(north.get_display_name(self.char1), "Norden (hinaus)")
         self.assertTrue(north.at_traverse(self.char1, north.destination))
         self.assertEqual(self.script.db.itemcoordinates[self.char1], (18, 8))

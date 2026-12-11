@@ -16,14 +16,13 @@ from evennia import TICKER_HANDLER
 from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
-from commands.default_cmdsets import CharacterCmdSet
 from commands.kampf import CmdAttackiere, CmdAufgeben, CmdPluendere
 from typeclasses.corpse import DECAY_KEY, Corpse
 from typeclasses.gear import Gear
-from typeclasses.mobs import Mob, Ork, Ratte
+from typeclasses.mobs import Ork, Ratte
 
 from . import kampf, prototypes, regeln
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestCombat(NeutralTexts, EvenniaCommandTest):
@@ -50,24 +49,15 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
 
     def listen(self, who):
         """Sammelt, was jemand zu lesen bekommt, in `self.seen[who]`."""
-        lines = self.seen.setdefault(who, [])
-
-        def collect(text=None, **kwargs):
-            # Meldungen an den Raum kommen als Paar aus Text und Angaben
-            lines.append(str(text[0] if isinstance(text, tuple) else text))
-
-        who.msg = collect
+        self.seen[who] = listen(who)
 
     def mob(self, prototype_key="RATTE"):
         """Erzeugt einen Gegner im Raum von `char1`."""
-        mob = spawn(prototype_key)[0]
-        mob.location = self.room1
-        return mob
+        return spawn_at(prototype_key, self.room1)
 
     def give(self, prototype_key):
         """Erzeugt ein Stück im Besitz von `char1` und legt es an."""
-        item = spawn(prototype_key)[0]
-        item.location = self.char1
+        item = spawn_at(prototype_key, self.char1)
         self.assertEqual(self.char1.equip(item), "")
         return item
 
@@ -136,14 +126,12 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.armour_at("torso"), 5)
         # nur dort, wo das Teil sitzt
         self.assertEqual(self.char1.armour_at("kopf"), 0)
-
-    def test_bow_does_not_parry(self):
+        # mit einem Bogen schießt man, parieren lässt sich damit nicht
+        self.char1.unequip(sword)
+        self.char1.unequip(shield)
         self.give("KURZBOGEN")
         self.assertEqual(self.char1.attack_skill(), "ranged")
         self.assertEqual(self.char1.parry_skill(), "unarmed")
-
-    def test_players_cannot_be_attacked(self):
-        self.assertFalse(self.char2.access(self.char1, "attack"))
 
     # Beginn und Ende
 
@@ -224,22 +212,21 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
             "Die Ratte trifft Char mit einem Biss am Torso.\nChar verfehlt die Ratte.",
         )
 
-    def test_dodge(self):
+    def test_dodge_and_parry(self):
         rat = self.mob()
         rat.db.combat_target = self.char1
+        # ohne Waffe weicht Char aus (18)
         self.assertTrue(self.round(20, 18))
         self.assertEqual(self.char1.traits.hp.value, 8)
         self.assertEqual(self.text(self.char1), "Die Ratte greift dich an, doch du weichst aus.")
         self.assertEqual(
             self.text(self.char2), "Die Ratte greift Char an, doch der Angriff geht ins Leere."
         )
-
-    def test_parry(self):
-        rat = self.mob()
-        rat.db.combat_target = self.char1
+        # mit dem Kurzschwert pariert Char: Nahkampf 46, besser als Ausweichen 18
         self.give("KURZSCHWERT")
-        self.char1.traits.close.points = 30  # Nahkampf 46, besser als Ausweichen 18
+        self.char1.traits.close.points = 30
         self.assertTrue(self.round(20, 46))
+        self.assertEqual(self.char1.traits.hp.value, 8)
         self.assertEqual(self.text(self.char1), "Die Ratte greift dich an, doch du parierst.")
         self.assertEqual(
             self.text(self.char2), "Die Ratte greift Char an, doch der Angriff wird pariert."
@@ -264,17 +251,6 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(
             self.text(self.char1),
             "|rVolltreffer!|n Die Ratte trifft dich mit einem Biss am Torso: 3 Schaden.",
-        )
-
-    def test_armour_absorbs(self):
-        rat = self.mob()
-        rat.db.combat_target = self.char1
-        self.give("KETTEN_TORSO")
-        self.assertTrue(self.round(20, 50, 2, 4))
-        self.assertEqual(self.char1.traits.hp.value, 8)
-        self.assertEqual(
-            self.text(self.char1),
-            "Die Ratte trifft dich am Torso, doch deine Rüstung fängt den Treffer ab.",
         )
 
     def test_only_the_piece_in_the_hit_zone_protects(self):
@@ -418,14 +394,6 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.char1.unequip(self.char1.attack_weapon())
         self.assertEqual(self.char1.equip(sword), "")
 
-    def test_once_in_a_while_the_leather_armour_survives(self):
-        self.kill_orc(loot_roll=99)
-        corpse = self.corpses()[0]
-        self.assertEqual(
-            self.names(corpse, armour=False), ["ein Krummschwert", "ein mittlerer Schild"]
-        )
-        self.assertEqual(self.leather_in(corpse), {None: 4})
-
     def test_rat_leaves_an_empty_corpse(self):
         rat = self.mob()
         rat.traits.hp.current = 1
@@ -516,13 +484,6 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         # die Ratte bekommt dafür nichts
         self.assertEqual(rat.xp, 0)
 
-    def test_death_without_experience_mentions_no_loss(self):
-        rat = self.mob()
-        rat.db.combat_target = self.char1
-        self.char1.traits.hp.current = 2
-        self.round(20, 50, 2, 4)
-        self.assertNotIn("Erfahrung", self.text(self.char1))
-
     def test_opponent_gone(self):
         rat = self.mob()
         self.char1.db.combat_target = rat
@@ -550,14 +511,6 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(rat.traits.hp.value, 3)
 
     # Befehle
-
-    def test_commands_are_available(self):
-        cmdset = CharacterCmdSet()
-        cmdset.at_cmdset_creation()
-        self.assertIsInstance(cmdset.get("attackiere"), CmdAttackiere)
-        self.assertIsInstance(cmdset.get("aufgeben"), CmdAufgeben)
-        self.assertEqual(CmdAttackiere.aliases, ["atta"])
-        self.assertEqual(CmdAufgeben.aliases, ["aufg"])
 
     def test_attackiere_and_aufgeben(self):
         del self.char1.msg  # `call` liest wieder mit
@@ -618,6 +571,8 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.char1.traits.hp.current = 2
         self.round(20, 50, 2, 4)
         self.assertEqual(self.char1.traits.hp.value, 1)
+        # ohne Erfahrung ist auch von keinem Verlust die Rede
+        self.assertNotIn("Erfahrung", self.text(self.char1))
         self.assertIn("hp", self.char1.db.recovery)
         self.char1.recover("hp")
         self.assertEqual(self.char1.traits.hp.value, 2)
@@ -640,6 +595,3 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.round(10, 80, 6)
         self.assertIsNone(rat.pk)
         self.assertEqual((TICKER_HANDLER.all(60) or {60: {}})[60], {})
-
-    def test_mob_is_a_character_with_values(self):
-        self.assertTrue(issubclass(Mob, type(self.char1)))

@@ -1,16 +1,17 @@
 /**
  * Karten: reine Funktionen ohne Oberfläche.
  *
- * Ein Projekt ist der Inhalt einer JSON-Datei (Version 4):
+ * Ein Projekt ist der Inhalt einer JSON-Datei (Version 5):
  *
  *   {
- *     "format": "murias-karten", "version": 4,
+ *     "format": "murias-karten", "version": 5,
  *     "templates": [{"name": "Kellerraum", "key": "…", "desc": "…",
  *                    "details": [{"words": ["regal"], "text": "…"}]}],
  *     "stocks": [{"territory": "keller", "prototype": "RIESENRATTE",
  *                 "count": 2, "delay": 300}],
  *     "maps": [{
  *       "zcoord": "baumbar_keller",      Name der Karte im XYZGrid
+ *       "reset": 1800,                   Sekunden bis zum Reset ihrer Reviere
  *       "rooms": [{"x": 0, "y": 1, "key": "…", "desc": "…",
  *                  "details": [{"words": ["fass"], "text": "…"}],
  *                  "template": "Kellerraum", "territory": "keller",
@@ -36,23 +37,27 @@
  * Ein fester Gegner (`fixed`) steht in genau einem Raum. Im Spiel kümmert
  * sich `world/bestaende.py` darum.
  *
+ * Eine Karte kann sagen, nach wie vielen Sekunden ihre Reviere zurückgesetzt
+ * werden (`reset`; 0 heißt nie). Ohne Angabe gilt die Vorgabe des Spiels
+ * (`world/reset.py`).
+ *
  * Ein Weg kann einen Zusatz haben (`feature`), der die Ausgänge an seinen
  * Enden verändert: "door" eine Tür (wahlweise `noun`, `gender`, `closed`,
  * `key`, `locked`, `desc`), "passage" ein Durchgang, durch den man nur mit einer
  * seiner Eingaben kommt (`commands`; wahlweise `mobs`, `text_self`,
  * `text_others`, `text_arrive`).
  *
- * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände) und 3 (ohne Zusätze an
- * Wegen) werden weiter gelesen.
+ * Versionen 1 (ohne Vorlagen), 2 (ohne Bestände), 3 (ohne Zusätze an
+ * Wegen) und 4 (ohne Reset-Zeit) werden weiter gelesen.
  *
  * Das Spiel liest dieselbe Datei mit `world/karten.py`; dort steht das
  * Format noch einmal, und dort wird beim Speichern auf dem Server geprüft.
  */
 
 export const FORMAT = "murias-karten";
-export const VERSION = 4;
+export const VERSION = 5;
 /** Diese Versionen lassen sich lesen. */
-export const VERSIONS = [1, 2, 3, 4];
+export const VERSIONS = [1, 2, 3, 4, 5];
 /** Größte Karte: so viele Räume je Richtung. */
 export const SIZE = 20;
 /** Zeichen für Wege, wie sie das Contrib grid/xyzgrid kennt. */
@@ -192,7 +197,8 @@ export function normalize(data) {
     transitions.sort(byRow);
     links.sort((a, b) => b.gy - a.gy || a.gx - b.gx);
     // die "variable" aus Dateien der ersten Fassung des Editors entfällt
-    return { zcoord: String(map.zcoord || ""), rooms, transitions, links };
+    const reset = map.reset === undefined || map.reset === null ? {} : { reset: map.reset };
+    return { zcoord: String(map.zcoord || ""), ...reset, rooms, transitions, links };
   });
   return { format: FORMAT, version: VERSION, templates, stocks, maps };
 }
@@ -353,6 +359,9 @@ export function problems(project, known = null) {
       found.push(`${name}: Der Name der Karte darf nur Kleinbuchstaben, Ziffern und _ enthalten.`);
     }
     if (zcoords.indexOf(map.zcoord) !== index) found.push(`${name}: Der Name der Karte kommt doppelt vor.`);
+    if ("reset" in map && !isCount(map.reset)) {
+      found.push(`${name}: Die Zeit bis zum Reset muss eine ganze Zahl ab 0 sein.`);
+    }
     const taken = cells(map);
     for (const room of map.rooms) {
       const at = `${name}, Raum (${room.x}, ${room.y})`;

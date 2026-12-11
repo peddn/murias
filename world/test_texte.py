@@ -15,7 +15,6 @@ from unittest.mock import MagicMock, patch
 from django.conf import settings
 from django.test import SimpleTestCase
 
-from evennia.prototypes.spawner import spawn
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from typeclasses import mobs
@@ -24,7 +23,7 @@ from world.wildlands.places import area_problems
 
 from . import ambient, karten, prototypes, regeln
 from .gegnertexte import GEGNER
-from .testhilfe import NeutralTexts
+from .testhilfe import NeutralTexts, listen, spawn_at
 
 
 class TestTexts(SimpleTestCase):
@@ -177,9 +176,7 @@ class TestAmbient(NeutralTexts, EvenniaCommandTest):
 
     def mob(self, prototype_key):
         """Erzeugt einen Gegner im Raum von `char1`."""
-        mob = spawn(prototype_key)[0]
-        mob.location = self.room1
-        return mob
+        return spawn_at(prototype_key, self.room1)
 
     def sessions(self, *characters):
         """Ein Ersatz für die Liste der Verbindungen: Diese Figuren werden gespielt."""
@@ -247,10 +244,7 @@ class TestAmbient(NeutralTexts, EvenniaCommandTest):
 
     def test_tick(self):
         self.mob("RIESENRATTE")
-        seen = []
-        self.char1.msg = lambda text=None, **kwargs: seen.append(
-            str(text[0] if isinstance(text, tuple) else text)
-        )
+        seen = listen(self.char1)
         with patch.dict(GEGNER["Riesenratte"], {"ambient": ["{Wer} A.", "{Wer} B."]}):
             with self.sessions(self.char1, self.char2):
                 # zwei Figuren im selben Raum: trotzdem nur eine Meldung

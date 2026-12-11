@@ -525,7 +525,12 @@ SPINNENSEIDE = {
 
 
 def _schluessel(
-    fits, key="Schlüssel", gender="m", plural="Schlüssel", desc="(Beschreibung fehlt.)"
+    fits,
+    key="Schlüssel",
+    gender="m",
+    plural="Schlüssel",
+    desc="(Beschreibung fehlt.)",
+    single_use=True,
 ):
     """
     Ein Schlüssel, der zu den Türen mit der Kennung `fits` passt.
@@ -534,6 +539,9 @@ def _schluessel(
         fits (str): Die Kennung, wie sie im Karteneditor an der Tür steht.
         key, gender, plural (str): Name und Grammatik des Schlüssels.
         desc (str): Seine Beschreibung.
+        single_use (bool): Der Schlüssel ist nach einmal Ab- oder
+            Aufschließen verbraucht (Entscheidung des Besitzers,
+            10.12.2026). Mit `False` hält er ewig.
 
     Returns:
         dict: Der Prototyp.
@@ -545,6 +553,7 @@ def _schluessel(
         "gender": gender,
         "plural": plural,
         "desc": desc,
+        "single_use": single_use,
         "tags": [(fits, "schluessel")],
     }
 

@@ -708,7 +708,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 107 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 110 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1040,6 +1040,24 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
 
 ## 2. *murias*
 
+- **Tests, die an Inhalten des Besitzers hängen** (bewusst stehen
+  gelassen, 11.12.2026): `test_texte` legt Namen der Karten, die Zahl der
+  Gegnerarten (8) und Werte der Riesenratte fest; die Wildlands-Tests
+  zitieren Texte von Nereid; `test_values`/`test_bites` in `test_gegner`
+  und die Materialien und Wörter in `test_ausruestung` legen Werte der
+  Gegner und Ausrüstung fest. Ändert er diese Inhalte, scheitern Tests,
+  ohne dass etwas kaputt ist; dann den Test anpassen. Ebenfalls offen:
+  den Stufenaufstieg als reine Funktion (`regeln.apply_xp`) herausziehen,
+  dann braucht `test_gain_xp_and_level_up` keine Datenbank mehr.
+
+- **Reset der Reviere, Schritt 2** (Schritt 1 steht in `world/reset.py`:
+  Türen zurück, Zeit je Karte in der Kartendatei und im Editor).
+  Offen: **feste Dinge** am Raum wie die festen Gegner (ein Ding aus einem
+  Prototyp, das beim Reset neu entsteht, wenn es fehlt); ob Spieler etwas
+  vom Reset merken sollen, außer an Türen. Die Meldungen „Der Schlüssel ist verbraucht.“ und die
+  der Tür sind Meldungen der Spielmechanik und können vom Besitzer
+  ersetzt werden.
+
 - **Vorhaben: das Wildlands-System durchgehen und dabei dokumentieren.**
   In sechs Teilen, jeder Teil wird am Quelltext besprochen und ergibt einen
   Abschnitt in [wildlands.md](wildlands.md). Plan und Stand stehen dort in
@@ -1299,6 +1317,15 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Tests ausgedünnt (11.12.2026):** 317 statt 369 Tests, etwa 103 statt
+  145 s. Doppelte Prüfungen zusammengelegt, Tabellen statt Einzeltests,
+  Prüfungen ohne Datenbank in `SimpleTestCase`, die Tests des
+  Karteneditors mit einem einzigen Konto (`setUpTestData`), `TestPlaces`
+  baut einmal je Klasse, gemeinsame Hilfen in `world/testhilfe.py`.
+  Dabei zwei Fehler gefunden, durch die sich Tests gegenseitig störten
+  (Prototypen der Module nach `TestPlaces`, ein veraltetes Attribut im
+  Zwischenspeicher). `Weapon.roll_damage` war ungenutzt und ist entfernt.
+
 - **Paket 1, Fehler, die ein Spieler bemerkt (06.12.2026):** Die Suche
   prüft erst den genauen Namen, dann gebeugte Formen, dann Wortanfänge
   („Dolche“ findet den Dolch, nicht das Dolchetui). Dinge werden nur
@@ -1546,3 +1573,12 @@ README des Contribs nennt sie als Voraussetzung.
   `schließe <tür> ab` und `schließe <tür> auf` (eine Ausnahme vom
   Schema „Befehlswort, dann Argumente“) und einem passenden Schlüssel.
   Klettern vorerst ohne Probe (10.12.2026).
+- Reset der Reviere statt Einmal-Schlüssel und Zeitschaltung an der
+  einzelnen Tür: Einheit ist das Revier; der Reset kommt auch, wenn dort
+  Spieler stehen; Gegner setzt er nicht zurück. Schlüssel verfallen
+  nicht, sondern sind nur einmal benutzbar: einmal ab- oder aufschließen,
+  dann sind sie verbraucht; ein Schlüssel, der ewig hält, ist die Ausnahme
+  (`single_use=False`) (10.12.2026).
+- Die Zeit bis zum Reset steht je Karte (`reset` in der Kartendatei,
+  Version 5), nicht je Revier; geht ein Revier über mehrere Karten, gilt
+  die kürzeste (11.12.2026).
