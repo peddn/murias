@@ -11,7 +11,8 @@ ihren Beständen nach (`world/bestaende.py`).
 Wie oft, steht je Karte in der Kartendatei (`reset`, in Sekunden; 0 heißt
 nie; ohne Angabe `INTERVAL`). Die Kartenmodule stellen die Zeiten als
 `RESETS` bereit. Geht ein Revier über mehrere Karten, gilt die kürzeste
-Zeit, die nicht 0 ist. Eine geänderte Zeit gilt ab dem nächsten Reset.
+Zeit, die nicht 0 ist. Eine kürzere Zeit gilt sofort, eine längere ab
+dem nächsten Reset.
 
 Was ein Reset für ein Ding bedeutet, entscheidet das Ding selbst in seinem
 Hook `at_revier_reset`. Aufgerufen wird er für alles, was in einem Raum
@@ -52,24 +53,27 @@ def plan(next_reset, names, now, interval_of):
         names (list): Die Reviere, die es gerade gibt.
         now (float): Der jetzige Zeitpunkt.
         interval_of (callable): Bekommt ein Revier, liefert seine Sekunden
-            zwischen zwei Resets (0 heißt nie). Gefragt wird nur, wenn ein
-            Revier neu oder dran ist.
+            zwischen zwei Resets (0 heißt nie).
 
     Returns:
         tuple: `(fällig, nächste)`: die Reviere, die jetzt zurückgesetzt
         werden, und die neuen Zeitpunkte aller Reviere. Ein neues Revier
         wartet erst eine volle Runde; nach einer langen Pause gibt es nur
-        einen Reset. Ein Revier ohne Reset wird nach `INTERVAL` wieder
-        gefragt, falls sich seine Zeit geändert hat. Reviere, die es nicht
-        mehr gibt, fallen heraus.
+        einen Reset. Eine kürzere Zeit gilt sofort (das Revier ist spätestens
+        nach der neuen Zeit dran), eine längere ab dem nächsten Reset. Ein
+        Revier ohne Reset wird nach `INTERVAL` wieder gefragt, falls sich
+        seine Zeit geändert hat. Reviere, die es nicht mehr gibt, fallen
+        heraus.
 
     """
     due, upcoming = [], {}
     for name in names:
-        if name in next_reset and next_reset[name] > now:
-            upcoming[name] = next_reset[name]
-            continue
         interval = interval_of(name)
+        if name in next_reset and next_reset[name] > now:
+            # eingeplant mit einer Zeit, die inzwischen kürzer ist: gilt sofort
+            later = now + interval if interval else next_reset[name]
+            upcoming[name] = min(next_reset[name], later)
+            continue
         if name in next_reset and interval:
             due.append(name)
         upcoming[name] = now + (interval or INTERVAL)
