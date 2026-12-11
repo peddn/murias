@@ -53,6 +53,10 @@ export const useEditorStore = defineStore("editor", {
     prototypes: [],
     /** Die Dinge auf dem Server, für feste Dinge. */
     items: [],
+    /** Die Raumklassen auf dem Server, für das Verhalten eines Raums. */
+    roomClasses: [],
+    /** Module mit Raumklassen, die sich auf dem Server nicht laden lassen. */
+    roomErrors: [],
     /** Welche Hinweise zu sehen sind: "map" die der gezeigten Karte und der ganzen Datei, "all" alle. */
     problemScope: "map",
     /**
@@ -108,6 +112,8 @@ export const useEditorStore = defineStore("editor", {
         state.project,
         state.prototypes.length ? state.prototypes.map((entry) => entry.key) : null,
         state.items.length ? state.items.map((entry) => entry.key) : null,
+        // ohne Antwort des Servers wird nicht geprüft; mit Antwort auch dann, wenn es keine Klasse gibt
+        state.prototypes.length ? state.roomClasses.map((entry) => entry.key) : null,
       ),
     /** Alle Hinweise als Sätze. */
     problems() {
@@ -295,10 +301,17 @@ export const useEditorStore = defineStore("editor", {
      */
     async refreshPrototypes() {
       try {
-        ({ prototypes: this.prototypes, items: this.items } = await api.listPrototypes());
+        ({
+          prototypes: this.prototypes,
+          items: this.items,
+          rooms: this.roomClasses,
+          roomErrors: this.roomErrors,
+        } = await api.listPrototypes());
       } catch {
         this.prototypes = [];
         this.items = [];
+        this.roomClasses = [];
+        this.roomErrors = [];
       }
     },
 
@@ -860,6 +873,18 @@ export const useEditorStore = defineStore("editor", {
       this.pending = "step";
       room.fixed.splice(index, 1);
       if (!room.fixed.length) delete room.fixed;
+    },
+
+    /**
+     * Gibt einem Raum ein eigenes Verhalten, oder mit `null` keins.
+     *
+     * @param {object} room Der Raum.
+     * @param {string|null} path Der Python-Pfad der Raumklasse.
+     */
+    setBehavior(room, path) {
+      this.pending = "step";
+      if (path) room.typeclass = path;
+      else delete room.typeclass;
     },
 
     /** Gibt einem Raum ein festes Ding (noch ohne Prototyp); liefert seine Nummer. */

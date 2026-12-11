@@ -708,7 +708,7 @@ die folgenden Punkte beschreiben es Stufe für Stufe.
     speichern), `src/stores/editor.js` (der Stand und alles, was
     ihn ändert), `src/components` und `src/views` (die Oberfläche),
     `src/lib/files.js` (Öffnen, Speichern, Zwischenablage).
-  - Tests: `npm test` in `tools/karteneditor` (Vitest, 114 Tests für
+  - Tests: `npm test` in `tools/karteneditor` (Vitest, 116 Tests für
     Logik, Stand und die Anbindung an den Server). Die Oberfläche hat keine Tests im Repository; sie wurde
     am Wegwerf-Server mit dem Browser des Containers (Playwright)
     durchgespielt, das Skript lag außerhalb des Repositorys.
@@ -1313,6 +1313,13 @@ Zu beachten: Ohne die vier Übersetzungen zeigt das Contrib „Exits:“ und
 README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
+
+- **Feld „Verhalten“ (11.12.2026):** Ein Raum kann im Karteneditor eine
+  Raumklasse aus `world/nereid/raeume.py` bekommen (`typeclass` in der
+  Kartendatei, Version 7). Grundlage dafür, dass der Besitzer eigenen
+  Python-Code schreibt; die Datei `raeume.py` ist angelegt, die Klassen
+  schreibt er. Das Laden der Module vor dem `spawn` verhindert doppelte
+  Räume; ein Raum tauscht seine Klasse sofort aus.
 
 - **Reset der Reviere, Schritt 2 (11.12.2026):** feste Dinge am Raum
   (`items` in der Kartendatei, Version 6; im Editor am Raum). Vorläufig

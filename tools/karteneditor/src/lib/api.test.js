@@ -32,13 +32,23 @@ describe("Karten auf dem Server", () => {
   });
 
   it("liest die Gegnerarten und die Dinge", async () => {
-    const data = { prototypes: [{ key: "RATTE", name: "Ratte" }], items: [{ key: "DOLCH", name: "Dolch" }] };
+    const data = {
+      prototypes: [{ key: "RATTE", name: "Ratte" }],
+      items: [{ key: "DOLCH", name: "Dolch" }],
+      rooms: [{ key: "a.b.Raum", name: "Raum", doc: "" }],
+      room_errors: ["a.c lässt sich nicht laden"],
+    };
     fetch.mockResolvedValue(answer(200, data));
-    expect(await api.listPrototypes()).toEqual(data);
+    expect(await api.listPrototypes()).toEqual({
+      prototypes: data.prototypes,
+      items: data.items,
+      rooms: data.rooms,
+      roomErrors: data.room_errors,
+    });
     expect(fetch.mock.calls[0][0]).toBe(import.meta.env.BASE_URL + "api/prototypen/");
-    // ein Server ohne Dinge
+    // ein älterer Server ohne Dinge und Raumklassen
     fetch.mockResolvedValue(answer(200, { prototypes: [] }));
-    expect(await api.listPrototypes()).toEqual({ prototypes: [], items: [] });
+    expect(await api.listPrototypes()).toEqual({ prototypes: [], items: [], rooms: [], roomErrors: [] });
   });
 
   it("bringt eine Datei ins Spiel", async () => {

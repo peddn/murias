@@ -17,6 +17,8 @@ const store = useEditorStore();
 const dialog = useDialogStore();
 const fields = ref(null);
 const resolved = computed(() => resolveRoom(props.room, store.project.templates));
+/** Die gewählte Raumklasse, wenn der Server sie kennt. */
+const behavior = computed(() => store.roomClasses.find((entry) => entry.key === props.room.typeclass) ?? null);
 
 /** Macht aus dem Raum eine Vorlage; er übernimmt danach alles von ihr. */
 async function makeTemplate() {
@@ -73,6 +75,24 @@ function adapt(detail) {
         Bearbeiten
       </button>
     </div>
+
+    <label class="label" for="room-behavior">Verhalten</label>
+    <select
+      id="room-behavior"
+      class="field"
+      title="Eine Raumklasse aus dem Code des Spiels (world/nereid/raeume.py), für Räume mit eigenen Befehlen oder Reaktionen"
+      :value="room.typeclass ?? ''"
+      data-test="room-behavior"
+      @change="store.setBehavior(room, $event.target.value || null)"
+    >
+      <option value="">(gewöhnlicher Raum)</option>
+      <option v-if="room.typeclass && !behavior" :value="room.typeclass">{{ room.typeclass }} (gibt es nicht)</option>
+      <option v-for="entry in store.roomClasses" :key="entry.key" :value="entry.key">{{ entry.name }}</option>
+    </select>
+    <p v-if="behavior?.doc" class="mt-1 text-xs text-neutral-500" data-test="room-behavior-doc">{{ behavior.doc }}</p>
+    <p v-for="error in store.roomErrors" :key="error" class="mt-1 text-xs text-red-300" data-test="room-behavior-error">
+      {{ error }}
+    </p>
 
     <TextFields
       ref="fields"

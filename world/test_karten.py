@@ -115,6 +115,9 @@ class TestCheck(SimpleTestCase):
                 "templates": [template("Gasse")],
             },
             "alte Vorsilbe für Blöcke": project(old, UNTEN),
+            "Verhalten": project(
+                {**OBEN, "rooms": [room(0, 1, typeclass="world.nereid.raeume.Teppichraum")]}, UNTEN
+            ),
             "feste Dinge": project(
                 {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "KELLERSCHLUESSEL"}])]}, UNTEN
             ),
@@ -135,7 +138,8 @@ class TestCheck(SimpleTestCase):
         target = {"zcoord": "unten", "x": 0, "y": 0}
         cases = {
             "keine Kartendatei": {"format": "anders"},
-            "Unbekannte Version": {**project(OBEN), "version": 7},
+            "Unbekannte Version": {**project(OBEN), "version": 8},
+            "Raum (0, 1): Das Verhalten": changed(rooms=[room(0, 1, typeclass="kein Pfad")]),
             "keine Karte": project(),
             "ist keine Liste": {**project(), "maps": "text"},
             "Name der Karte": changed(zcoord="Oben!"),
@@ -340,6 +344,13 @@ class TestBuild(SimpleTestCase):
                 },
             },
         )
+
+    def test_a_behaviour_becomes_the_typeclass_of_the_room(self):
+        entry = {**OBEN, "rooms": [room(0, 1, typeclass="a.b.Raum"), room(1, 1)]}
+        found = karten.prototypes(entry)
+        self.assertEqual(found[(0, 1)]["typeclass"], "a.b.Raum")
+        # ohne Verhalten keine Klasse: Der Raum erbt die des Eltern-Prototyps
+        self.assertNotIn("typeclass", found[(1, 1)])
 
     def test_fixed_items_become_an_attribute_of_the_room(self):
         entry = {**OBEN, "rooms": [room(0, 1, items=[{"prototype": "A"}, {"prototype": "A"}])]}
