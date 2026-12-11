@@ -599,20 +599,34 @@ class TestPlaces(BaseEvenniaCommandTest):
     character_typeclass = Character
     object_typeclass = Object
 
+    @classmethod
+    def setUpTestData(cls):
+        """
+        Baut die Orte und die Wildnis einmal für alle Tests der Klasse. Jeder
+        Test läuft in einer eigenen Transaktion, die danach zurückgerollt
+        wird, und Evennia leert nach jedem Test seinen Zwischenspeicher der
+        Objekte; so beginnt jeder Test wieder bei diesem Stand.
+        """
+        super().setUpTestData()
+        from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
+
+        grid = get_xyzgrid()
+        # über den Modulpfad laden, wie es `evennia xyzgrid add` tut
+        grid.add_maps(*grid.maps_from_module("world.nereid.places"))
+        grid.reload()
+        grid.spawn()
+        wilderness.create_wilderness(
+            name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH)
+        )
+        cls.sync_problems = sync_portals(WORLD_PATH, "nereid")
+
     def setUp(self):
         super().setUp()
         from evennia.contrib.grid.xyzgrid.xyzgrid import get_xyzgrid
 
         self.grid = get_xyzgrid()
-        # über den Modulpfad laden, wie es `evennia xyzgrid add` tut
-        self.grid.add_maps(*self.grid.maps_from_module("world.nereid.places"))
-        self.grid.reload()
-        self.grid.spawn()
-        wilderness.create_wilderness(
-            name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH)
-        )
         self.script = wilderness.WildernessScript.objects.get(db_key="nereid")
-        self.problems = sync_portals(WORLD_PATH, "nereid")
+        self.problems = list(self.sync_problems)
         self.world = get_world(WORLD_PATH)
         self.set_time(SUMMER_DAY)
 
