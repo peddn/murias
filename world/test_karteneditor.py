@@ -445,6 +445,24 @@ class TestPrototypeList(WithAccount, EvenniaTestCase):
         self.assertNotIn("KURZSCHWERT", [mob["key"] for mob in mobs])
         self.assertEqual([mob["key"] for mob in mobs], sorted(mob["key"] for mob in mobs))
 
+    def test_lists_the_room_classes_and_what_fails_to_load(self):
+        self.builder()
+        modules = ("world.testhilfe_raeume", "world.gibt_es_nicht")
+        with patch("world.karten.BEHAVIOR_MODULES", modules):
+            data = self.client.get(PROTOTYPES_URL).json()
+        self.assertEqual(
+            data["rooms"],
+            [
+                {
+                    "key": "world.testhilfe_raeume.Probenraum",
+                    "name": "Probenraum",
+                    "doc": "Ein Raum für Tests. Zweite Zeile, die der Editor nicht zeigt.",
+                }
+            ],
+        )
+        self.assertEqual(len(data["room_errors"]), 1)
+        self.assertIn("world.gibt_es_nicht", data["room_errors"][0])
+
     def test_lists_the_things_for_fixed_items(self):
         self.builder()
         things = self.client.get(PROTOTYPES_URL).json()["items"]

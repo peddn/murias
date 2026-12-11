@@ -59,7 +59,7 @@ describe("normalize", () => {
 
   it.each([
     [{ format: "anders" }, "keine Kartendatei"],
-    [{ format: karten.FORMAT, version: 7, maps: [] }, "Unbekannte Version"],
+    [{ format: karten.FORMAT, version: 8, maps: [] }, "Unbekannte Version"],
     [{ format: karten.FORMAT, version: 1, maps: [] }, "keine Karte"],
     [project({ rooms: [{ x: 20, y: 0 }] }), "keine Koordinate"],
     [project({ rooms: [{ x: 0.5, y: 0 }] }), "keine Koordinate"],
@@ -158,6 +158,30 @@ describe("Bestände in der Datei", () => {
         "Bestand „leer/“: Der Prototyp fehlt.",
       ]),
     );
+  });
+});
+
+describe("Verhalten eines Raums", () => {
+  it("behält die Klasse und lässt eine leere weg", () => {
+    const data = project({
+      zcoord: "a",
+      rooms: [
+        { x: 0, y: 0, typeclass: "world.nereid.raeume.Teppichraum" },
+        { x: 1, y: 0, typeclass: "" },
+      ],
+    });
+    const rooms = karten.normalize(data).maps[0].rooms;
+    expect(rooms[0].typeclass).toBe("world.nereid.raeume.Teppichraum");
+    expect(rooms[1]).not.toHaveProperty("typeclass");
+  });
+
+  it("meldet ein Verhalten, das es nicht gibt, wenn die Liste bekannt ist", () => {
+    const a = karten.emptyMap("a");
+    a.rooms.push(room(0, 0, { typeclass: "a.b.Weg" }));
+    expect(karten.problems(project(a), null, null, ["a.b.Raum"])).toEqual([
+      "a, Raum (0, 0): Ein Verhalten „a.b.Weg“ gibt es nicht.",
+    ]);
+    expect(karten.problems(project(a))).toEqual([]);
   });
 });
 
