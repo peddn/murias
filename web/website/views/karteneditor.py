@@ -439,8 +439,9 @@ def api_publish(request, name):
 @_api
 def api_prototypes(request):
     """
-    Nennt die Gegnerarten, die ein Bestand oder ein fester Gegner haben kann
-    (alle Prototypen, deren Klasse in `typeclasses/mobs.py` steht), die
+    Nennt die Arten, die ein Bestand oder ein fester Gegner haben kann
+    (alle Prototypen, deren Klasse in `typeclasses/mobs.py` oder
+    `typeclasses/deposits.py` steht, also Gegner und Vorkommen), die
     Dinge für feste Dinge (Klassen aus `typeclasses/objects.py` und
     `typeclasses/gear.py`) und die Raumklassen für das Verhalten eines Raums
     (`room_classes`).
@@ -463,7 +464,7 @@ def api_prototypes(request):
     found = {"prototypes": [], "items": []}
     for prototype in search_prototype():
         typeclass = str(prototype.get("typeclass", ""))
-        if typeclass.startswith("typeclasses.mobs."):
+        if typeclass.startswith(("typeclasses.mobs.", "typeclasses.deposits.")):
             kind = "prototypes"
         elif typeclass.startswith(("typeclasses.objects.", "typeclasses.gear.")):
             kind = "items"

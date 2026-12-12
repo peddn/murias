@@ -174,12 +174,14 @@ class TestValues(NeutralTexts, EvenniaCommandTest):
         self.char1.tags.add("schmiede", category="gilde")
         self.char1.tags.add("jäger", category="gilde")
         text = self.call(CmdFertigkeiten(), "")
-        self.assertEqual(text.count("%"), len(regeln.SKILLS) + 1)
+        self.assertEqual(text.count("%"), len(regeln.SKILLS) + 3)
         self.assertIn("Gilden: Jägergilde und Schmiede", text)
-        self.assertIn("Handwerk  Wert  Erfahrung", text)
-        self.assertIn("Jagen      0 %  0 von 1", text)
+        self.assertIn("Handwerk    Wert  Erfahrung", text)
+        self.assertIn("Jagen        0 %  0 von 1", text)
+        self.assertIn("Holzfällen   0 %  0 von 1", text)
+        self.assertIn("Bergbau      0 %  0 von 1", text)
         self.char1.db.crafts = {"hunting": (23, 2)}
-        self.assertIn("Jagen     23 %  2 von 3", self.call(CmdFertigkeiten(), ""))
+        self.assertIn("Jagen       23 %  2 von 3", self.call(CmdFertigkeiten(), ""))
 
     def test_spielstand(self):
         from evennia.prototypes.spawner import spawn

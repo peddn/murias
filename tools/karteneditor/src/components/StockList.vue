@@ -6,7 +6,7 @@ import { useEditorStore } from "../stores/editor.js";
 import PrototypeSelect from "./PrototypeSelect.vue";
 
 /**
- * Die Bestände der Datei: je Bestand eine Zeile (Revier, Gegnerart,
+ * Die Bestände der Datei: je Bestand eine Zeile (Revier, Gegner oder Vorkommen,
  * Sollzahl, Wartezeit), zum Bearbeiten aufzuklappen.
  */
 const store = useEditorStore();
@@ -39,7 +39,8 @@ function number(event) {
       <button class="btn" data-test="stock-add" @click="add">+ Bestand</button>
     </div>
     <p class="text-xs text-neutral-500">
-      Wie viele Gegner einer Art in einem Revier leben, und wann ein getöteter ersetzt ist.
+      Wie viele Gegner oder Vorkommen einer Art in einem Revier sein sollen, und wann ein getöteter oder
+      abgebauter ersetzt ist.
     </p>
     <ul class="mt-2 divide-y divide-neutral-800 rounded-md border border-neutral-800">
       <li v-for="(stock, index) in store.project.stocks" :key="index" data-test="stock">
@@ -69,7 +70,7 @@ function number(event) {
             <option value="">(wählen)</option>
             <option v-for="name in store.territories" :key="name" :value="name">{{ name }}</option>
           </select>
-          <label class="label">Gegnerart</label>
+          <label class="label">Gegner oder Vorkommen</label>
           <PrototypeSelect v-model="stock.prototype" test-id="stock-prototype" />
           <div class="grid grid-cols-2 gap-2">
             <label class="block">
@@ -96,7 +97,7 @@ function number(event) {
             </label>
           </div>
           <p class="text-xs text-neutral-500">
-            Ein getöteter Gegner ist {{ formatDelay(stock.delay) || "…" }} später ersetzt, in einem Raum des
+            Ein getöteter Gegner oder abgebautes Vorkommen ist {{ formatDelay(stock.delay) || "…" }} später ersetzt, in einem Raum des
             Reviers, in dem gerade kein Spieler steht.
           </p>
           <button class="btn btn-danger mt-1" data-test="stock-remove" @click="remove(index)">Bestand entfernen</button>

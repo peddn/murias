@@ -1,8 +1,8 @@
 """
-Befehle des Handwerks: Leichen verwerten und Ausrüstung zu Rohstoff
-zerlegen. Die Rohstoffe tragen Marken in den Gruppen, die Evennias Contrib
-`crafting` für Zutaten und Werkzeuge benutzt; ein späteres Handwerk kann
-darauf aufbauen.
+Befehle des Handwerks: Leichen verwerten, Vorkommen sammeln und
+Ausrüstung zu Rohstoff zerlegen. Die Rohstoffe tragen Marken in den
+Gruppen, die Evennias Contrib `crafting` für Zutaten und Werkzeuge
+benutzt; ein späteres Handwerk kann darauf aufbauen.
 
 """
 
@@ -151,12 +151,154 @@ class CmdZerlege(Command):
         self.msg(f"Du zerlegst {before}. Übrig bleibt {named(rest, caller, definite=False)}.")
 
 
+class GatherCommand(Command):
+    """
+    Gemeinsame Grundlage der Sammelbefehle: Jede Unterklasse ist ein Verb
+    aus `regeln.GATHERING` und hat nur seinen Schlüssel, die Sperre seiner
+    Gilde, die Hilfe und, wenn es ein Werkzeug braucht, wie die Meldung es
+    nennt.
+    """
+
+    locks = "cmd:false()"
+    help_category = "Handwerk"
+    auto_help = False
+    # wie die Meldung das Werkzeug nennt, etwa "eine Axt"
+    tool_text = ""
+
+    def func(self):
+        """Sucht das Vorkommen, prüft Werkzeug und Lage, würfelt die Probe."""
+        from typeclasses.deposits import Deposit
+        from world import bestaende
+
+        caller = self.caller
+        rule = regeln.GATHERING[self.key]
+        name = self.args.strip()
+        if not name:
+            self.msg(f"Was willst du {rule['infinitive']}?")
+            return
+        deposit = caller.search(name, location=caller.location)
+        if not deposit:
+            return
+        if not isinstance(deposit, Deposit):
+            text = named(deposit, caller, case="akk")
+            self.msg(f"{text[:1].upper()}{text[1:]} kannst du nicht {rule['infinitive']}.")
+            return
+        if caller.in_combat():
+            self.msg("Mitten im Kampf hast du dafür keine Hand frei.")
+            return
+        if rule["tool"] and not any(
+            item.tags.has(rule["tool"], category=regeln.TOOL_CATEGORY) for item in caller.contents
+        ):
+            self.msg(f"Dafür brauchst du {self.tool_text}.")
+            return
+        craft = rule["craft"]
+        before, _xp = caller.craft_state(craft)
+        outcome = caller.craft_test(craft)
+        product_key = deposit.yields
+        # erst melden, dann löschen: Der Verwalter liest die Marke des Bestands
+        bestaende.note_death(deposit)
+        deposit.delete()
+        if outcome == regeln.FUMBLE:
+            self.msg("Es misslingt dir; es bleibt nichts Brauchbares.")
+        else:
+            product = spawn(product_key)[0]
+            if quality := regeln.GATHER_QUALITY[outcome]:
+                product.adjective = quality
+            product.location = caller
+            won = named(product, caller, case="akk", definite=False)
+            self.msg(f"Du {rule['you']} und gewinnst {won}.")
+        after, _xp = caller.craft_state(craft)
+        if after > before:
+            self.msg(f"|y{regeln.CRAFTS[craft]} steigt auf {after} %.|n")
+        text = named(caller, None)
+        caller.location.msg_contents(
+            f"{text[:1].upper()}{text[1:]} macht sich hier zu schaffen.", exclude=caller
+        )
+
+
+class CmdHacke(GatherCommand):
+    """
+    Holz schlagen
+
+    Verwendung:
+      hacke <Vorkommen>
+
+    Schlägt Holz aus einem Vorkommen, das du als Mitglied der Jägergilde
+    erkennst. Du brauchst eine Axt. Wie gut es gelingt, entscheidet eine
+    Probe auf dein Handwerk Holzfällen, das bei null beginnt und mit jedem
+    Versuch wächst. Danach ist das Vorkommen erschöpft; anderswo im Gebiet
+    wächst ein neues nach.
+    """
+
+    key = "hacke"
+    locks = regeln.guild_lock(regeln.HUNTERS)
+    auto_help = True
+    tool_text = "eine Axt"
+
+
+class CmdSchuerfe(GatherCommand):
+    """
+    Erz und Salz schürfen
+
+    Verwendung:
+      schürfe <Vorkommen>
+
+    Schürft aus einem Vorkommen, das du als Mitglied der Schmiede
+    erkennst. Du brauchst eine Spitzhacke. Wie gut es gelingt, entscheidet
+    eine Probe auf dein Handwerk Bergbau, das bei null beginnt und mit
+    jedem Versuch wächst. Danach ist das Vorkommen erschöpft; anderswo im
+    Gebiet wächst ein neues nach.
+    """
+
+    key = "schürfe"
+    locks = regeln.guild_lock(regeln.SMITHS)
+    auto_help = True
+    tool_text = "eine Spitzhacke"
+
+
+class CmdPfluecke(GatherCommand):
+    """
+    Kräuter pflücken
+
+    Verwendung:
+      pflücke <Vorkommen>
+
+    Pflückt aus einem Vorkommen, das du als Mitglied der Alchemisten
+    erkennst. Wie gut es gelingt, entscheidet eine Probe auf dein Handwerk
+    Kräuterkunde, das bei null beginnt und mit jedem Versuch wächst.
+    Danach ist das Vorkommen erschöpft; anderswo im Gebiet wächst ein neues
+    nach.
+    """
+
+    key = "pflücke"
+    locks = regeln.guild_lock(regeln.ALCHEMISTS)
+    auto_help = True
+
+
+class CmdErnte(GatherCommand):
+    """
+    Gemüse, Beeren und Kräuter ernten
+
+    Verwendung:
+      ernte <Vorkommen>
+
+    Erntet aus einem Vorkommen, das du als Mitglied der Köche erkennst. Wie
+    gut es gelingt, entscheidet eine Probe auf dein Handwerk Ernten, das
+    bei null beginnt und mit jedem Versuch wächst. Danach ist das
+    Vorkommen erschöpft; anderswo im Gebiet wächst ein neues nach.
+    """
+
+    key = "ernte"
+    locks = regeln.guild_lock(regeln.COOKS)
+    auto_help = True
+
+
 class HandwerkCmdSet(CmdSet):
     """Die Befehle des Handwerks."""
 
     key = "Handwerk"
 
     def at_cmdset_creation(self):
-        """Füllt das Set mit den beiden Befehlen."""
-        self.add(CmdVerwerte)
-        self.add(CmdZerlege)
+        """Füllt das Set mit den Befehlen."""
+        for cmd in (CmdVerwerte, CmdZerlege, CmdHacke, CmdSchuerfe, CmdPfluecke, CmdErnte):
+            self.add(cmd)

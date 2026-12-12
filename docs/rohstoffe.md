@@ -1,8 +1,9 @@
 # Gilden und Rohstoffe
 
 Plan für Paket 4 (Gilden, Vorkommen, Herstellen), Stand 12.12.2026.
-Gebaut sind davon die Gilden als Marken, die Sperre für `verwerte` und die
-Regel für `zerlege` (Schritt 1); alles andere ist Plan. Was der Besitzer
+Gebaut sind die Gilden als Marken, die Sperre für `verwerte` und die Regel
+für `zerlege` (Schritt 1), dazu die Vorkommen und die Sammelbefehle
+(Schritt 2, Abschnitt „Vorkommen“); das Herstellen ist noch Plan. Was der Besitzer
 entschieden hat, steht zusätzlich in `docs/offene-punkte.md` unter
 „Entschieden“.
 
@@ -30,16 +31,15 @@ trainiert wird.
 
 | Gilde | Marke | Grundprodukte | Sammeln | Herstellen |
 |---|---|---|---|---|
-| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide; Holzfällen: `hacke` → Holz | Name und Verb (offen) |
+| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide (Werkzeug: Jagdmesser oder Dolch); Holzfällen: `hacke` → Holz (Werkzeug: Axt) | Name und Verb (offen) |
 | Schneider | `schneider` | Rüstung aus Stoff und Leder, Kleidung; wozu Kleidung dient (offen) | Fasern für Stoff: Pflanze und Verb (offen) | Name und Verb (offen) |
-| Schmiede | `schmiede` | Waffen und Rüstungen: alles aus Metall, Nahkampfwaffen aus Holz, Schilde | Bergbau: `schürfe` → Eisenerz, Salz | Schmieden: `schmiede` (Vorschlag) |
-| Köche | `köche` | Speisen und Getränke gegen Hunger und Durst | `ernte` Gemüse, Beeren, einige Kräuter | Kochen: `koche` (Vorschlag) |
+| Schmiede | `schmiede` | Waffen und Rüstungen: alles aus Metall, Nahkampfwaffen aus Holz, Schilde | Bergbau: `schürfe` → Eisenerz, Salz (Werkzeug: Spitzhacke) | Schmieden: `schmiede` (Vorschlag) |
+| Köche | `köche` | Speisen und Getränke gegen Hunger und Durst | Ernten: `ernte` Gemüse, Beeren, einige Kräuter | Kochen: `koche` (Vorschlag) |
 | Alchemisten | `alchemisten` | Heil- und Magietränke, Buffs und Boosts | Kräuterkunde: `pflücke` Kräuter, etwa Sanguon, Winterreu, Dost | Alchemie: `braue` (Vorschlag) |
 
-Die Sammelverben sind entschieden; die Namen der Sammelhandwerke
-(Holzfällen, Bergbau, Kräuterkunde, bei den Köchen noch keiner) sind
-Vorschläge. Ein Vorkommen kann mehreren Gilden gehören, etwa ein Kraut,
-das Köche und Alchemisten ernten dürfen.
+Sammelverben, Namen der Sammelhandwerke und Werkzeug sind entschieden.
+Ein Vorkommen kann mehreren Gilden gehören, etwa ein Kraut, das Köche und
+Alchemisten ernten dürfen.
 
 Gute Nahrung und Tränke sollen sich nicht überschneiden (Vorschlag):
 Essen der Köche sättigt länger und gibt einen milden Bonus, der lange
@@ -87,6 +87,44 @@ Vorkommen in Schritt 2.
 | Kräuter | keine | Vorkommen, `pflücke`; manche auch mit `ernte` | Alchemisten, manche auch Köche |
 | Edelstein | Riesenspinne (50 %), Bretterraum | – | wofür? (offen) |
 
+## Vorkommen
+
+Gebaut in Schritt 2 (geprüft, 12.12.2026, Wegwerf-Server). Ein Vorkommen
+ist ein Ding im Raum (`typeclasses/deposits.py`) mit drei Angaben im
+Prototyp:
+
+- `kind`: die **Art**, ein Schlüssel von `ARTEN` in `world/vorkommen.py`.
+- `guilds`: die **Gilden**, die es sehen und sammeln dürfen. Wer in keiner
+  davon ist, findet es nicht (Sperrfunktion `guild_member` in
+  `server/conf/lockfuncs.py`).
+- `yields`: der Prototyp des **Ertrags**, der beim Sammeln entsteht.
+
+Im Raum steht ein Vorkommen nicht unter „Du siehst“. Der Raum zeigt je Art
+Sätze: Wer etwas erkennt, liest den Satz für Kenner (`known`) mit den
+Namen der erkannten Vorkommen an der Stelle `{liste}`; wer etwas nicht
+erkennt, liest den nichtssagenden Satz (`unknown`). Beides kann
+nebeneinander stehen. Das gilt in Orten aus Kartendateien, noch nicht in
+der Wildnis.
+
+Gesammelt wird mit dem Verb einer Gilde (`regeln.GATHERING`): eine Probe
+auf das Sammelhandwerk dieses Verbs, die es trainiert. Kritisch gibt es
+einen erstklassigen Ertrag, bei Erfolg einen normalen, bei einem
+Fehlschlag einen minderwertigen, bei einem Patzer nichts. Danach ist das
+Vorkommen weg. Steht es in einem Bestand, wächst nach der Wartezeit ein
+neues in einem zufälligen Raum des Reviers nach, in dem gerade kein
+Spieler steht.
+
+**Was der Besitzer schreibt** (bisher Platzhalter, je Verb einer):
+
+- die Arten mit ihren zwei Sätzen in `world/vorkommen.py`;
+- die Vorkommen (`HOLZVORKOMMEN` usw.) und ihre Erträge (`HOLZ`,
+  `EISENERZ`, `KRAUT`, `GEMUESE`) in `world/prototypes.py`: Namen,
+  Grammatik, Beschreibung, Art, Gilden, Ertrag;
+- die Bestände im Karteneditor: Revier, Vorkommen, Sollzahl, Wartezeit.
+
+Axt und Spitzhacke (`AXT`, `SPITZHACKE`) gibt es vorerst nur mit
+`spawn`; kaufen oder herstellen kann man sie noch nicht.
+
 ## Zerlegen
 
 `zerlege` darf nur, wer in der Gilde ist, die das Stück herstellt
@@ -103,8 +141,9 @@ gilt sie auch für Stücke, die schon im Spiel liegen.
 - Fell und Leder trennen: `verwerte` liefert nur Rohes, Leder entsteht
   durch Gerben (Vorschlag).
 - Erz und Eisen trennen: `schürfe` liefert Eisenerz (Vorschlag).
-- Werkzeug je Sammelhandwerk (Messer, Axt, Spitzhacke), hergestellt von
-  den Schmieden (Vorschlag).
+- Werkzeug (Messer, Axt, Spitzhacke) stellen später die Schmiede her
+  (Vorschlag). Zählt die Streitaxt auch als Axt, wie der Dolch als
+  Jagdmesser? (offen)
 - Wozu dient Kleidung?
 - Ein Händler, der einfache Rohstoffe und Werkzeug teuer verkauft.
 - Woher kommt Stoff: welche Faser, welches Verb?
@@ -122,6 +161,10 @@ tag/del me = Jäger:gilde
 
 Evennia schreibt Marken klein, die Großschreibung beim Tippen ist also
 egal. `fertigkeiten` zeigt die Gilden und ihre Handwerke.
+
+Ein Vorkommen zum Ausprobieren legt ein Builder mit `spawn
+KRAEUTERVORKOMMEN` in einen Raum aus einer Kartendatei; Werkzeug mit
+`spawn AXT` und `spawn SPITZHACKE`.
 
 **Als Superuser greifen Sperren nicht:** Der Besitzer sieht `verwerte`
 auch ohne Gilde. Um das Spiel wie ein Spieler zu sehen, vorher `quell`

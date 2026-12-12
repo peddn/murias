@@ -53,7 +53,11 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   `zerlege <ding>` macht Ausrüstung zu Rohstoff (nur, wer in der Gilde ist,
   die das Stück herstellt). Reste und Felle sind als Zutaten für Evennias
   Contrib `crafting` markiert. Gilden sind Marken an der Figur; Plan für
-  Gilden, Rohstoffe und Handel in `docs/rohstoffe.md`.
+  Gilden, Rohstoffe und Handel in `docs/rohstoffe.md`. Dazu die
+  Sammelbefehle `hacke`, `schürfe`, `pflücke` und `ernte` für Vorkommen.
+- `typeclasses/deposits.py` und `world/vorkommen.py` – Vorkommen: Rohstoffe
+  im Raum, die nur Mitglieder ihrer Gilden erkennen; der Raum zeigt sie
+  als Sätze je Art. Sie wachsen über die Bestände nach.
 - Besserwerden: Erfahrung für besiegte Gegner, Stufen, Wachstumspunkte;
   `steigere` gibt sie aus, `spielstand` zeigt den Stand. Die Zahlen stehen
   in `world/regeln.py`.

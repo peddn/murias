@@ -28,3 +28,31 @@ lock functions from evennia.locks.lockfuncs.
 #    """
 #    print "%s tried to access %s. Access denied." % (accessing_obj, accessed_obj)
 #    return False
+
+
+def guild_member(accessing_obj, accessed_obj, *args, **kwargs):
+    """
+    Wahr, wenn `accessing_obj` in einer der Gilden ist, die `accessed_obj`
+    in seinem Attribut `guilds` nennt. So sehen und finden nur Kenner ein
+    Vorkommen (`typeclasses/deposits.py`). Die Mitgliedschaft ist eine
+    Marke in der Gruppe `gilde`.
+
+    Usage:
+        guild_member()
+
+    Args:
+        accessing_obj (Object): Wer zugreift; bei einem Befehl dessen Rufer.
+        accessed_obj (Object): Das Ding mit dem Attribut `guilds`.
+        *args: Nicht benutzt.
+        **kwargs: Nicht benutzt.
+
+    Returns:
+        bool: Ob eine der Gilden passt.
+
+    """
+    if hasattr(accessing_obj, "obj"):
+        accessing_obj = accessing_obj.obj
+    guilds = accessed_obj.attributes.get("guilds") or []
+    from world.regeln import GUILD_CATEGORY
+
+    return any(accessing_obj.tags.has(guild, category=GUILD_CATEGORY) for guild in guilds)

@@ -407,11 +407,14 @@ leben, stehen; sie wachsen nur nicht mehr nach. Ein Revier verschwindet
 auch von selbst, sobald kein Raum und kein Bestand es mehr benutzt.
 
 **Bestände.** Rechts in der Liste „Bestände“ legt **+ Bestand** einen an;
-ein Klick auf eine Zeile klappt sie auf:
+ein Klick auf eine Zeile klappt sie auf. Ein Bestand kann Gegner oder
+Vorkommen nachwachsen lassen (Holz, Erz, Kräuter …, siehe
+`docs/rohstoffe.md`); ein gesammeltes Vorkommen zählt wie ein getöteter
+Gegner:
 
-- **Revier:** wo die Gegner leben.
-- **Gegnerart:** aus der Liste des Servers (Ratte, Riesenratte, Fledermaus
-  …).
+- **Revier:** wo die Gegner leben oder die Vorkommen wachsen.
+- **Gegner oder Vorkommen:** aus der Liste des Servers (Ratte,
+  Riesenratte, Fledermaus …, Kräutervorkommen …).
 - **Sollzahl:** wie viele im Revier leben sollen.
 - **Wartezeit (Sekunden):** wie lange es dauert, bis ein getöteter ersetzt
   ist; daneben steht sie in Minuten. Ersatz kommt nur in einen Raum des

@@ -443,6 +443,8 @@ class TestPrototypeList(WithAccount, EvenniaTestCase):
         self.assertIn({"key": "RATTE", "name": "Ratte"}, mobs)
         self.assertIn({"key": "RIESENSPINNE", "name": "Riesenspinne"}, mobs)
         self.assertNotIn("KURZSCHWERT", [mob["key"] for mob in mobs])
+        # Vorkommen wachsen auch über Bestände nach
+        self.assertIn({"key": "KRAEUTERVORKOMMEN", "name": "Kräutervorkommen"}, mobs)
         self.assertEqual([mob["key"] for mob in mobs], sorted(mob["key"] for mob in mobs))
 
     def test_lists_the_room_classes_and_what_fails_to_load(self):
