@@ -1,0 +1,129 @@
+# Gilden und Rohstoffe
+
+Plan für Paket 4 (Gilden, Vorkommen, Herstellen), Stand 12.12.2026.
+Gebaut sind davon die Gilden als Marken, die Sperre für `verwerte` und die
+Regel für `zerlege` (Schritt 1); alles andere ist Plan. Was der Besitzer
+entschieden hat, steht zusätzlich in `docs/offene-punkte.md` unter
+„Entschieden“.
+
+Markierungen: **(entschieden)** vom Besitzer festgelegt, **(Vorschlag)**
+von Claude, wartet auf seine Entscheidung, **(offen)** noch ohne Idee.
+
+## Grundsatz
+
+**Die Grundstufe kommt aus eigener Hand, höhere Stufen gibt es nur mit
+anderen Gilden** (entschieden). Jede Gilde kann allein anfangen; das ist
+wichtig, solange wenige Spieler gleichzeitig da sind. Gute Ware braucht den
+Handel. Was ein Spieler zum Überleben braucht, gibt es auch ohne Gilde:
+Einfache Nahrung lässt sich an vielen Stellen kaufen oder finden, Zutaten
+nicht; wirklich gute Nahrung kommt nur von Köchen (entschieden).
+
+Später wählt man höchstens zwei Gilden, im Gespräch mit einem
+Gildenmeister (entschieden); das kommt mit den NPCs.
+
+## Die Gilden
+
+Eine Gilde hat ein oder mehrere Sammelhandwerke und genau ein
+Herstellungshandwerk (entschieden). Jedes Handwerk beginnt bei 0 und wächst
+durch Gebrauch. Das Verb entscheidet, welches Handwerk geprüft und
+trainiert wird.
+
+| Gilde | Marke | Grundprodukte | Sammeln | Herstellen |
+|---|---|---|---|---|
+| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide; Holzfällen: `hacke` → Holz | Name und Verb (offen) |
+| Schneider | `schneider` | Rüstung aus Stoff und Leder, Kleidung; wozu Kleidung dient (offen) | Fasern für Stoff: Pflanze und Verb (offen) | Name und Verb (offen) |
+| Schmiede | `schmiede` | Waffen und Rüstungen: alles aus Metall, Nahkampfwaffen aus Holz, Schilde | Bergbau: `schürfe` → Eisenerz, Salz | Schmieden: `schmiede` (Vorschlag) |
+| Köche | `köche` | Speisen und Getränke gegen Hunger und Durst | `ernte` Gemüse, Beeren, einige Kräuter | Kochen: `koche` (Vorschlag) |
+| Alchemisten | `alchemisten` | Heil- und Magietränke, Buffs und Boosts | Kräuterkunde: `pflücke` Kräuter, etwa Sanguon, Winterreu, Dost | Alchemie: `braue` (Vorschlag) |
+
+Die Sammelverben sind entschieden; die Namen der Sammelhandwerke
+(Holzfällen, Bergbau, Kräuterkunde, bei den Köchen noch keiner) sind
+Vorschläge. Ein Vorkommen kann mehreren Gilden gehören, etwa ein Kraut,
+das Köche und Alchemisten ernten dürfen.
+
+Gute Nahrung und Tränke sollen sich nicht überschneiden (Vorschlag):
+Essen der Köche sättigt länger und gibt einen milden Bonus, der lange
+hält; Tränke der Alchemisten geben starke Boni, die nur kurz halten.
+
+## Wer wem etwas liefert
+
+Jede Zeile liefert an die Gilde in der Spalte. In Klammern, wie sehr der
+Empfänger darauf angewiesen ist: **nötig** für ein Grundprodukt, **höher**
+nur für höhere Stufen, **Werkzeug** einmal gebraucht, ein einfaches gibt
+es auch beim Händler.
+
+| liefert ↓ an → | Jägergilde | Schneider | Schmiede | Köche | Alchemisten | alle Spieler |
+|---|---|---|---|---|---|---|
+| **Jägergilde** | – | Leder, Seide (nötig) | Holz (nötig) | Fleisch (höher) | tierische Zutaten (höher) | |
+| **Schneider** | Bogensehnen aus Seide (höher) | – | Polster für Metallrüstung (höher) | | | Säcke und Taschen, sobald die Traglast zählt |
+| **Schmiede** | Messer, Axt (Werkzeug) | | – | Salz (höher) | Kessel; ein besserer für stärkere Tränke (Werkzeug) | |
+| **Köche** | | | | – | Kräuter, die nur Köche ernten (höher) | Speisen und Getränke |
+| **Alchemisten** | Gerbstoff für besseres Leder (höher) | | Zutaten für hohe Waffen und Rüstungen (höher) | | – | Heil- und Magietränke, Buffs, Boosts |
+
+Bilanz: Die Jägergilde liefert an 4 Gilden und braucht 3, die Schneider
+liefern an 2 und brauchen 1, die Schmiede 3 und 3, die Köche 1 und 2, die
+Alchemisten 2 und 3. Die Köche liefern dafür allen Spielern. Keine Gilde
+ist nur Abnehmer, und fast alle Abhängigkeiten betreffen nur höhere
+Stufen. Wie viel wovon ein Rezept braucht, wird in Schritt 3 abgestimmt.
+
+## Woher jeder Rohstoff kommt
+
+Heute stammt fast alles aus Leichen und zerlegter Beute. Erz, Salz, Stoff
+und Pflanzen haben im Dungeon keine Quelle; die schaffen erst die
+Vorkommen in Schritt 2.
+
+| Rohstoff | Quelle heute | Quelle geplant | verarbeitet |
+|---|---|---|---|
+| Fell | Ratte, Riesenratte, Rattensoldat (`verwerte`) | dazu Fledermaus, statt heute Leder (Vorschlag) | Jägergilde, gerbt es zu Leder |
+| Leder | Fledermausflügel (`verwerte`); zerlegte Lederrüstung | durch Gerben, besser mit Gerbstoff; dazu `zerlege` | Schneider; Jägergilde für die Schleuder |
+| Seide | Riesenspinne (`verwerte`) | unverändert | Schneider, auch Bogensehnen |
+| Chitin | Riesenassel, Riesentausendfüßler (`verwerte`) | unverändert | wer? (offen) |
+| Holz | zerlegter Langspeer des Rattensoldaten | Holzvorkommen, `hacke` | Jägergilde (Bögen), Schmiede (Nahkampfwaffen, Schilde) |
+| Eisenerz | keine | Erzvorkommen, `schürfe` | Schmiede, schmilzt es zu Eisen (Vorschlag) |
+| Eisen | zerlegte Metallausrüstung | aus Eisenerz; `zerlege` bleibt die Abkürzung | Schmiede |
+| Salz | keine | Vorkommen, `schürfe` | Köche |
+| Stoff | keine | Fasern als Vorkommen (offen) | Schneider |
+| Gemüse, Beeren | keine | Vorkommen, `ernte` | Köche |
+| Kräuter | keine | Vorkommen, `pflücke`; manche auch mit `ernte` | Alchemisten, manche auch Köche |
+| Edelstein | Riesenspinne (50 %), Bretterraum | – | wofür? (offen) |
+
+## Zerlegen
+
+`zerlege` darf nur, wer in der Gilde ist, die das Stück herstellt
+(entschieden): Fernwaffen die Jägergilde, Rüstung aus Stoff und Leder die
+Schneider, alles andere die Schmiede, also Metall, Nahkampfwaffen aus Holz
+und Schilde. Die Regel steht in `regeln.gear_guild`; die Gilde eines
+Stücks folgt aus seinem Rohstoff und steht nicht in der Datenbank, deshalb
+gilt sie auch für Stücke, die schon im Spiel liegen.
+
+## Noch zu klären
+
+- Namen und Verben der Herstellung für Jägergilde und Schneider; `koche`,
+  `braue`, `schmiede` sind Vorschläge.
+- Fell und Leder trennen: `verwerte` liefert nur Rohes, Leder entsteht
+  durch Gerben (Vorschlag).
+- Erz und Eisen trennen: `schürfe` liefert Eisenerz (Vorschlag).
+- Werkzeug je Sammelhandwerk (Messer, Axt, Spitzhacke), hergestellt von
+  den Schmieden (Vorschlag).
+- Wozu dient Kleidung?
+- Ein Händler, der einfache Rohstoffe und Werkzeug teuer verkauft.
+- Woher kommt Stoff: welche Faser, welches Verb?
+- Wer verarbeitet Chitin? Wofür ist der Edelstein?
+
+## Ausprobieren
+
+Eine Figur kommt mit Evennias Befehl `tag` in eine Gilde und wieder
+heraus:
+
+```
+tag me = Jäger:gilde
+tag/del me = Jäger:gilde
+```
+
+Evennia schreibt Marken klein, die Großschreibung beim Tippen ist also
+egal. `fertigkeiten` zeigt die Gilden und ihre Handwerke.
+
+**Als Superuser greifen Sperren nicht:** Der Besitzer sieht `verwerte`
+auch ohne Gilde. Um das Spiel wie ein Spieler zu sehen, vorher `quell`
+eingeben, danach `unquell`. Die Regel für `zerlege` gilt auch für den
+Superuser, weil sie im Befehl selbst steht und keine Sperre ist.

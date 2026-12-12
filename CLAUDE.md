@@ -112,6 +112,9 @@ erklären, besprechen, Fragen beantworten.
   sie über `world/karten.py`. Der Besitzer bearbeitet sie im Editor auf
   der VM und committet von dort; vor Änderungen an einer Kartendatei den
   Stand von `main` holen.
+- `docs/rohstoffe.md` hält Gilden, Rohstoffe und die Lieferungen
+  zwischen den Gilden fest. Entscheidet der Besitzer etwas dazu, dort
+  nachziehen.
 - `docs/welt.md` hält Welt und Hintergrundgeschichte fest: Orte, Figuren,
   Erzählung, so wie der Besitzer sie vorgibt. Was er dazu sagt, dort
   notieren; nichts dazuerfinden, Offenes als offen kennzeichnen.

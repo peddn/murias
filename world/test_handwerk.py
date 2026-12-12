@@ -146,6 +146,15 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
         self.assertIn("Char macht sich an einer Leiche zu schaffen.", "".join(seen))
         self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")
 
+    def test_only_hunters_may_harvest(self):
+        # Evennias Sperre `cmd:tag(jäger, gilde)`: Wer die Marke nicht hat,
+        # hat den Befehl nicht. Die Marke setzt man im Spiel mit
+        # `tag me = Jäger:gilde`; Evennia schreibt sie klein.
+        self.assertFalse(CmdVerwerte().access(self.char1, "cmd"))
+        self.char1.tags.add("Jäger", category="gilde")
+        self.assertTrue(CmdVerwerte().access(self.char1, "cmd"))
+        self.assertEqual(self.char1.guilds(), ["jäger"])
+
     def test_hunting_is_not_raised_with_growth_points(self):
         self.assertNotIn("hunting", self.char1.growth_options())
         self.assertNotIn("hunting", regeln.SKILLS)
@@ -153,6 +162,8 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
     # zerlege
 
     def test_zerlege(self):
+        self.char1.tags.add("schmiede", category="gilde")
+        self.char1.tags.add("schneider", category="gilde")
         sword = self.give("KRUMMSCHWERT")
         armour = self.give("LEDER_TORSO")
         whole = armour.get_numbered_name(1, self.char1, return_string=True)
@@ -183,3 +194,23 @@ class TestCrafting(NeutralTexts, EvenniaCommandTest):
             "das zerbrochene Krummschwert",
             "Das zerbrochene Krummschwert lässt sich nicht zerlegen.",
         )
+
+    def test_zerlege_only_what_the_own_guild_makes(self):
+        for key in ("KURZBOGEN", "SCHLEUDER", "KLEINER_SCHILD", "LEDER_TORSO", "DOLCH"):
+            self.give(key)
+        refusals = {
+            "Kurzbogen": "Den Kurzbogen zu zerlegen ist Sache der Jägergilde.",
+            "Schleuder": "Die Schleuder zu zerlegen ist Sache der Jägergilde.",
+            "Lederwams": "Das Lederwams zu zerlegen ist Sache der Schneider.",
+            "Schild": "Den kleinen Schild zu zerlegen ist Sache der Schmiede.",
+            "Dolch": "Den Dolch zu zerlegen ist Sache der Schmiede.",
+        }
+        for name, refusal in refusals.items():
+            with self.subTest(name=name):
+                self.call(CmdZerlege(), name, refusal)
+        self.assertEqual(len(self.names()), 5)
+        # Wer in der Jägergilde ist, zerlegt Fernwaffen, aber sonst nichts
+        self.char1.tags.add("jäger", category="gilde")
+        self.call(CmdZerlege(), "Kurzbogen", "Du zerlegst den Kurzbogen.")
+        self.call(CmdZerlege(), "Schleuder", "Du zerlegst die Schleuder.")
+        self.call(CmdZerlege(), "Dolch", refusals["Dolch"])

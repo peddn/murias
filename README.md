@@ -49,9 +49,11 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - `typeclasses/corpse.py` – Leichen mit Beute, die nach einer Weile
   zerfallen; `plündere <leiche>` räumt sie aus.
 - `commands/handwerk.py` – `verwerte <leiche>` gewinnt aus Tierleichen ein
-  Fell (Handwerk Jagen, wächst durch Gebrauch), `zerlege <ding>` macht
-  Ausrüstung zu Rohstoff. Reste und Felle sind als Zutaten für Evennias
-  Contrib `crafting` markiert.
+  Fell (Handwerk Jagen, wächst durch Gebrauch; nur für die Jägergilde),
+  `zerlege <ding>` macht Ausrüstung zu Rohstoff (nur, wer in der Gilde ist,
+  die das Stück herstellt). Reste und Felle sind als Zutaten für Evennias
+  Contrib `crafting` markiert. Gilden sind Marken an der Figur; Plan für
+  Gilden, Rohstoffe und Handel in `docs/rohstoffe.md`.
 - Besserwerden: Erfahrung für besiegte Gegner, Stufen, Wachstumspunkte;
   `steigere` gibt sie aus, `spielstand` zeigt den Stand. Die Zahlen stehen
   in `world/regeln.py`.

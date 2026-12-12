@@ -215,6 +215,29 @@ HARVEST_QUALITY = {CRITICAL: "makellos", SUCCESS: "", FAILURE: "zerschnitten"}
 # Die Marke des Werkzeugs zum Verwerten, in der Gruppe TOOL_CATEGORY.
 HUNTING_TOOL = "jagdmesser"
 
+# Gilden. Jedes Handwerk gehört zu einer Gilde; eine Gilde hat ein oder
+# mehrere Sammelhandwerke und ein Herstellungshandwerk (Plan und Stand in
+# docs/rohstoffe.md). Mitglied ist, wer den Schlüssel der Gilde als Marke in
+# der Gruppe GUILD_CATEGORY trägt, im Spiel gesetzt mit
+# `tag me = <gilde>:gilde`. Evennia schreibt Marken klein, deshalb sind es
+# die Schlüssel auch. Je Gilde der Name, wie Spieler ihn lesen, und die
+# Handwerke, die es schon gibt (Schlüssel von CRAFTS).
+GUILD_CATEGORY = "gilde"
+HUNTERS = "jäger"
+TAILORS = "schneider"
+SMITHS = "schmiede"
+COOKS = "köche"
+ALCHEMISTS = "alchemisten"
+GUILDS = {
+    HUNTERS: {"name": "Jägergilde", "crafts": ("hunting",)},
+    TAILORS: {"name": "Schneider", "crafts": ()},
+    SMITHS: {"name": "Schmiede", "crafts": ()},
+    COOKS: {"name": "Köche", "crafts": ()},
+    ALCHEMISTS: {"name": "Alchemisten", "crafts": ()},
+}
+# Woraus die Schneider ihre Rüstung machen.
+TAILOR_MATERIALS = ("stoff", "leder")
+
 
 def _with_level(base, level):
     """Hebt einen Grundwert um den Zuschlag der Stufen an, aufgerundet."""
@@ -789,3 +812,55 @@ def craft_progress(value, xp, gained):
         xp -= craft_cost(value)
         value += 1
     return (value, xp) if value < SKILL_MAX else (SKILL_MAX, 0)
+
+
+def crafts_of(guilds):
+    """
+    Nennt die Handwerke, die zu den gegebenen Gilden gehören.
+
+    Args:
+        guilds (list): Schlüssel von GUILDS.
+
+    Returns:
+        list: Schlüssel von CRAFTS, in der Reihenfolge der Gilden.
+
+    """
+    return [craft for guild in guilds for craft in GUILDS[guild]["crafts"]]
+
+
+def guild_lock(guild):
+    """
+    Baut die Sperre für einen Befehl, den nur Mitglieder einer Gilde haben.
+    Evennias Sperrfunktion `tag` prüft dafür die Marke an der Figur.
+
+    Args:
+        guild (str): Ein Schlüssel von GUILDS.
+
+    Returns:
+        str: Die Sperre, etwa "cmd:tag(jäger, gilde)".
+
+    """
+    return f"cmd:tag({guild}, {GUILD_CATEGORY})"
+
+
+def gear_guild(material, ranged=False):
+    """
+    Nennt die Gilde, die ein Ausrüstungsstück herstellt; nur ihre
+    Mitglieder dürfen es zerlegen. Fernwaffen macht die Jägergilde, Rüstung
+    aus Stoff und Leder die Schneider, alles andere die Schmiede: Metall,
+    Nahkampfwaffen aus Holz und Schilde.
+
+    Args:
+        material (str or None): Der Rohstoff des Stücks, ein Schlüssel von
+            MATERIALS.
+        ranged (bool, optional): Ob es eine Fernwaffe ist.
+
+    Returns:
+        str: Ein Schlüssel von GUILDS.
+
+    """
+    if ranged:
+        return HUNTERS
+    if material in TAILOR_MATERIALS:
+        return TAILORS
+    return SMITHS

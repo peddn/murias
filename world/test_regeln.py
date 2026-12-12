@@ -522,3 +522,45 @@ class TestCrafts(SimpleTestCase):
             {regeln.CRITICAL: 3, regeln.SUCCESS: 2, regeln.FAILURE: 1, regeln.FUMBLE: 0},
         )
         self.assertEqual(set(regeln.HARVEST_QUALITY) | {regeln.FUMBLE}, set(regeln.CRAFT_XP))
+
+
+class TestGuilds(SimpleTestCase):
+    """Die Gilden, ihre Handwerke und wer welche Ausrüstung zerlegen darf."""
+
+    def test_guilds(self):
+        # Evennia schreibt Marken klein: Die Schlüssel müssen es schon sein,
+        # sonst passt die Sperre nicht zur Marke an der Figur.
+        self.assertEqual(
+            {key: guild["name"] for key, guild in regeln.GUILDS.items()},
+            {
+                "jäger": "Jägergilde",
+                "schneider": "Schneider",
+                "schmiede": "Schmiede",
+                "köche": "Köche",
+                "alchemisten": "Alchemisten",
+            },
+        )
+        # jedes Handwerk gehört zu genau einer Gilde
+        owned = [craft for guild in regeln.GUILDS.values() for craft in guild["crafts"]]
+        self.assertEqual(sorted(owned), sorted(regeln.CRAFTS))
+        self.assertEqual(regeln.GUILDS["jäger"]["crafts"], ("hunting",))
+
+    def test_crafts_of(self):
+        self.assertEqual(regeln.crafts_of([]), [])
+        self.assertEqual(regeln.crafts_of(["schmiede"]), [])
+        self.assertEqual(regeln.crafts_of(["schmiede", "jäger"]), ["hunting"])
+
+    def test_guild_lock(self):
+        self.assertEqual(regeln.guild_lock("jäger"), "cmd:tag(jäger, gilde)")
+
+    def test_gear_guild(self):
+        # Fernwaffen macht die Jägergilde, auch die Schleuder aus Leder
+        self.assertEqual(regeln.gear_guild("holz", ranged=True), "jäger")
+        self.assertEqual(regeln.gear_guild("leder", ranged=True), "jäger")
+        # Rüstung aus Stoff und Leder die Schneider
+        self.assertEqual(regeln.gear_guild("stoff"), "schneider")
+        self.assertEqual(regeln.gear_guild("leder"), "schneider")
+        # alles andere die Schmiede: Metall, Nahkampfwaffen aus Holz, Schilde
+        self.assertEqual(regeln.gear_guild("eisen"), "schmiede")
+        self.assertEqual(regeln.gear_guild("holz"), "schmiede")
+        self.assertEqual(regeln.gear_guild(None), "schmiede")
