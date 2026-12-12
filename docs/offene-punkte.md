@@ -75,15 +75,46 @@ Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
 
 **Als Nächstes**, jedes erst auf sein Wort:
 
-- **Vorkommen (Paket 4):** Dinge zum Sammeln. Vorher seine Entscheidungen:
-  Name des Befehls (vorläufig `sammle`), ob Sammeln eine Probe auf ein
-  Handwerk ist, welche Vorkommen es gibt. Entschieden ist: Vorkommen am
-  Raum und an Vorlagen. Offen geworden: Nachwachsen über den Verwalter der
-  Bestände (wie geplant) oder als Abklingzeit je Vorkommen (Contrib
-  `cooldowns`, wie beim Bretterraum); das passt zur Entscheidung „für
-  Handlungen eine Abklingzeit je Ding“.
-- **Herstellen mit Rezepten (Paket 5)**, baut auf den Vorkommen auf; der
-  Plan steht unten unter „Laufendes Vorhaben: der erste Dungeon“.
+- **Gilden, Handwerke und Vorkommen (Paket 4, neu geplant am 12.12.2026).**
+  Was der Besitzer entschieden hat, steht unter „Entschieden“ (12.12.2026).
+  Geplant in drei Schritten, jeder erst auf sein Wort:
+  1. **Gilden:** die Handwerke als Fertigkeiten, die bei 0 beginnen und
+     durch Tun wachsen (wie heute Jagen, `regeln.CRAFTS`); Mitgliedschaft
+     als Marke an der Figur (Gruppe `gilde`); Befehle nur für Mitglieder
+     über Evennias Sperre `cmd:tag(<gilde>, gilde)`; `verwerte` nur noch
+     für die Jägergilde; je Gilde ein Sammelbefehl. Zum Ausprobieren setzt
+     sich der Besitzer die Gilde mit Evennias `tag me = <gilde>:gilde`.
+  2. **Vorkommen:** ein Ding im Raum mit Prototyp, das eine **Art** hat
+     (Pflanze, Erz …) und die **Gilden** nennt, die es sehen und sammeln
+     dürfen (Sperre `view`). Der Raum fasst sie je Art zu einem Satz
+     zusammen, je nach Betrachter: Kenner lesen den Satz der Art mit einer
+     Aufzählung („Hier wachsen ein paar Büschel Sanguon, Winterreu und
+     Dost.“), wer etwas dieser Art nicht erkennt, den nichtssagenden Satz
+     der Art („Hier wächst etwas Unkraut.“); beide dürfen nebeneinander
+     stehen. Die Sätze schreibt der Besitzer je Art. Sammeln ist eine
+     Probe auf das Handwerk der Gilde, deren Verb benutzt wird, und
+     trainiert es; das Vorkommen verschwindet. Nachwachsen über
+     **Bestände** (Revier, Sollzahl, Wartezeit; ein neues entsteht in
+     einem zufälligen Raum des Reviers), dafür bekommt die Auswahl der
+     Bestände im Editor auch Vorkommen.
+  3. **Herstellen** nach Rezepten über Evennias Contrib `crafting`, ein
+     Befehl je Gilde (`koche`, `braue`, `schmiede` …); die Rezepte sind
+     Inhalt des Besitzers. Der alte Plan steht unten unter „Laufendes
+     Vorhaben: der erste Dungeon“ (Paket 5).
+
+  **Noch offen, vor Schritt 1 zu klären:**
+  - Waffen- und Rüstungsherstellung zu **einer** Gilde zusammenlegen?
+    Der Besitzer neigt dazu, Claude rät dafür (gleiche Rohstoffe, bei
+    „zwei aus vier“ wiegt jede Wahl mehr). Leder- und Stoffrüstung
+    könnten später zur Jägergilde. Name der Gilde („Schmiede“?) wählt der
+    Besitzer.
+  - Die Sammelverben. Vorschläge von Claude: Jagen `verwerte` (gibt es),
+    Kochen `ernte` (oder `sammle`), Alchemie `pflücke` (Beispiel des
+    Besitzers), Schmiede `schürfe` (Beispiel des Besitzers); getrennte
+    Rüstungsherstellung bekäme `grabe` oder `breche`.
+  - Die ersten Vorkommen und Arten (Beispiele des Besitzers: Sanguon,
+    Winterreu, Dost als Pflanzen, Eisenerz als Erz) mit ihren Gilden und
+    die Sätze je Art.
 - **Prototyp-Editor** als größeres Vorhaben, besprochen am 11.12.: die
   Prototypen als JSON im Repository, bearbeitet in derselben Vue-App wie
   die Karten (Reiter „Karten“ und „Prototypen“); Inhalte in die Datei,
@@ -1486,6 +1517,21 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
 
+- Gilden und Handwerke (12.12.2026): Jedes Handwerk ist eine Gilde, auch
+  Jagen. Später wählt man höchstens zwei, und zwar im **Gespräch** mit
+  einem Gildenmeister; das kommt erst mit den NPCs im Allgemeinen. Wer
+  nicht in der Gilde ist, hat ihre Befehle nicht. Jede Gilde hat einen
+  eigenen Sammelbefehl; welches Handwerk geprüft und trainiert wird,
+  entscheidet das benutzte Verb (wählt ein Spieler das „falsche“, ist das
+  seine Sache oder Absicht). Ein Vorkommen nennt selbst, welche Gilden es
+  sehen und sammeln dürfen, damit später Beziehungen und Wettbewerb um
+  Rohstoffe zwischen Gilden möglich sind. Wer etwas nicht erkennt, sieht
+  immer einen nichtssagenden Satz; Satz für Kenner und nichtssagender
+  Satz dürfen nebeneinander stehen. Rohstoffe wachsen nicht an derselben
+  Stelle nach, sondern irgendwo im Gebiet (über Bestände im Revier); das
+  ersetzt „Vorkommen am Raum und an Vorlagen“. Alte Figuren werden nicht
+  umgestellt, es gibt nur Testfiguren.
+
 - Kein Hinweis im Editor für eine Karte mit Reset-Zeit, auf der kein Raum
   in einem Revier liegt: Ein Revier ist nicht notwendig, also braucht es
   auch keine Warnung (12.12.2026).
@@ -1501,7 +1547,9 @@ README des Contribs nennt sie als Voraussetzung.
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
 - Globale Suchen kennen nur den Namen ohne Beugung.
-- Befehle folgen Evennias Schema; kein nachgestelltes „an“.
+- Befehle folgen Evennias Schema; kein nachgestelltes „an“ bei `schau`.
+  Nachgestellte Wörter sonst möglichst vermeiden, aber erlaubt, wo sie der
+  Sprachlichkeit dienen (12.12.2026; vorher nur einzelne Ausnahmen).
 - Mehrere gleiche Dinge: Evennias Mechanik bleibt, die Form „2. Apfel“ kommt
   aus den Einstellungen.
 - Beschriftungen der Raumbeschreibung kommen aus Evennias Übersetzung.
@@ -1624,8 +1672,9 @@ README des Contribs nennt sie als Voraussetzung.
 - Die Tests laufen nicht mehr vor jedem Commit; die Regel „Vor jedem
   Commit: `evennia test …`“ ist aus `CLAUDE.md` gestrichen (10.12.2026).
 - Bestände und Vorkommen kommen in die Kartendatei und in den Editor:
-  Reviere per Werkzeug, Vorkommen auch an Vorlagen; erst der Verwalter im
-  Spiel, dann der Editor, dann Tür und Loch, dann Vorkommen (10.12.2026).
+  Reviere per Werkzeug; erst der Verwalter im Spiel, dann der Editor, dann
+  Tür und Loch, dann Vorkommen (10.12.2026; „Vorkommen auch an Vorlagen“
+  ist am 12.12.2026 durch „Nachwachsen im Revier“ ersetzt).
 - Die Räume eines Bestands heißen „Revier“, nicht „Gebiet“ (das meint im
   Wildlands-System einen ganzen Ort); im Spiel trägt jeder Raum sein
   Revier als Marke in der Gruppe `revier` (10.12.2026).
