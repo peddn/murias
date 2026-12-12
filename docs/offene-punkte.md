@@ -75,11 +75,8 @@ Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
 
 **Als Nächstes**, jedes erst auf sein Wort:
 
-- **Klein:** ein Hinweis im Editor, wenn eine Karte eine Reset-Zeit hat,
-  aber kein Raum auf ihr in einem Revier liegt (daran hing am 11.12. eine
-  lange Fehlersuche). Ein Test für den Bretterraum
-  (`world/test_raeume.py`); den will der Besitzer später selbst
-  schreiben.
+- **Klein:** ein Test für den Bretterraum (`world/test_raeume.py`); den
+  will der Besitzer später selbst schreiben.
 - **Vorkommen (Paket 4):** Dinge zum Sammeln. Vorher seine Entscheidungen:
   Name des Befehls (vorläufig `sammle`), ob Sammeln eine Probe auf ein
   Handwerk ist, welche Vorkommen es gibt. Entschieden ist: Vorkommen am
@@ -1489,6 +1486,10 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Kein Hinweis im Editor für eine Karte mit Reset-Zeit, auf der kein Raum
+  in einem Revier liegt: Ein Revier ist nicht notwendig, also braucht es
+  auch keine Warnung (12.12.2026).
 
 - Verhalten gegen Inhalt (11.12.2026): Was Logik hat, steht als
   Raumklasse im Code (`world/nereid/raeume/`, eine Datei je Ort); Texte
