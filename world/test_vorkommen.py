@@ -250,6 +250,14 @@ class TestDeposits(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.craft_state("woodcutting"), (1, 0))
         self.assertEqual(self.char1.craft_state("mining"), (1, 0))
 
+    def test_a_battleaxe_counts_as_an_axe(self):
+        # wie der Dolch als Jagdmesser (Entscheidung des Besitzers, 12.12.2026)
+        self.join("jäger")
+        self.deposit("HOLZVORKOMMEN")
+        spawn_at("STREITAXT", self.char1)
+        with patch("typeclasses.characters.roll", return_value=50):
+            self.call(CmdHacke(), "Holzvorkommen", "Du hackst und gewinnst")
+
     def test_the_verb_decides_what_is_trained(self):
         # Ein Kraut für Köche und Alchemisten; wer in beiden ist und `ernte`
         # sagt, trainiert Ernten, nicht Kräuterkunde

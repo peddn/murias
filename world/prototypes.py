@@ -157,7 +157,7 @@ KURZSCHWERT = _weapon("Kurzschwert", "n", "Kurzschwerter", "1W6")
 KURZSPEER = _weapon("Kurzspeer", "m", "Kurzspeere", "1W6", enc=2, material="holz")
 LANGSCHWERT = _weapon("Langschwert", "n", "Langschwerter", "1W8", enc=2)
 KRUMMSCHWERT = _weapon("Krummschwert", "n", "Krummschwerter", "1W8", enc=2)
-STREITAXT = _weapon("Streitaxt", "f", "Streitäxte", "1W8", enc=2)
+STREITAXT = _weapon("Streitaxt", "f", "Streitäxte", "1W8", enc=2, tags=[("axt", "crafting_tool")])
 
 # Nahkampf, zweihändig
 KAMPFSTAB = _weapon("Kampfstab", "m", "Kampfstäbe", "1W8", hands=2, enc=2, material="holz")
@@ -519,8 +519,8 @@ SPINNENSEIDE = {
 # ----------------------------------------------------------------------
 # Werkzeug für die Sammelbefehle (`regeln.GATHERING`): Die Marke in der
 # Gruppe `crafting_tool` macht ein Ding zum Werkzeug, wie das `jagdmesser`
-# am Dolch. Axt und Spitzhacke taugen auch als Waffe; die Werte sind
-# vorläufig.
+# am Dolch; auch die Streitaxt trägt `axt`. Axt und Spitzhacke taugen auch
+# als Waffe; die Werte sind vorläufig.
 # ----------------------------------------------------------------------
 
 AXT = _weapon("Axt", "f", "Äxte", "1W6", tags=[("axt", "crafting_tool")])

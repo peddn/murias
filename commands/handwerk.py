@@ -224,10 +224,10 @@ class CmdHacke(GatherCommand):
       hacke <Vorkommen>
 
     Schlägt Holz aus einem Vorkommen, das du als Mitglied der Jägergilde
-    erkennst. Du brauchst eine Axt. Wie gut es gelingt, entscheidet eine
-    Probe auf dein Handwerk Holzfällen, das bei null beginnt und mit jedem
-    Versuch wächst. Danach ist das Vorkommen erschöpft; anderswo im Gebiet
-    wächst ein neues nach.
+    erkennst. Du brauchst eine Axt; eine Streitaxt tut es auch. Wie gut
+    es gelingt, entscheidet eine Probe auf dein Handwerk Holzfällen, das
+    bei null beginnt und mit jedem Versuch wächst. Danach ist das
+    Vorkommen erschöpft; anderswo im Gebiet wächst ein neues nach.
     """
 
     key = "hacke"
