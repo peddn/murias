@@ -12,7 +12,7 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#58);
-nichts liegt halb fertig. In *murias* hat `main` 333 Tests (etwa 100 s),
+nichts liegt halb fertig. In *murias* hat `main` 337 Tests (etwa 100 s),
 dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
@@ -75,8 +75,6 @@ Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
 
 **Als Nächstes**, jedes erst auf sein Wort:
 
-- **Klein:** ein Test für den Bretterraum (`world/test_raeume.py`); den
-  will der Besitzer später selbst schreiben.
 - **Vorkommen (Paket 4):** Dinge zum Sammeln. Vorher seine Entscheidungen:
   Name des Befehls (vorläufig `sammle`), ob Sammeln eine Probe auf ein
   Handwerk ist, welche Vorkommen es gibt. Entschieden ist: Vorkommen am
@@ -1357,7 +1355,8 @@ README des Contribs nennt sie als Voraussetzung.
   mit den Gegnern, nur wo jemand spielt.
 - **Bretterraum (11.12.2026):** die erste Raumklasse, vom Besitzer selbst
   geschrieben (`hebe bretter`, Abklingzeit über das Contrib `cooldowns`).
-  Ein Test dafür fehlt noch; der Besitzer will ihn später schreiben.
+  Getestet in `world/test_raeume.py` (12.12.2026, von Claude auf Wunsch
+  des Besitzers): geprüft wird das Verhalten, nicht seine Texte.
 
 - **Feld „Verhalten“ (11.12.2026):** Ein Raum kann im Karteneditor eine
   Raumklasse aus `world/nereid/raeume/` bekommen (`typeclass` in der
