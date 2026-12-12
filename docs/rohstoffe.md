@@ -31,7 +31,7 @@ trainiert wird.
 
 | Gilde | Marke | Grundprodukte | Sammeln | Herstellen |
 |---|---|---|---|---|
-| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide (Werkzeug: Jagdmesser oder Dolch); Holzfällen: `hacke` → Holz (Werkzeug: Axt) | Name und Verb (offen) |
+| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide (Werkzeug: Jagdmesser oder Dolch); Holzfällen: `hacke` → Holz (Werkzeug: Axt oder Streitaxt) | Name und Verb (offen) |
 | Schneider | `schneider` | Rüstung aus Stoff und Leder, Kleidung; wozu Kleidung dient (offen) | Fasern für Stoff: Pflanze und Verb (offen) | Name und Verb (offen) |
 | Schmiede | `schmiede` | Waffen und Rüstungen: alles aus Metall, Nahkampfwaffen aus Holz, Schilde | Bergbau: `schürfe` → Eisenerz, Salz (Werkzeug: Spitzhacke) | Schmieden: `schmiede` (Vorschlag) |
 | Köche | `köche` | Speisen und Getränke gegen Hunger und Durst | Ernten: `ernte` Gemüse, Beeren, einige Kräuter | Kochen: `koche` (Vorschlag) |
@@ -142,8 +142,7 @@ gilt sie auch für Stücke, die schon im Spiel liegen.
   durch Gerben (Vorschlag).
 - Erz und Eisen trennen: `schürfe` liefert Eisenerz (Vorschlag).
 - Werkzeug (Messer, Axt, Spitzhacke) stellen später die Schmiede her
-  (Vorschlag). Zählt die Streitaxt auch als Axt, wie der Dolch als
-  Jagdmesser? (offen)
+  (Vorschlag).
 - Wozu dient Kleidung?
 - Ein Händler, der einfache Rohstoffe und Werkzeug teuer verkauft.
 - Woher kommt Stoff: welche Faser, welches Verb?
