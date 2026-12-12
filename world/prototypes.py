@@ -460,10 +460,9 @@ for _name, _piece in _ARMOUR_PIECES.items():
 
 # ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die
-# Beschreibungen (`desc`) hier und im nächsten Abschnitt schreibt der
-# Besitzer; "(Beschreibung fehlt.)" ist ein Platzhalter. Der Zusatz
-# "Rohstoff: …" sollte stehen bleiben, er sagt dem Spieler, wozu das Ding
-# taugt.
+# Beschreibungen (`desc`) hier und im nächsten Abschnitt sind einfache,
+# sachliche Texte; der Besitzer überschreibt sie. Der Zusatz "Rohstoff: …"
+# sollte stehen bleiben, er sagt dem Spieler, wozu das Ding taugt.
 # ----------------------------------------------------------------------
 
 EDELSTEIN = {
@@ -471,7 +470,7 @@ EDELSTEIN = {
     "key": "Edelstein",
     "gender": "m",
     "plural": "Edelsteine",
-    "desc": "(Beschreibung fehlt.)",
+    "desc": "Ein kleiner Edelstein.",
 }
 
 # ----------------------------------------------------------------------
@@ -485,7 +484,7 @@ RATTENFELL = {
     "key": "Rattenfell",
     "gender": "n",
     "plural": "Rattenfelle",
-    "desc": "(Beschreibung fehlt.) Rohstoff: Fell.",
+    "desc": "Das abgezogene Fell einer Ratte. Rohstoff: Fell.",
     "tags": [("fell", "crafting_material")],
 }
 
@@ -494,7 +493,7 @@ FLEDERMAUSFLUEGEL = {
     "key": "Fledermausflügel",
     "gender": "m",
     "plural": "Fledermausflügel",
-    "desc": "(Beschreibung fehlt.) Rohstoff: Leder.",
+    "desc": "Ein ledriger Flügel einer Fledermaus. Rohstoff: Leder.",
     "tags": [("leder", "crafting_material")],
 }
 
@@ -503,7 +502,7 @@ CHITINPLATTE = {
     "key": "Chitinplatte",
     "gender": "f",
     "plural": "Chitinplatten",
-    "desc": "(Beschreibung fehlt.) Rohstoff: Chitin.",
+    "desc": "Eine harte Platte aus einem Chitinpanzer. Rohstoff: Chitin.",
     "tags": [("chitin", "crafting_material")],
 }
 
@@ -512,7 +511,7 @@ SPINNENSEIDE = {
     "key": "Spinnenseide",
     "gender": "f",
     "plural": "Spinnenseiden",
-    "desc": "(Beschreibung fehlt.) Rohstoff: Seide.",
+    "desc": "Ein Bündel Spinnenseide. Rohstoff: Seide.",
     "tags": [("seide", "crafting_material")],
 }
 
@@ -534,54 +533,69 @@ SPITZHACKE = _weapon(
 # `world.vorkommen.ARTEN`, wo auch die Sätze der Art stehen), die Gilden,
 # die es sehen und sammeln dürfen (`guilds`), und den Prototyp seines
 # Ertrags (`yields`). Ins Spiel kommt es über einen Bestand im
-# Karteneditor. Namen und Beschreibungen schreibt der Besitzer; die
-# Einträge hier sind Platzhalter, je Sammelverb einer. Je nach Ausgang der
+# Karteneditor. Namen und Beschreibungen sind einfache, sachliche Texte,
+# je Sammelverb einer; der Besitzer überschreibt sie. Je nach Ausgang der
 # Probe bekommt der Ertrag ein Eigenschaftswort davor ("erstklassig",
 # "minderwertig").
 # ----------------------------------------------------------------------
 
 
-def _vorkommen(key, kind, guilds, yields):
+def _vorkommen(key, kind, guilds, yields, desc):
     """Baut den Prototyp eines Vorkommens."""
     return {
         "typeclass": "typeclasses.deposits.Deposit",
         "key": key,
         "gender": "n",
         "plural": key,
-        "desc": "(Beschreibung fehlt.)",
+        "desc": desc,
         "kind": kind,
         "guilds": guilds,
         "yields": yields,
     }
 
 
-def _ertrag(key, gender, plural, material):
+def _ertrag(key, gender, plural, material, desc):
     """Baut den Prototyp eines Ertrags; er ist Zutat für das Herstellen."""
     return {
         "typeclass": "typeclasses.objects.Object",
         "key": key,
         "gender": gender,
         "plural": plural,
-        "desc": f"(Beschreibung fehlt.) Rohstoff: {regeln.MATERIALS[material]}.",
+        "desc": f"{desc} Rohstoff: {regeln.MATERIALS[material]}.",
         "tags": [(material, "crafting_material")],
     }
 
 
-HOLZVORKOMMEN = _vorkommen("Holzvorkommen", "holz", ["jäger"], "HOLZ")
-ERZVORKOMMEN = _vorkommen("Erzvorkommen", "erz", ["schmiede"], "EISENERZ")
-KRAEUTERVORKOMMEN = _vorkommen("Kräutervorkommen", "kraut", ["alchemisten"], "KRAUT")
-GEMUESEVORKOMMEN = _vorkommen("Gemüsevorkommen", "gemuese", ["köche"], "GEMUESE")
+HOLZVORKOMMEN = _vorkommen(
+    "Holzvorkommen", "holz", ["jäger"], "HOLZ", "Holz, das sich mit einer Axt schlagen lässt."
+)
+ERZVORKOMMEN = _vorkommen(
+    "Erzvorkommen",
+    "erz",
+    ["schmiede"],
+    "EISENERZ",
+    "Erzhaltiges Gestein, das sich mit einer Spitzhacke abbauen lässt.",
+)
+KRAEUTERVORKOMMEN = _vorkommen(
+    "Kräutervorkommen", "kraut", ["alchemisten"], "KRAUT", "Kräuter, die sich pflücken lassen."
+)
+GEMUESEVORKOMMEN = _vorkommen(
+    "Gemüsevorkommen", "gemuese", ["köche"], "GEMUESE", "Gemüse, das sich ernten lässt."
+)
 
-HOLZ = _ertrag("Holz", "n", "Hölzer", "holz")
-EISENERZ = _ertrag("Eisenerz", "n", "Eisenerze", "eisenerz")
-KRAUT = _ertrag("Kraut", "n", "Kräuter", "kraut")
-GEMUESE = _ertrag("Gemüse", "n", "Gemüse", "gemuese")
+HOLZ = _ertrag("Holz", "n", "Hölzer", "holz", "Ein Stück Holz.")
+EISENERZ = _ertrag("Eisenerz", "n", "Eisenerze", "eisenerz", "Ein Brocken Eisenerz.")
+KRAUT = _ertrag("Kraut", "n", "Kräuter", "kraut", "Ein Bund Kräuter.")
+GEMUESE = _ertrag("Gemüse", "n", "Gemüse", "gemuese", "Ein Stück Gemüse.")
 
 # ----------------------------------------------------------------------
-# Essen und Trinken (`iss`, `trink`). `nutrition` sagt, wie viel ein Ding
-# satt macht, `hydration`, wie viel es den Durst stillt; ein Vorrat reicht
-# von 0 bis 100 (`regeln.NEED_MAX`). Namen und Beschreibungen schreibt der
-# Besitzer; die beiden Einträge hier sind Platzhalter.
+# Essen und Trinken (`iss`, `trink`). Essbar ist, was `nutrition` hat,
+# trinkbar, was `hydration` hat: wie viel es Hunger oder Durst stillt (ein
+# Vorrat reicht von 0 bis 100, `regeln.NEED_MAX`; 0 stillt nichts, geht
+# aber immer). `restores` gibt sofort Punkte zurück, `effect` eine Wirkung
+# für eine Weile (Aufbau in `regeln.py` bei EFFECT_SLOTS). Namen,
+# Beschreibungen und Zahlen sind einfache Vorlagen; der Besitzer
+# überschreibt sie.
 # ----------------------------------------------------------------------
 
 NAHRUNG = {
@@ -589,8 +603,19 @@ NAHRUNG = {
     "key": "Nahrung",
     "gender": "f",
     "plural": "Nahrung",
-    "desc": "(Beschreibung fehlt.)",
+    "desc": "Eine einfache Mahlzeit. Stillt Hunger.",
     "nutrition": 40,
+}
+
+KRAFTMAHLZEIT = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Kraftmahlzeit",
+    "gender": "f",
+    "plural": "Kraftmahlzeiten",
+    "desc": "Eine nahrhafte Mahlzeit. Stillt Hunger, stärkt eine Stunde lang (Stärke +1) und"
+    " lässt den Hunger in dieser Zeit halb so schnell wachsen.",
+    "nutrition": 40,
+    "effect": {"name": "gestärkt", "duration": 3600, "stats": {"str": 1}, "needs": {"food": 0.5}},
 }
 
 GETRAENK = {
@@ -598,15 +623,27 @@ GETRAENK = {
     "key": "Getränk",
     "gender": "n",
     "plural": "Getränke",
-    "desc": "(Beschreibung fehlt.)",
+    "desc": "Ein einfaches Getränk. Stillt Durst.",
     "hydration": 40,
+}
+
+HEILTRANK = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Heiltrank",
+    "gender": "m",
+    "plural": "Heiltränke",
+    "desc": "Ein Heiltrank. Gibt sofort 3 Trefferpunkte und eine Minute lang alle 10 Sekunden"
+    " einen weiteren. Stillt keinen Durst.",
+    "hydration": 0,
+    "restores": {"hp": 3},
+    "effect": {"name": "Heilung", "duration": 60, "regen": {"hp": 1}},
 }
 
 # ----------------------------------------------------------------------
 # Schlüssel. Ein Schlüssel öffnet jede Tür, die im Karteneditor seine
 # Kennung als „Schlüssel“ trägt (`fits`); im Spiel steht die Kennung als
-# Marke in der Gruppe `schluessel` an ihm. Name und Beschreibung schreibt
-# der Besitzer; "(Beschreibung fehlt.)" ist ein Platzhalter.
+# Marke in der Gruppe `schluessel` an ihm. Name und Beschreibung sind
+# einfache, sachliche Texte; der Besitzer überschreibt sie.
 # ----------------------------------------------------------------------
 
 
@@ -615,7 +652,7 @@ def _schluessel(
     key="Schlüssel",
     gender="m",
     plural="Schlüssel",
-    desc="(Beschreibung fehlt.)",
+    desc="Ein Schlüssel. Er passt zu einer bestimmten Tür.",
     single_use=True,
 ):
     """

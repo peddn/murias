@@ -11,6 +11,7 @@ creation commands.
 from time import time
 
 from evennia import TICKER_HANDLER, AttributeProperty
+from evennia.contrib.rpg.buffs.buff import BuffHandler
 from evennia.contrib.rpg.dice import roll
 from evennia.contrib.rpg.traits import TraitHandler
 from evennia.objects.objects import DefaultCharacter
@@ -682,9 +683,14 @@ class Character(ObjectParent, DefaultCharacter):
         }
 
     def _need_factor(self, key):
-        """Der Faktor der Umgebung für einen Vorrat (Attribut `need_factors` am Raum)."""
+        """
+        Wie schnell ein Vorrat gerade sinkt: der Faktor der Umgebung
+        (Attribut `need_factors` am Raum) mal die Faktoren laufender
+        Wirkungen.
+        """
         factors = (self.location.attributes.get("need_factors") if self.location else None) or {}
-        return float(factors.get(key, 1))
+        _stats, needs = regeln.effect_mods(self.active_effects())
+        return float(factors.get(key, 1)) * needs.get(key, 1.0)
 
     def pace_needs(self, playing=True):
         """
@@ -762,6 +768,130 @@ class Character(ObjectParent, DefaultCharacter):
                 self.msg(better)
             known[key] = index
         self.db.need_stages = known
+
+    # Wirkungen von Essen und Tränken (`world/wirkungen.py`, Regeln in
+    # `regeln.py` bei EFFECT_SLOTS), verwaltet von Evennias BuffHandler. Mit
+    # `autopause` pausiert er Wirkungen beim Abmelden; dafür muss er schon
+    # beim Laden der Figur bestehen (`at_init`).
+
+    @lazy_property
+    def buffs(self):
+        """Evennias BuffHandler für die Wirkungen."""
+        return BuffHandler(self, autopause=True)
+
+    def at_init(self):
+        """Evennia ruft das beim Laden der Figur: Der BuffHandler entsteht."""
+        super().at_init()
+        if not self.is_mob:
+            self.buffs
+
+    def _effect_entries(self, exclude=None):
+        """Schlüssel und Speicher der Wirkungen von Dingen, ohne die mit `exclude`."""
+        from world.wirkungen import ItemEffect
+
+        if self.is_mob:
+            return []
+        return [
+            (key, cache)
+            for key, cache in (self.buffs.buffcache or {}).items()
+            if key != exclude and issubclass(cache.get("ref"), ItemEffect)
+        ]
+
+    def active_effects(self, exclude=None):
+        """
+        Die laufenden Wirkungen, ohne pausierte.
+
+        Args:
+            exclude (str, optional): Ein Schlüssel, der nicht mehr zählt.
+
+        Returns:
+            list: Die Wirkungen, wie sie an den Dingen standen.
+
+        """
+        return [
+            cache.get("effect") or {}
+            for _key, cache in self._effect_entries(exclude)
+            if not cache.get("paused")
+        ]
+
+    def refresh_effects(self, exclude=None):
+        """
+        Schreibt die Zuschläge der laufenden Wirkungen in das Feld `mod`
+        der Charakteristiken und Fertigkeiten und stellt das Tempo von
+        Hunger und Durst neu.
+
+        Args:
+            exclude (str, optional): Eine Wirkung, die gerade endet.
+
+        """
+        stats, _needs = regeln.effect_mods(self.active_effects(exclude))
+        for key in (*regeln.CHARACTERISTICS, *regeln.SKILLS):
+            trait = self.traits.get(key)
+            if trait.mod != stats.get(key, 0):
+                trait.mod = stats.get(key, 0)
+        if self.sessions.count():
+            self.pace_needs(True)
+
+    def effect_status(self):
+        """
+        Die laufenden Wirkungen für `spielstand`.
+
+        Returns:
+            list: Je Wirkung `(name, minuten)`, die verbleibende Spielzeit
+            aufgerundet.
+
+        """
+        found = []
+        for key, cache in self._effect_entries():
+            buff = self.buffs.get(key)
+            if buff:
+                minutes = -(-int(max(buff.timeleft, 0)) // 60)
+                found.append((buff.label, minutes))
+        return found
+
+    def take_effect(self, item):
+        """
+        Gibt der Figur die Wirkung eines Dings, wenn es eine hat und ein
+        Platz frei ist. Läuft die Wirkung desselben Dings schon, läuft sie
+        unverändert weiter.
+
+        Args:
+            item (Object): Das Ding mit dem Attribut `effect`.
+
+        Returns:
+            str or None: None ohne Wirkung, sonst "applied" (neu),
+            "running" (lief schon) oder "full" (kein Platz frei).
+
+        """
+        from world.wirkungen import ItemEffect, RegenEffect
+
+        effect = item.attributes.get("effect")
+        if not effect:
+            return None
+        key = item.key.lower()
+        if self.buffs.has(key):
+            return "running"
+        if len(self._effect_entries()) >= regeln.EFFECT_SLOTS:
+            return "full"
+        buff = RegenEffect if effect.get("regen") else ItemEffect
+        self.buffs.add(
+            buff, key=key, duration=effect.get("duration", 600), to_cache={"effect": dict(effect)}
+        )
+        return "applied"
+
+    def free_hands(self):
+        """
+        Wie viele Plätze für Hände frei sind.
+
+        Returns:
+            int: Die Zahl der freien Hände.
+
+        """
+        return sum(
+            1
+            for slot in (self.db.slots or {}).values()
+            if slot["type"] == "hand" and not slot["item"]
+        )
 
     def at_post_puppet(self, **kwargs):
         """

@@ -1,9 +1,13 @@
 """
-Befehle gegen Hunger und Durst: `iss` und `trink`. Was satt macht, hat das
-Attribut `nutrition`, was den Durst stillt, `hydration`: wie viel es den
-Vorrat auffüllt (der Vorrat reicht von 0 bis `regeln.NEED_MAX`). Die Regeln
-stehen in `regeln.NEEDS`, die Vorräte an der Figur
-(`typeclasses/characters.py`).
+Befehle zum Essen und Trinken: `iss` und `trink`.
+
+Essbar ist, was das Attribut `nutrition` hat, trinkbar, was `hydration`
+hat: wie viel es Hunger oder Durst stillt (der Vorrat reicht von 0 bis
+`regeln.NEED_MAX`). Ist der Vorrat voll, geht nichts mehr, was ihn füllen
+würde; was ihn nicht füllt (Wert 0, etwa ein Trank), geht immer. Dazu kann
+ein Ding sofort Punkte zurückgeben (`restores`, etwa `{"hp": 3}`) und eine
+Wirkung haben (`effect`, siehe `world/wirkungen.py`). Im Kampf braucht man
+eine freie Hand.
 
 """
 
@@ -43,20 +47,28 @@ class ConsumeCommand(Command):
         thing = caller.search(name)
         if not thing:
             return
-        amount = thing.attributes.get(self.attribute)
-        if not amount:
+        if not thing.attributes.has(self.attribute):
             text = named(thing, caller, case="akk")
             self.msg(f"{text[:1].upper()}{text[1:]} kannst du nicht {self.infinitive}.")
             return
-        if caller.in_combat():
-            self.msg("Mitten im Kampf hast du dafür keine Hand frei.")
+        if caller.in_combat() and not caller.free_hands():
+            self.msg("Dafür brauchst du im Kampf eine freie Hand.")
             return
-        if caller.need(self.need).value >= regeln.NEED_MAX - 1:
+        amount = thing.attributes.get(self.attribute) or 0
+        if regeln.is_full(amount, caller.need(self.need).value):
             self.msg(self.full)
             return
         self.msg(f"Du {self.you} {named(thing, caller, case='akk')}.")
+        if amount:
+            caller.nourish(self.need, amount)
+        for pool, points in (thing.attributes.get("restores") or {}).items():
+            trait = caller.traits.get(pool)
+            if trait and trait.value < trait.max:
+                trait.current = min(trait.current + points, trait.max)
+                self.msg(f"{trait.name} +{points} ({trait.value} von {trait.max})")
+        if caller.take_effect(thing) == "full":
+            self.msg("Du spürst keine weitere Wirkung.")
         thing.delete()
-        caller.nourish(self.need, amount)
         text = named(caller, None)
         caller.location.msg_contents(
             f"{text[:1].upper()}{text[1:]} {self.they} etwas.", exclude=caller
@@ -70,9 +82,15 @@ class CmdIss(ConsumeCommand):
     Verwendung:
       iss <Speise>
 
-    Isst etwas, das satt macht, aus deinem Besitz oder vom Boden. Wie
-    hungrig du bist, zeigt "spielstand". Hunger senkt Stärke, Konstitution
-    und Gewandtheit, ganz ausgehungert bis auf die Hälfte.
+    Isst etwas aus deinem Besitz oder vom Boden. Wie hungrig du bist,
+    zeigt "spielstand". Hunger senkt Stärke, Konstitution und Gewandtheit,
+    ganz ausgehungert bis auf die Hälfte. Wer satt ist, bekommt nichts
+    mehr hinunter.
+
+    Manches Essen hat eine Wirkung, die eine Weile anhält. Du kannst
+    höchstens drei Wirkungen zugleich haben, aus Essen und Tränken
+    zusammen; isst du dasselbe noch einmal, läuft seine Wirkung einfach
+    weiter. Im Kampf brauchst du dafür eine freie Hand.
     """
 
     key = "iss"
@@ -87,9 +105,15 @@ class CmdTrink(ConsumeCommand):
     Verwendung:
       trink <Getränk>
 
-    Trinkt etwas, das den Durst stillt, aus deinem Besitz oder vom Boden.
-    Wie durstig du bist, zeigt "spielstand". Durst senkt Intelligenz,
-    Seelenkraft und Charisma, ganz ausgedörrt bis auf die Hälfte.
+    Trinkt etwas aus deinem Besitz oder vom Boden. Wie durstig du bist,
+    zeigt "spielstand". Durst senkt Intelligenz, Seelenkraft und Charisma,
+    ganz ausgedörrt bis auf die Hälfte. Wer keinen Durst hat, kann nichts
+    trinken, das den Durst stillt; ein Trank, der das nicht tut, geht immer.
+
+    Tränke haben Wirkungen. Du kannst höchstens drei Wirkungen zugleich
+    haben, aus Essen und Tränken zusammen; trinkst du denselben Trank noch
+    einmal, läuft seine Wirkung einfach weiter. Im Kampf brauchst du dafür
+    eine freie Hand.
     """
 
     key = "trink"

@@ -28,11 +28,15 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
 - **Inhalte schreibt der Besitzer.** Beschreibungen von Räumen, Gegnern,
   Dingen und Völkern, Raummeldungen, Geschichte und jede Art von
   Gestaltung (auch ASCII-Art) stammen von ihm, nicht von Claude. Wo ein
-  Gerüst oder eine Vorlage Text braucht, kommt ein möglichst
-  nichtssagender Platzhalter hinein, etwa „(Beschreibung fehlt.)“ oder
-  „Raum 1“. Nichts ausschmücken, nichts dazuerfinden. Ausgenommen sind
-  Meldungen der Spielmechanik („Du triffst …“, Fehlermeldungen,
-  Hilfetexte der Befehle) (Entscheidung des Besitzers, 08.12.2026).
+  Gerüst oder eine Vorlage Text braucht, kommt eine sehr einfache,
+  sachliche, aber passende Beschreibung hinein, etwa „Ein Stück Holz.
+  Rohstoff: Holz.“ oder „Hier wachsen Kräuter: …“; der Besitzer
+  überschreibt sie später (Entscheidung des Besitzers, 12.12.2026; vorher
+  nichtssagende Platzhalter wie „(Beschreibung fehlt.)“). Nichts
+  ausschmücken, keine Geschichte, keine Stimmung, nichts über die Welt
+  dazuerfinden. Ausgenommen sind Meldungen der Spielmechanik („Du triffst
+  …“, Fehlermeldungen, Hilfetexte der Befehle) (Entscheidung des
+  Besitzers, 08.12.2026).
 - **Tests zuerst.** Reine Funktionen ohne Datenbank vor Tests mit Datenbank.
 - Etwas als geprüft bezeichnen nur, wenn es wirklich gelaufen ist; sonst
   dazuschreiben, dass es ungeprüft ist.

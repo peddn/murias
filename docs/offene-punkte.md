@@ -12,9 +12,10 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#63, die
-Streitaxt als Axt); Hunger und Durst (Paket 6) liegen als Pull Request vom
-Branch `claude/vigilant-johnson-zf77db` vor. Mit ihm hat *murias* 373
-Tests (etwa 155 s),
+Streitaxt als Axt); Hunger und Durst (Paket 6) und die Wirkungen von Essen
+und Tränken (Paket 7) liegen zusammen als Pull Request peddn/murias#64
+vom Branch `claude/vigilant-johnson-zf77db` vor. Mit ihm hat *murias* 385
+Tests (etwa 175 s),
 dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
@@ -106,8 +107,10 @@ Gilden hält `docs/rohstoffe.md` fest.
    des Besitzers. Axt und Spitzhacke gibt es vorerst nur mit `spawn`.
    Nur in Orten (Kartendateien), nicht in der Wildnis.
 3. **Hunger und Durst (Paket 6) – gebaut** (geprüft, 12.12.2026,
-   Wegwerf-Server); Beschreibung im nächsten Punkt.
-4. **Herstellen (Paket 4, Schritt 3)** nach Rezepten über Evennias
+   Wegwerf-Server); Beschreibung unten.
+4. **Wirkungen von Essen und Tränken (Paket 7) – gebaut** (geprüft,
+   12.12.2026, Wegwerf-Server); Beschreibung unten nach Hunger und Durst.
+5. **Herstellen (Paket 4, Schritt 3)** nach Rezepten über Evennias
    Contrib `crafting`, ein Befehl je Gilde; die Rezepte sind Inhalt des
    Besitzers. Dabei die Mengen der Lieferungen zwischen den Gilden
    abstimmen (`docs/rohstoffe.md`). Vorher entscheiden, ob der
@@ -118,7 +121,7 @@ Gilden hält `docs/rohstoffe.md` fest.
    (Reiter „Karten“ und „Prototypen“); Inhalte in die Datei, Regeln
    bleiben in Python. Reihenfolge: Dinge, dann Ausrüstung, dann Gegner.
    Noch nicht beschlossen.
-5. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
+6. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
 
 **Hunger und Durst (Paket 6, gebaut am 12.12.2026).** Was der Besitzer
@@ -158,6 +161,41 @@ entschieden hat, steht unter „Entschieden“ (12.12.2026). So ist es gebaut:
   Editor. Kaufen (Händler, Wirt) und Herstellen (Köche) kommt später.
 - Ungeprüft: was beim Herunterfahren des Servers mit einer gespielten
   Figur geschieht (ob die Uhr anhält wie beim Abmelden).
+
+**Wirkungen von Essen und Tränken (Paket 7, gebaut am 12.12.2026).** Was
+der Besitzer entschieden hat, steht unter „Entschieden“ (12.12.2026). So
+ist es gebaut:
+
+- Ein Ding kann im Attribut `effect` eine Wirkung tragen: Name, Dauer und
+  was sie tut (`stats`: Zuschlag auf Charakteristiken oder Fertigkeiten;
+  `needs`: Faktor für das Tempo von Hunger oder Durst; `regen`: Punkte
+  alle 10 Sekunden). Aufbau in `regeln.py` bei `EFFECT_SLOTS`. Sofort
+  wirkt `restores` (etwa `{"hp": 3}`), ohne Platz.
+- Jede Wirkung ist ein Buff aus Evennias Contrib `rpg/buffs`
+  (`world/wirkungen.py`), mit dem kleingeschriebenen Namen des Dings als
+  Schlüssel. `Character.take_effect` gibt sie; höchstens drei zugleich.
+  Läuft die Wirkung desselben Dings schon, läuft sie unverändert weiter
+  (nicht über `refresh = False`: Das Contrib setzt dabei die Startzeit
+  neu und verlängert sie doch).
+- Buffs ändern keinen Wert von selbst. `Character.refresh_effects`
+  schreibt bei Beginn, Ende und Pause einer Wirkung die Summe der
+  Zuschläge in das Feld `mod` der Charakteristiken und Fertigkeiten;
+  Hunger und Durst wirken weiter über `mult`, also
+  (Grundwert + Zuschlag) × Anteil. Das Tempo von Hunger und Durst
+  rechnet `_need_factor` aus Raum und Wirkungen.
+- Nur Spielzeit: Der BuffHandler hat `autopause`; beim Abmelden pausiert
+  er die Wirkungen, beim Anmelden laufen sie weiter. Dafür entsteht er
+  schon in `at_init`.
+- `iss` und `trink`: Essbar ist, was `nutrition` hat, trinkbar, was
+  `hydration` hat, auch mit 0. Die Sperre bei vollem Vorrat gilt nur, wenn
+  das Ding ihn auch füllt (`regeln.is_full`). Im Kampf braucht man eine
+  freie Hand (`Character.free_hands`). Sind alle Plätze belegt: „Du spürst
+  keine weitere Wirkung.“
+- `spielstand` zeigt „Wirkungen: gestärkt (noch 42 Min)“.
+- Vorlagen: `KRAFTMAHLZEIT` (Stärke +1 und halber Hunger für eine Stunde)
+  und `HEILTRANK` (sofort 3 TP, dann eine Minute lang alle 10 Sekunden
+  1 TP, stillt keinen Durst). Namen, Texte und Zahlen überschreibt der
+  Besitzer.
 
 **Kleine offene Punkte:** eine Meldung, wenn ein Gegner erscheint; ein
 Befehl für Builder, der Bestände, Wartezeiten und den Plan der Resets
@@ -1553,6 +1591,25 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Wirkungen von Essen und Tränken (12.12.2026): Hunger und Durst und die
+  Wirkungen sind getrennte Systeme. Ein Ding kann eine Wirkung haben;
+  höchstens drei Wirkungen gleichzeitig, aus Essen und Tränken zusammen
+  (wie in Spielen mit Plätzen für Essen). Dasselbe Ding noch einmal stillt
+  Hunger oder Durst, die Wirkung läuft aber unverändert weiter, ohne neu
+  zu beginnen. Sind alle Plätze belegt, bleibt die neue Wirkung aus. Wer
+  satt ist oder keinen Durst hat, bekommt nichts hinunter, was den Vorrat
+  füllen würde; ein Trank ohne Durstwert geht immer. Im Kampf essen und
+  trinken geht mit mindestens einer freien Hand. Wirkungen laufen nur in
+  Spielzeit. Ändern können sie Charakteristiken, Fertigkeiten, das Tempo
+  von Hunger und Durst, Erholung über die Zeit und sofortiges Heilen.
+
+- Texte von Claude (12.12.2026): Wo ein Gerüst Text braucht, schreibt
+  Claude sehr einfache, sachliche, aber passende Beschreibungen statt
+  nichtssagender Platzhalter; der Besitzer überschreibt sie später. Gilt
+  auch rückwirkend (Prototypen, Völker, Sätze der Arten ersetzt; die
+  Kartendatei der Baumbar und `baumbar.py` nicht, weil der Besitzer daran
+  auf der VM arbeitet).
 
 - Hunger und Durst, Zahlen (12.12.2026): vier Stufen je Vorrat mit 100,
   90, 75 und 50 %; satt hält 30 Minuten; Taten kosten wenig, Kampf mehr;

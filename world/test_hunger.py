@@ -177,12 +177,14 @@ class TestEating(NeutralTexts, EvenniaCommandTest):
         self.call(CmdTrink(), "Getränk", "Du trinkst das Getränk.")
         self.assertEqual(self.char1.need("water").value, 100)
 
-    def test_not_while_fighting(self):
+    def test_in_combat_with_a_free_hand(self):
+        # mit freier Hand geht es (die Regel prüft `test_wirkungen`)
         spawn_at("NAHRUNG", self.char1)
         self.char1.need("food").current = 30
+        self.char1.check_needs()
         rat = spawn_at("RATTE", self.room1)
         rat.db.combat_target = self.char1
-        self.call(CmdIss(), "Nahrung", "Mitten im Kampf hast du dafür keine Hand frei.")
+        self.call(CmdIss(), "Nahrung", "Du isst die Nahrung.")
 
 
 def food_value():
