@@ -9,69 +9,92 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 10.12.2026, abends)
+## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#48);
-nichts liegt halb fertig. In *murias* hat `main` 352 Tests, dazu 107 im
-Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
-`feature/german` 93 Tests im Contrib. Der Fork wurde seit dem 08.12.2026
-nicht angefasst. Die VM ist auf dem Stand von `main`.
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#58);
+nichts liegt halb fertig. In *murias* hat `main` 337 Tests (etwa 100 s),
+dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
+`feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
+10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
+gebaut.
 
-**Seit dem 08.12.2026 dazugekommen** (Einzelheiten weiter unten in
-diesem Abschnitt; Bedienung in `docs/karteneditor.md`):
+**Am 10. und 11.12.2026 dazugekommen** (Einzelheiten unter „Erledigt“
+und „Entschieden“; Bedienung in `docs/karteneditor.md`):
 
-- Texte aller acht Gegner vom Besitzer: Beschreibungen, Raummeldungen,
-  Varianten (`world/gegnertexte.py`).
-- Rüstungsteile mit Trefferzonen, 24 Stücke; `rüste` nimmt mehrere
-  Gegenstände; Erholung langsamer (`RECOVERY_BASE` 120).
-- **Der Karteneditor** (Vue, auf der Webseite des Spiels unter
-  `/karteneditor/`, nur für Builder): Karten als JSON in
-  `world/nereid/karten/`, die das Spiel über `world/karten.py` liest
-  (Format Version 4). Er lädt immer frisch vom Server und überschreibt
-  eine geänderte Datei nur nach Rückfrage; Rückgängig und Wiederholen;
-  Rückfragen im eigenen Fenster; dunkles Aussehen; Vorlagen für Räume (je
-  Datei); Knopf „Ins Spiel bringen“ (nur Developer: `xyzgrid add`,
-  `spawn`, Neuladen).
-- **Bestände (Paket 2):** Verwalter `world/bestaende.py`; Reviere (Marke
-  `revier` am Raum), Bestände und feste Gegner in der Kartendatei, im
-  Editor zu malen und zu bearbeiten (Revier umbenennen und löschen über
-  „…“ in der Legende).
-- **Türen und Durchgänge (Paket 3):** Zusatz an einem Weg im Editor. Türen
-  mit freiem Wort, Beschreibung, Schlüssel (`schließe <tür> ab/auf`);
-  Durchgänge mit frei gewählten Eingaben (`commands/parser.py`,
-  `COMMAND_PARSER`), unsichtbar und unauffindbar.
+- Zwei Abstürze aus dem Spiel behoben: die Suche bei einem Ding mit
+  leerem Namen (Fork, `grammar.py`) und eine Tür, deren Methode `gender`
+  das Grammatik-Attribut des Contribs überdeckte (jetzt `noun_gender`).
+- **Reset der Reviere** (`world/reset.py`): Türen gehen in den
+  Anfangszustand, feste Dinge kommen zurück. Zeit je Karte (`reset` in
+  der Kartendatei; 0 nie; ohne Angabe 30 Minuten); eine kürzere Zeit
+  gilt sofort. Den Takt gibt der Verwalter der Bestände; Bestände und
+  Reset laufen unabhängig. Nur Räume in einem Revier werden
+  zurückgesetzt.
+- Schlüssel sind nur einmal benutzbar (`single_use`); die Riesenspinne
+  hinterlässt immer den `KELLERSCHLUESSEL`.
+- **Feste Dinge** am Raum (`items`), **Verhalten** (eine Raumklasse aus
+  `world/nereid/raeume/`, eine Datei je Ort) und **Raummeldungen** an
+  Raum und Vorlage (`messages`, abgespielt von `world/ambient.py`). Das
+  Kartenformat ist bei Version 8.
+- Editor: Hinweise nach gezeigter Karte gefiltert („Alle“ zeigt alle);
+  Gegner, Dinge und Raumklassen holt er nach „Ins Spiel bringen“ und beim
+  Zurückkehren zum Reiter neu.
+- Tests ausgedünnt (gemeinsame Hilfen in `world/testhilfe.py`, weniger
+  Tests mit Datenbank); Tests an Inhalten des Besitzers bleiben.
+- **Der Besitzer schreibt eigenen Python-Code.** Sein erster Raum ist der
+  `Bretterraum` (`world/nereid/raeume/baumbar.py`): `hebe bretter` legt
+  einen Edelstein hin, danach 60 Sekunden Abklingzeit über Evennias
+  Contrib `cooldowns`.
 
-**Was der Besitzer gerade tut:** Er spielt auf der VM und schreibt die Welt
-selbst (Räume der Baumbar, des Kellers und der Gänge im Karteneditor, dazu
-die Texte der Dinge und Völker). Er braucht Hilfe bei Fehlern, die er beim
-Spielen meldet, beim Editor und bei den Schritten für die VM, aber keine
-Inhalte: Beschreibungen und Gestaltung stammen von ihm (siehe
-`CLAUDE.md`). Karten committet er auf der VM selbst nach `main`; vor jeder
-Arbeit an Kartendateien den Stand von `main` holen. In die Baumbar kommt
-er bisher mit `tel (0,1,baumbar)`; einen Zugang aus der Wildnis gibt es
-nicht, weil offen ist, wo sie liegt (er will es später sagen: Koordinate,
-Seite, drei Texte, siehe `world/nereid/portals.py`).
+**Was der Besitzer gerade tut:** Er spielt auf der VM, schreibt die Welt
+selbst (Karten im Editor, Texte der Dinge und Völker) und jetzt auch
+eigene Raumklassen. Er braucht Hilfe bei Fehlern, die er beim Spielen
+meldet, beim Editor, bei den Schritten für die VM und bei seinem Code,
+aber keine Inhalte (siehe `CLAUDE.md`). Bewährt bei seinem Code: Er
+arbeitet auf der VM auf einem eigenen Branch und pusht; Claude liest den
+Branch, erklärt Fehler und gibt Hinweise. Wenn er fragt, testet Claude
+den fertigen Code in einer Probe-Kopie seines Branches (`git worktree`,
+kleiner Probe-Test) und zeigt ihn erst dann. Bei jedem Commit, den er
+selbst macht, die Befehle zeigen (`CLAUDE.md`, Abschnitt Git). Das
+gemeinsame Durchgehen von Code ruht weiter. Karten committet er auf der
+VM selbst nach `main`; vor jeder Arbeit an Kartendateien den Stand von
+`main` holen. In die Baumbar kommt er mit `tel (0,1,baumbar)`; ein
+Zugang aus der Wildnis fehlt, weil offen ist, wo sie liegt (er will es
+später sagen: Koordinate, Seite, drei Texte, siehe
+`world/nereid/portals.py`).
 
 **Noch von ihm einzutragen:** In `baumbar.json` auf `main` stehen noch
-keine Reviere, Bestände, Türen oder Durchgänge (Version 1; was er auf der
-VM gesetzt hat, kommt mit seinem nächsten Commit). Dazu die Räume der drei
-Karten (bisher Platzhalter), die Beschreibungen von Edelstein,
+keine Reviere, Bestände, Türen, Reset-Zeiten oder Raummeldungen
+(Version 1). Auf der VM hat er Reviere (`keller_01`, `keller_02` und eines
+für die Baumbar), die Holztür, eine Reset-Zeit und das Verhalten der
+Baumbar gesetzt; das kommt mit seinem nächsten Commit. Dazu die Räume der
+drei Karten (bisher Platzhalter), die Beschreibungen von Edelstein,
 Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
 `KELLERSCHLUESSEL` (`world/prototypes.py`), der Satz je Volk
 (`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
 
-**Als Nächstes geplant**, jedes erst auf sein Wort: **Vorkommen**
-(Paket 4), dann **Herstellen mit Rezepten** (Paket 5); der Plan steht unten
-unter „Laufendes Vorhaben: der erste Dungeon“. Für die Vorkommen braucht
-es vorher seine Entscheidungen: Name des Befehls (vorläufig `sammle`), ob
-Sammeln eine Probe auf ein Handwerk ist, welche Vorkommen es gibt.
-Entschieden ist schon: Vorkommen am Raum und an Vorlagen, Nachwachsen
-über den Verwalter der Bestände.
+**Als Nächstes**, jedes erst auf sein Wort:
+
+- **Vorkommen (Paket 4):** Dinge zum Sammeln. Vorher seine Entscheidungen:
+  Name des Befehls (vorläufig `sammle`), ob Sammeln eine Probe auf ein
+  Handwerk ist, welche Vorkommen es gibt. Entschieden ist: Vorkommen am
+  Raum und an Vorlagen. Offen geworden: Nachwachsen über den Verwalter der
+  Bestände (wie geplant) oder als Abklingzeit je Vorkommen (Contrib
+  `cooldowns`, wie beim Bretterraum); das passt zur Entscheidung „für
+  Handlungen eine Abklingzeit je Ding“.
+- **Herstellen mit Rezepten (Paket 5)**, baut auf den Vorkommen auf; der
+  Plan steht unten unter „Laufendes Vorhaben: der erste Dungeon“.
+- **Prototyp-Editor** als größeres Vorhaben, besprochen am 11.12.: die
+  Prototypen als JSON im Repository, bearbeitet in derselben Vue-App wie
+  die Karten (Reiter „Karten“ und „Prototypen“); Inhalte in die Datei,
+  Regeln bleiben in Python. Reihenfolge: Dinge, dann Ausrüstung, dann
+  Gegner (die Werte stehen heute als Klassen in `typeclasses/mobs.py`
+  und müssten Daten werden). Noch nicht beschlossen.
 
 **Kleine offene Punkte:** eine Meldung, wenn ein Gegner erscheint; ein
-Befehl für Builder, der Bestände und Wartezeiten zeigt (Name entscheidet
-der Besitzer); Gegner, die umherlaufen (nur im Revier); eine Probe beim
-Klettern; der Wirt.
+Befehl für Builder, der Bestände, Wartezeiten und den Plan der Resets
+zeigt (Name entscheidet der Besitzer); Gegner, die umherlaufen (nur im
+Revier); eine Probe beim Klettern; der Wirt.
 
 **Für später:** Bestände und Vorkommen in der Wildnis (feste Objekte,
 `preserve_items` an; vorher am Server prüfen, siehe Paket 2); die Wildnis
@@ -79,12 +102,22 @@ im Editor (Biome und Regionen malen, mit `BrushPicker` und
 `ColorLegend`); Furtheim und der Wachturm als Kartendateien; eine Anzeige
 für `git` im Editor.
 
-**Auf der VM nach einem Mergen:** `git pull`; hat sich der Editor
-geändert, in `tools/karteneditor` `npm ci` und `npm run build`; dann
-`evennia reload`, bei neuen Adressen der Webseite oder geänderten
-Einstellungen `evennia reboot`. Karten bringt er mit dem Knopf „Ins Spiel
-bringen“ ins Spiel (von Hand: `evennia xyzgrid add world.nereid.baumbar`,
+**Auf der VM nach einem Mergen:** `git status`; liegen geänderte Dateien
+herum (meist die Karte), erst `git stash`, nach dem Holen `git stash
+pop`. Dann `git switch main && git pull`; hat sich der Editor geändert,
+in `tools/karteneditor` `npm ci` und `npm run build`; dann `evennia
+reload`, bei neuen Adressen der Webseite oder geänderten Einstellungen
+`evennia reboot`. Karten bringt er mit dem Knopf „Ins Spiel bringen“ ins
+Spiel (von Hand: `evennia xyzgrid add world.nereid.baumbar`,
 `evennia xyzgrid spawn`, `evennia reload`).
+
+**Fehlersuche, die sich am 11.12. bewährt hat:** Bei Problemen im Spiel
+erst Daten holen, nicht raten: `examine here`, die Zeilen zum Thema aus
+`server/logs/server.log` (auf die Zeitstempel achten), und für den Reset
+eine `py`-Zeile, die `reset.territories()`, `reset.collect_resets()`,
+das Revier des Raums und `GLOBAL_SCRIPTS.bestaende.db.next_reset`
+ausgibt. Kann Evennia eine Klasse beim Start nicht laden, nimmt es still
+`DefaultObject`; der Grund steht im Log.
 
 **Arbeitsweise, die sich bewährt hat:**
 
@@ -1322,7 +1355,8 @@ README des Contribs nennt sie als Voraussetzung.
   mit den Gegnern, nur wo jemand spielt.
 - **Bretterraum (11.12.2026):** die erste Raumklasse, vom Besitzer selbst
   geschrieben (`hebe bretter`, Abklingzeit über das Contrib `cooldowns`).
-  Ein Test dafür fehlt noch; der Besitzer will ihn später schreiben.
+  Getestet in `world/test_raeume.py` (12.12.2026, von Claude auf Wunsch
+  des Besitzers): geprüft wird das Verhalten, nicht seine Texte.
 
 - **Feld „Verhalten“ (11.12.2026):** Ein Raum kann im Karteneditor eine
   Raumklasse aus `world/nereid/raeume/` bekommen (`typeclass` in der
@@ -1451,6 +1485,10 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Kein Hinweis im Editor für eine Karte mit Reset-Zeit, auf der kein Raum
+  in einem Revier liegt: Ein Revier ist nicht notwendig, also braucht es
+  auch keine Warnung (12.12.2026).
 
 - Verhalten gegen Inhalt (11.12.2026): Was Logik hat, steht als
   Raumklasse im Code (`world/nereid/raeume/`, eine Datei je Ort); Texte
