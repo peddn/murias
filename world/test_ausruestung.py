@@ -68,7 +68,8 @@ class TestPrototypes(SimpleTestCase):
     def test_every_piece_is_well_formed(self):
         gear = self.gear()
         armour = [name for name, value in gear.items() if value["typeclass"].endswith("Armour")]
-        self.assertEqual(len(gear) - len(armour), 17)
+        # 17 Waffen und Schilde, dazu Axt und Spitzhacke als Werkzeug
+        self.assertEqual(len(gear) - len(armour), 19)
         for name, prototype in gear.items():
             with self.subTest(prototype=name):
                 self.assertIn(prototype["gender"], ("m", "f", "n"))

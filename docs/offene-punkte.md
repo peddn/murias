@@ -11,10 +11,10 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#60);
-Schritt 1 der Gilden liegt als Pull Request vom Branch
-`claude/vigilant-johnson-zf77db` vor. Mit ihm hat *murias* 343 Tests
-(vorher 337, etwa 115 s),
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#61,
+Schritt 1 der Gilden); Schritt 2 (Vorkommen und Sammelbefehle) liegt als
+Pull Request vom Branch `claude/vigilant-johnson-zf77db` vor. Mit ihm hat
+*murias* 358 Tests (vorher 343, etwa 125 s),
 dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
@@ -91,22 +91,20 @@ Gilden hält `docs/rohstoffe.md` fest.
    `fertigkeiten` zeigt die Gilden und nur deren Handwerke. Ausprobieren
    mit `tag me = Jäger:gilde`; als Superuser vorher `quell`, sonst greift
    die Sperre nicht.
-2. **Vorkommen und Sammelbefehle (Paket 4, Schritt 2):** ein Ding im Raum
-   mit Prototyp, das eine **Art** hat (Pflanze, Erz …) und die **Gilden**
-   nennt, die es sehen und sammeln dürfen (Sperre `view`). Der Raum fasst
-   sie je Art zu einem Satz zusammen, je nach Betrachter: Kenner lesen
-   den Satz der Art mit einer Aufzählung, wer etwas dieser Art nicht
-   erkennt, den nichtssagenden Satz der Art; beide dürfen nebeneinander
-   stehen. Die Sätze schreibt der Besitzer je Art. Die Sammelbefehle
-   `hacke` (Jägergilde), `schürfe` (Schmiede), `ernte` (Köche), `pflücke`
-   (Alchemisten): eine Probe auf das Sammelhandwerk des Verbs, die es
-   trainiert; das Vorkommen verschwindet. Nachwachsen über **Bestände**
-   (Revier, Sollzahl, Wartezeit; ein neues entsteht in einem zufälligen
-   Raum des Reviers), dafür bekommt die Auswahl der Bestände im Editor
-   auch Vorkommen. Vorher zu klären: die Namen der Sammelhandwerke, das
-   Werkzeug je Verb, die ersten Arten und Vorkommen (Beispiele des
-   Besitzers: Kartoffeln, Beeren, Sanguon, Winterreu, Dost, Eisenerz,
-   Salz).
+2. **Vorkommen und Sammelbefehle (Paket 4, Schritt 2) – gebaut**
+   (geprüft, 12.12.2026, Wegwerf-Server; Beschreibung in
+   `docs/rohstoffe.md`, Abschnitt „Vorkommen“): `typeclasses/deposits.py`
+   mit Art, Gilden und Ertrag; sehen und finden nur Mitglieder der Gilden
+   (Sperrfunktion `guild_member` in `server/conf/lockfuncs.py`); der
+   Ortsraum zeigt die Vorkommen als Sätze je Art (`world/vorkommen.py`).
+   Die Sammelbefehle `hacke` (Holzfällen, braucht eine Axt), `schürfe`
+   (Bergbau, braucht eine Spitzhacke), `pflücke` (Kräuterkunde) und
+   `ernte` (Ernten) in `commands/handwerk.py`, Regeln in
+   `regeln.GATHERING`. Nachwachsen über die Bestände; die Auswahl im
+   Editor bietet jetzt auch Vorkommen an. Die Arten, ihre Sätze, die
+   Vorkommen und ihre Erträge sind Platzhalter, je Verb einer; Inhalt
+   des Besitzers. Axt und Spitzhacke gibt es vorerst nur mit `spawn`.
+   Nur in Orten (Kartendateien), nicht in der Wildnis.
 3. **Hunger und Durst (Paket 6):** Plan im nächsten Punkt. Kommt vor dem
    Herstellen, weil die Köche sonst nichts Sinnvolles herstellen.
 4. **Herstellen (Paket 4, Schritt 3)** nach Rezepten über Evennias
@@ -1543,6 +1541,12 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Sammelhandwerke (12.12.2026): Holzfällen (`hacke`), Bergbau
+  (`schürfe`), Kräuterkunde (`pflücke`), Ernten (`ernte`). Werkzeug schon
+  jetzt: Axt für `hacke`, Spitzhacke für `schürfe`; `pflücke` und `ernte`
+  brauchen keins. Arten und Vorkommen zuerst mit Platzhaltern, der
+  Besitzer schreibt die Inhalte danach selbst.
 
 - Gilden, zweiter Teil (12.12.2026; Plan und Tabellen in
   `docs/rohstoffe.md`): Fünf Gilden mit Marke in der Gruppe `gilde`:

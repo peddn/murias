@@ -517,6 +517,67 @@ SPINNENSEIDE = {
 }
 
 # ----------------------------------------------------------------------
+# Werkzeug für die Sammelbefehle (`regeln.GATHERING`): Die Marke in der
+# Gruppe `crafting_tool` macht ein Ding zum Werkzeug, wie das `jagdmesser`
+# am Dolch. Axt und Spitzhacke taugen auch als Waffe; die Werte sind
+# vorläufig.
+# ----------------------------------------------------------------------
+
+AXT = _weapon("Axt", "f", "Äxte", "1W6", tags=[("axt", "crafting_tool")])
+SPITZHACKE = _weapon(
+    "Spitzhacke", "f", "Spitzhacken", "1W6", tags=[("spitzhacke", "crafting_tool")]
+)
+
+# ----------------------------------------------------------------------
+# Vorkommen und was sie beim Sammeln hergeben (`typeclasses/deposits.py`).
+# Ein Vorkommen hat eine Art (`kind`, ein Schlüssel von
+# `world.vorkommen.ARTEN`, wo auch die Sätze der Art stehen), die Gilden,
+# die es sehen und sammeln dürfen (`guilds`), und den Prototyp seines
+# Ertrags (`yields`). Ins Spiel kommt es über einen Bestand im
+# Karteneditor. Namen und Beschreibungen schreibt der Besitzer; die
+# Einträge hier sind Platzhalter, je Sammelverb einer. Je nach Ausgang der
+# Probe bekommt der Ertrag ein Eigenschaftswort davor ("erstklassig",
+# "minderwertig").
+# ----------------------------------------------------------------------
+
+
+def _vorkommen(key, kind, guilds, yields):
+    """Baut den Prototyp eines Vorkommens."""
+    return {
+        "typeclass": "typeclasses.deposits.Deposit",
+        "key": key,
+        "gender": "n",
+        "plural": key,
+        "desc": "(Beschreibung fehlt.)",
+        "kind": kind,
+        "guilds": guilds,
+        "yields": yields,
+    }
+
+
+def _ertrag(key, gender, plural, material):
+    """Baut den Prototyp eines Ertrags; er ist Zutat für das Herstellen."""
+    return {
+        "typeclass": "typeclasses.objects.Object",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "desc": f"(Beschreibung fehlt.) Rohstoff: {regeln.MATERIALS[material]}.",
+        "tags": [(material, "crafting_material")],
+    }
+
+
+HOLZVORKOMMEN = _vorkommen("Holzvorkommen", "holz", ["jäger"], "HOLZ")
+ERZVORKOMMEN = _vorkommen("Erzvorkommen", "erz", ["schmiede"], "EISENERZ")
+KRAEUTERVORKOMMEN = _vorkommen("Kräutervorkommen", "kraut", ["alchemisten"], "KRAUT")
+GEMUESEVORKOMMEN = _vorkommen("Gemüsevorkommen", "gemuese", ["köche"], "GEMUESE")
+
+HOLZ = _ertrag("Holz", "n", "Hölzer", "holz")
+EISENERZ = _ertrag("Eisenerz", "n", "Eisenerze", "eisenerz")
+KRAUT = _ertrag("Kraut", "n", "Kräuter", "kraut")
+GEMUESE = _ertrag("Gemüse", "n", "Gemüse", "gemuese")
+
+# ----------------------------------------------------------------------
 # Schlüssel. Ein Schlüssel öffnet jede Tür, die im Karteneditor seine
 # Kennung als „Schlüssel“ trägt (`fits`); im Spiel steht die Kennung als
 # Marke in der Gruppe `schluessel` an ihm. Name und Beschreibung schreibt

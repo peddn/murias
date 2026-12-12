@@ -543,12 +543,14 @@ class TestGuilds(SimpleTestCase):
         # jedes Handwerk gehört zu genau einer Gilde
         owned = [craft for guild in regeln.GUILDS.values() for craft in guild["crafts"]]
         self.assertEqual(sorted(owned), sorted(regeln.CRAFTS))
-        self.assertEqual(regeln.GUILDS["jäger"]["crafts"], ("hunting",))
+        self.assertEqual(regeln.GUILDS["jäger"]["crafts"], ("hunting", "woodcutting"))
 
     def test_crafts_of(self):
         self.assertEqual(regeln.crafts_of([]), [])
-        self.assertEqual(regeln.crafts_of(["schmiede"]), [])
-        self.assertEqual(regeln.crafts_of(["schmiede", "jäger"]), ["hunting"])
+        self.assertEqual(regeln.crafts_of(["schmiede"]), ["mining"])
+        self.assertEqual(
+            regeln.crafts_of(["jäger", "schmiede"]), ["hunting", "woodcutting", "mining"]
+        )
 
     def test_guild_lock(self):
         self.assertEqual(regeln.guild_lock("jäger"), "cmd:tag(jäger, gilde)")

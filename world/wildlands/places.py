@@ -175,7 +175,10 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
         """
         if self.typeclass_path != self.__class__.path:
             self.swap_typeclass(
-                self.typeclass_path, clean_attributes=False, run_start_hooks="all", clean_cmdsets=True
+                self.typeclass_path,
+                clean_attributes=False,
+                run_start_hooks="all",
+                clean_cmdsets=True,
             )
             return self.at_object_post_spawn(prototype=prototype)
         super().at_object_post_spawn(prototype=prototype)
@@ -205,9 +208,7 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
         created = []
         for key, count in wanted.items():
             there = sum(
-                1
-                for obj in self.contents
-                if obj.tags.has(key.lower(), category="from_prototype")
+                1 for obj in self.contents if obj.tags.has(key.lower(), category="from_prototype")
             )
             for _ in range(count - there):
                 try:
@@ -330,6 +331,30 @@ class PlaceRoom(GermanObjectMixin, XYZRoom, ExtendedRoom):
 
     def get_display_exits(self, looker, **kwargs):
         return exits_line(self, looker, PLACE_DIRECTIONS, **kwargs)
+
+    def filter_visible(self, obj_list, looker, **kwargs):
+        """
+        Evennia-Hook: was ein Betrachter sieht. Wie bei Evennia, nur ohne
+        Vorkommen; die zeigt `get_display_things` als Sätze je Art.
+        """
+        from typeclasses.deposits import Deposit
+
+        return [
+            obj
+            for obj in super().filter_visible(obj_list, looker, **kwargs)
+            if not isinstance(obj, Deposit)
+        ]
+
+    def get_display_things(self, looker, **kwargs):
+        """
+        Evennia-Hook für die Dinge im Raum: erst die Sätze zu den Vorkommen
+        (`typeclasses.deposits.deposit_sentences`), dann wie gewohnt
+        „Du siehst: …“.
+        """
+        from typeclasses.deposits import deposit_sentences
+
+        things = super().get_display_things(looker, **kwargs)
+        return "\n".join([*deposit_sentences(self, looker), *([things] if things else [])])
 
 
 class PlaceExit(XYZExit):

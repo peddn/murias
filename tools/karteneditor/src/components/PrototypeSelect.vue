@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { useEditorStore } from "../stores/editor.js";
 
 /**
- * Die Wahl eines Prototyps: einer Gegnerart für Bestände und feste Gegner
+ * Die Wahl eines Prototyps: eines Gegners oder Vorkommens für Bestände und feste Gegner
  * (`kind` "mob") oder eines Dings für feste Dinge (`kind` "item"). Kennt
  * der Editor die Liste nicht, weil der Server sie nicht geliefert hat, ist
  * es ein Textfeld.
@@ -18,7 +18,7 @@ const emit = defineEmits(["update:modelValue"]);
 const store = useEditorStore();
 
 const list = computed(() => (props.kind === "item" ? store.items : store.prototypes));
-const choose = computed(() => (props.kind === "item" ? "(Ding wählen)" : "(Gegnerart wählen)"));
+const choose = computed(() => (props.kind === "item" ? "(Ding wählen)" : "(Gegner oder Vorkommen wählen)"));
 const example = computed(() => (props.kind === "item" ? "Prototyp, etwa DOLCH" : "Prototyp, etwa RATTE"));
 /** Dinge heißen oft gleich (mehrere „Schlüssel“); darum steht bei ihnen der Prototyp dabei. */
 function label(entry) {

@@ -148,6 +148,9 @@ MATERIALS = {
     "fell": "Fell",
     "chitin": "Chitin",
     "seide": "Seide",
+    "eisenerz": "Eisenerz",
+    "kraut": "Kräuter",
+    "gemuese": "Gemüse",
 }
 MATERIAL_CATEGORY = "crafting_material"
 TOOL_CATEGORY = "crafting_tool"
@@ -204,7 +207,13 @@ FUMBLE = "Patzer"
 # Handwerk: Fertigkeiten, die nicht aus den Charakteristiken kommen und nicht
 # mit Wachstumspunkten steigen, sondern bei null beginnen und durch Gebrauch
 # wachsen. Schlüssel zu Namen.
-CRAFTS = {"hunting": "Jagen"}
+CRAFTS = {
+    "hunting": "Jagen",
+    "woodcutting": "Holzfällen",
+    "mining": "Bergbau",
+    "herbalism": "Kräuterkunde",
+    "harvesting": "Ernten",
+}
 # Erfahrung im Handwerk je Versuch, nach dem Ausgang der Probe. Ein Prozent
 # mehr kostet 1 Erfahrung, je volle CRAFT_COST_STEP Prozent des Werts 1 mehr.
 CRAFT_XP = {CRITICAL: 3, SUCCESS: 2, FAILURE: 1, FUMBLE: 0}
@@ -229,14 +238,54 @@ SMITHS = "schmiede"
 COOKS = "köche"
 ALCHEMISTS = "alchemisten"
 GUILDS = {
-    HUNTERS: {"name": "Jägergilde", "crafts": ("hunting",)},
+    HUNTERS: {"name": "Jägergilde", "crafts": ("hunting", "woodcutting")},
     TAILORS: {"name": "Schneider", "crafts": ()},
-    SMITHS: {"name": "Schmiede", "crafts": ()},
-    COOKS: {"name": "Köche", "crafts": ()},
-    ALCHEMISTS: {"name": "Alchemisten", "crafts": ()},
+    SMITHS: {"name": "Schmiede", "crafts": ("mining",)},
+    COOKS: {"name": "Köche", "crafts": ("harvesting",)},
+    ALCHEMISTS: {"name": "Alchemisten", "crafts": ("herbalism",)},
 }
 # Woraus die Schneider ihre Rüstung machen.
 TAILOR_MATERIALS = ("stoff", "leder")
+
+# Die Sammelbefehle an Vorkommen (`commands/handwerk.py`). Je Verb das
+# Handwerk, das die Probe prüft und das wächst, die Gilde, die den Befehl
+# hat, das Werkzeug (eine Marke in der Gruppe TOOL_CATEGORY, oder None) und
+# zwei Formen des Verbs für Meldungen. Welche Gilden ein Vorkommen sehen und
+# sammeln dürfen, sagt das Vorkommen selbst; das Verb sagt nur, was trainiert
+# wird.
+GATHERING = {
+    "hacke": {
+        "craft": "woodcutting",
+        "guild": HUNTERS,
+        "tool": "axt",
+        "infinitive": "hacken",
+        "you": "hackst",
+    },
+    "schürfe": {
+        "craft": "mining",
+        "guild": SMITHS,
+        "tool": "spitzhacke",
+        "infinitive": "schürfen",
+        "you": "schürfst",
+    },
+    "pflücke": {
+        "craft": "herbalism",
+        "guild": ALCHEMISTS,
+        "tool": None,
+        "infinitive": "pflücken",
+        "you": "pflückst",
+    },
+    "ernte": {
+        "craft": "harvesting",
+        "guild": COOKS,
+        "tool": None,
+        "infinitive": "ernten",
+        "you": "erntest",
+    },
+}
+# Welches Eigenschaftswort ein gesammeltes Stück nach dem Ausgang der Probe
+# bekommt; bei einem Patzer gibt es nichts.
+GATHER_QUALITY = {CRITICAL: "erstklassig", SUCCESS: "", FAILURE: "minderwertig"}
 
 
 def _with_level(base, level):
