@@ -913,3 +913,99 @@ def gear_guild(material, ranged=False):
     if material in TAILOR_MATERIALS:
         return TAILORS
     return SMITHS
+
+
+# Hunger und Durst. Zwei Vorräte an der Spielerfigur, Sättigung ("food")
+# und Wasser ("water"), je von NEED_MAX (voll) bis 0. Sie sinken mit der
+# Zeit, solange jemand die Figur spielt, und mit jeder Tat. Je Stufe sinken
+# die Charakteristiken des Vorrats auf einen Anteil (Multiplikator):
+# Hunger trifft die körperlichen, Durst die geistigen; die Größe bleibt.
+# Je Stufe: ab welchem Stand sie gilt, ihr Name, der Anteil, die Meldung,
+# wenn man in sie abrutscht, und die, wenn man aus einer schlechteren in
+# sie zurückkommt (None: kommt nicht vor).
+NEED_MAX = 100
+NEEDS = {
+    "food": {
+        "name": "Hunger",
+        # in so vielen Sekunden Spielzeit von voll auf leer: satt hält
+        # 30 Minuten, ausgehungert nach 2 Stunden
+        "seconds": 7200,
+        "characteristics": ("str", "con", "dex"),
+        "stages": (
+            (75, "satt", 1.0, None, "Du bist satt."),
+            (40, "hungrig", 0.9, "Du wirst hungrig.", "Du bist nur noch hungrig."),
+            (1, "sehr hungrig", 0.75, "Du bist sehr hungrig.", "Du bist nur noch sehr hungrig."),
+            (0, "ausgehungert", 0.5, "Du bist ausgehungert.", None),
+        ),
+    },
+    "water": {
+        "name": "Durst",
+        # anderthalbmal so schnell: durstig nach 20 Minuten, ausgedörrt nach 80
+        "seconds": 4800,
+        "characteristics": ("int", "pow", "cha"),
+        "stages": (
+            (75, "kein Durst", 1.0, None, "Dein Durst ist gestillt."),
+            (40, "durstig", 0.9, "Du wirst durstig.", "Du bist nur noch durstig."),
+            (1, "sehr durstig", 0.75, "Du bist sehr durstig.", "Du bist nur noch sehr durstig."),
+            (0, "ausgedörrt", 0.5, "Du bist ausgedörrt.", None),
+        ),
+    },
+}
+# Was eine Tat zusätzlich kostet, in Sekunden Grundverbrauch: Gehen kaum
+# etwas, Sammeln etwas, jede Kampfrunde (alle COMBAT_ROUND Sekunden) so
+# viel, dass Dauerkampf dreimal so schnell zehrt.
+NEED_ACTIONS = {"walk": 5, "gather": 60, "combat_round": 6}
+# Alle so viele Sekunden prüft die Figur, ob sich eine Stufe geändert hat.
+NEED_CHECK = 30
+
+
+def need_rate(key, factor=1.0):
+    """
+    Wie schnell ein Vorrat sinkt, solange jemand die Figur spielt.
+
+    Args:
+        key (str): "food" oder "water".
+        factor (float, optional): Der Faktor der Umgebung; 2 heißt doppelt
+            so schnell.
+
+    Returns:
+        float: Die Änderung je Sekunde, negativ.
+
+    """
+    return -NEED_MAX / NEEDS[key]["seconds"] * factor
+
+
+def need_cost(key, action, factor=1.0):
+    """
+    Was eine Tat von einem Vorrat abzieht.
+
+    Args:
+        key (str): "food" oder "water".
+        action (str): Ein Schlüssel von NEED_ACTIONS.
+        factor (float, optional): Der Faktor der Umgebung.
+
+    Returns:
+        float: Der Abzug, positiv.
+
+    """
+    return NEED_ACTIONS[action] * -need_rate(key, factor)
+
+
+def need_stage(key, value):
+    """
+    Die Stufe eines Vorrats bei einem Stand.
+
+    Args:
+        key (str): "food" oder "water".
+        value (float): Der Stand, 0 bis NEED_MAX.
+
+    Returns:
+        int: Die Nummer der Stufe in `NEEDS[key]["stages"]`, 0 ist die
+        beste.
+
+    """
+    stages = NEEDS[key]["stages"]
+    for index, stage in enumerate(stages):
+        if value >= stage[0]:
+            return index
+    return len(stages) - 1

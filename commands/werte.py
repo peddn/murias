@@ -24,8 +24,9 @@ class CmdSpielstand(Command):
 
     Zeigt in wenigen Zeilen, wie es um deine Figur steht: Stufe und
     Erfahrung, Trefferpunkte und Magiepunkte, was du in den Händen führst
-    und am Körper trägst und wen du gerade angreifst. Ausführlicher sind "attribute",
-    "fertigkeiten" und "ausrüstung".
+    und am Körper trägst, wie hungrig und durstig du bist und wen du
+    gerade angreifst. Ausführlicher sind "attribute", "fertigkeiten" und
+    "ausrüstung".
     """
 
     key = "spielstand"
@@ -51,6 +52,8 @@ class CmdSpielstand(Command):
             f"  In den Händen: {listed('hand')}",
             f"  Am Körper:     {listed(*regeln.ZONES)}",
         ]
+        if stages := caller.need_stages():
+            lines.append(f"  Hunger: {stages['food']}   Durst: {stages['water']}")
         target = caller.db.combat_target
         if target and target.location == caller.location:
             lines.append(f"  Du greifst {named(target, caller, case='akk')} an.")

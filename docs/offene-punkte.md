@@ -11,10 +11,10 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#62,
-Schritt 2: Vorkommen und Sammelbefehle); dass die Streitaxt als Axt
-zählt, liegt als Pull Request vom Branch `claude/vigilant-johnson-zf77db`
-vor. Mit ihm hat *murias* 359 Tests (etwa 120 s),
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#63, die
+Streitaxt als Axt); Hunger und Durst (Paket 6) liegen als Pull Request vom
+Branch `claude/vigilant-johnson-zf77db` vor. Mit ihm hat *murias* 373
+Tests (etwa 155 s),
 dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
@@ -105,8 +105,8 @@ Gilden hält `docs/rohstoffe.md` fest.
    Vorkommen und ihre Erträge sind Platzhalter, je Verb einer; Inhalt
    des Besitzers. Axt und Spitzhacke gibt es vorerst nur mit `spawn`.
    Nur in Orten (Kartendateien), nicht in der Wildnis.
-3. **Hunger und Durst (Paket 6):** Plan im nächsten Punkt. Kommt vor dem
-   Herstellen, weil die Köche sonst nichts Sinnvolles herstellen.
+3. **Hunger und Durst (Paket 6) – gebaut** (geprüft, 12.12.2026,
+   Wegwerf-Server); Beschreibung im nächsten Punkt.
 4. **Herstellen (Paket 4, Schritt 3)** nach Rezepten über Evennias
    Contrib `crafting`, ein Befehl je Gilde; die Rezepte sind Inhalt des
    Besitzers. Dabei die Mengen der Lieferungen zwischen den Gilden
@@ -121,31 +121,43 @@ Gilden hält `docs/rohstoffe.md` fest.
 5. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
 
-**Hunger und Durst (Paket 6, geplant am 12.12.2026).** Was der Besitzer
-entschieden hat, steht unter „Entschieden“ (12.12.2026). Bauplan
-(aus dem Code, nicht ausprobiert):
+**Hunger und Durst (Paket 6, gebaut am 12.12.2026).** Was der Besitzer
+entschieden hat, steht unter „Entschieden“ (12.12.2026). So ist es gebaut:
 
-- Zwei Vorräte an der Figur, Sättigung und Wasser, als Traits von
-  Evennias Contrib `traits`. **Taten ziehen sofort ab** (Gehen, Kämpfen,
-  Sammeln, Herstellen). Den Grundverbrauch über die Zeit rechnet der
-  Trait selbst über seine `rate` (Änderung je Sekunde, berechnet beim
-  Lesen), ohne eigenen Zeitgeber. Die Umgebung ändert nur diese Rate:
-  ein Faktor je Raum oder Biom in der Kartendatei (Inhalt des Besitzers),
-  gesetzt beim Betreten.
-- Abgemeldete Figuren verbrauchen nichts: Rate auf 0 in
-  `at_post_unpuppet`, wieder an in `at_post_puppet`.
-- **Stufen** statt gleitender Abnahme: „satt“ hält eine Weile ohne
-  Abzüge, dann „hungrig“ mit mäßigen Abzügen, dann stärkere, bis zum
-  Boden von 50 %. Meldung nur beim Wechsel der Stufe, die Stufe steht in
-  `spielstand`. Zahlen und Namen der Stufen bestimmt der Besitzer.
-- **Hunger** senkt Stärke, Konstitution und Geschicklichkeit, **Durst**
-  Intelligenz, Macht und Charisma; Größe bleibt. Gebaut über den
-  Multiplikator `mult` der Charakteristiken (heute überall 1). Fertigkeiten,
-  Trefferpunkte, Magiepunkte und Schadensbonus folgen von selbst, weil sie
-  aus `.value` gerechnet werden (`world/traits.py`). Folge: Die höchsten
-  Trefferpunkte sinken mit der Konstitution; bei Fertigkeiten sinkt nur
-  der Anteil aus den Charakteristiken.
-- Einfache Nahrung gibt es zu kaufen und zu finden, gute nur von Köchen.
+- Zwei Vorräte an der Spielerfigur, Sättigung (`food`) und Wasser
+  (`water`), je 0 bis 100, als Gauge-Traits aus Evennias Contrib `traits`
+  (`Character.need`; eine Figur von vorher bekommt sie beim ersten Zugriff
+  voll). Gegner haben keine.
+- **Zeit:** Den Verbrauch rechnet der Trait selbst über seine `rate`.
+  Satt hält 30 Minuten, ausgehungert nach 2 Stunden; Durst anderthalbmal so
+  schnell (durstig nach 20, ausgedörrt nach 80 Minuten). Zahlen in
+  `regeln.NEEDS`. Nur solange jemand die Figur spielt: `at_post_puppet`
+  stellt die Uhr an, `at_post_unpuppet` hält sie an (`pace_needs`).
+  Haken in Evennia: Die Uhr eines Gauge-Traits läuft nicht, solange der
+  Stand an einem Rand liegt; ein voller Vorrat würde nie sinken. Deshalb
+  geht der Trait bis 101, und „voll“ ist 100.
+- **Taten** (`regeln.NEED_ACTIONS`, `Character.spend`): Gehen kostet so viel
+  wie 5 Sekunden, Sammeln und Verwerten wie 1 Minute, jede Kampfrunde wie
+  6 Sekunden; Dauerkampf zehrt also dreimal so schnell.
+- **Umgebung:** Faktor je Vorrat am Raum, Attribut `need_factors`, etwa
+  `set here/need_factors = {"water": 2}` für doppelten Durst. Gilt ab dem
+  Betreten. Offen: ein Feld dafür im Karteneditor (Raum oder Vorlage) und
+  ob das Wetter der Wildnis mitspielt.
+- **Stufen:** satt, hungrig (90 %), sehr hungrig (75 %), ausgehungert
+  (50 %); kein Durst, durstig, sehr durstig, ausgedörrt. Hunger senkt
+  Stärke, Konstitution und Gewandtheit, Durst Intelligenz, Seelenkraft und
+  Charisma, über den Multiplikator `mult` der Charakteristiken;
+  Fertigkeiten, Trefferpunkte, Magiepunkte und Schadensbonus folgen von
+  selbst. Ein Zeitgeber prüft alle 30 Sekunden (`check_needs`), Taten und
+  Essen sofort; eine Meldung gibt es nur beim Wechsel der Stufe.
+  `spielstand` zeigt die Stufen.
+- **Essen und Trinken:** `iss <ding>` und `trink <ding>`
+  (`commands/versorgung.py`); ein Ding sättigt um sein Attribut
+  `nutrition` und stillt Durst um `hydration`. Platzhalter `NAHRUNG` und
+  `GETRAENK` (je 40), vorerst nur mit `spawn` oder als festes Ding im
+  Editor. Kaufen (Händler, Wirt) und Herstellen (Köche) kommt später.
+- Ungeprüft: was beim Herunterfahren des Servers mit einer gespielten
+  Figur geschieht (ob die Uhr anhält wie beim Abmelden).
 
 **Kleine offene Punkte:** eine Meldung, wenn ein Gegner erscheint; ein
 Befehl für Builder, der Bestände, Wartezeiten und den Plan der Resets
@@ -1541,6 +1553,12 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Hunger und Durst, Zahlen (12.12.2026): vier Stufen je Vorrat mit 100,
+  90, 75 und 50 %; satt hält 30 Minuten; Taten kosten wenig, Kampf mehr;
+  gegessen und getrunken wird mit `iss <ding>` und `trink <ding>`, etwa
+  „iss Apfel“, „trink wasser“. Später kauft man Nahrung oder stellt sie
+  her.
 
 - Sammelhandwerke (12.12.2026): Holzfällen (`hacke`), Bergbau
   (`schürfe`), Kräuterkunde (`pflücke`), Ernten (`ernte`). Werkzeug schon

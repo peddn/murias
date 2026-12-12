@@ -578,6 +578,31 @@ KRAUT = _ertrag("Kraut", "n", "Kräuter", "kraut")
 GEMUESE = _ertrag("Gemüse", "n", "Gemüse", "gemuese")
 
 # ----------------------------------------------------------------------
+# Essen und Trinken (`iss`, `trink`). `nutrition` sagt, wie viel ein Ding
+# satt macht, `hydration`, wie viel es den Durst stillt; ein Vorrat reicht
+# von 0 bis 100 (`regeln.NEED_MAX`). Namen und Beschreibungen schreibt der
+# Besitzer; die beiden Einträge hier sind Platzhalter.
+# ----------------------------------------------------------------------
+
+NAHRUNG = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Nahrung",
+    "gender": "f",
+    "plural": "Nahrung",
+    "desc": "(Beschreibung fehlt.)",
+    "nutrition": 40,
+}
+
+GETRAENK = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Getränk",
+    "gender": "n",
+    "plural": "Getränke",
+    "desc": "(Beschreibung fehlt.)",
+    "hydration": 40,
+}
+
+# ----------------------------------------------------------------------
 # Schlüssel. Ein Schlüssel öffnet jede Tür, die im Karteneditor seine
 # Kennung als „Schlüssel“ trägt (`fits`); im Spiel steht die Kennung als
 # Marke in der Gruppe `schluessel` an ihm. Name und Beschreibung schreibt

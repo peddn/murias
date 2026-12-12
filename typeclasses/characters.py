@@ -631,10 +631,143 @@ class Character(ObjectParent, DefaultCharacter):
         if trait.value >= trait.max:
             self.stop_recovery(key)
 
+    # Hunger und Durst (Regeln in `regeln.NEEDS`). Die Vorräte sind
+    # Gauge-Traits aus Evennias Contrib; den Verbrauch über die Zeit rechnet
+    # der Trait selbst über seine `rate` (Änderung je Sekunde, berechnet beim
+    # Lesen). Seine Uhr läuft aber nur, solange der Stand nicht an einem
+    # Rand liegt; ein voller Vorrat würde nie sinken. Deshalb geht der Trait
+    # bis NEED_MAX + 1, und "voll" ist NEED_MAX: Mehr gibt Essen nie.
+    # `self.db.need_stages` merkt sich je Vorrat die zuletzt gemeldete Stufe.
+    # Gegner haben keine Vorräte.
+
+    def need(self, key):
+        """
+        Ein Vorrat der Figur; fehlt er (eine Figur von vorher), entsteht er
+        voll.
+
+        Args:
+            key (str): "food" oder "water".
+
+        Returns:
+            Trait: Der Vorrat; `.value` ist der Stand von 0 bis NEED_MAX.
+
+        """
+        trait = self.traits.get(key)
+        if trait is None:
+            self.traits.add(
+                key,
+                regeln.NEEDS[key]["name"],
+                trait_type="gauge",
+                base=float(regeln.NEED_MAX + 1),
+                min=0,
+            )
+            trait = self.traits.get(key)
+            trait.current = float(regeln.NEED_MAX)
+        return trait
+
+    def need_stages(self):
+        """
+        Die Stufen der Vorräte, wie `spielstand` sie zeigt.
+
+        Returns:
+            dict or None: Vorrat zum Namen seiner Stufe, etwa
+            `{"food": "satt", "water": "durstig"}`; bei Gegnern None.
+
+        """
+        if self.is_mob:
+            return None
+        return {
+            key: need["stages"][regeln.need_stage(key, self.need(key).value)][1]
+            for key, need in regeln.NEEDS.items()
+        }
+
+    def _need_factor(self, key):
+        """Der Faktor der Umgebung für einen Vorrat (Attribut `need_factors` am Raum)."""
+        factors = (self.location.attributes.get("need_factors") if self.location else None) or {}
+        return float(factors.get(key, 1))
+
+    def pace_needs(self, playing=True):
+        """
+        Stellt die Uhr der Vorräte: Solange jemand die Figur spielt, sinken
+        sie im Takt der Umgebung, sonst gar nicht. Was bis jetzt verbraucht
+        ist, wird vorher abgerechnet.
+
+        Args:
+            playing (bool, optional): Ob die Figur gerade gespielt wird.
+
+        """
+        if self.is_mob:
+            return
+        for key in regeln.NEEDS:
+            trait = self.need(key)
+            current = trait.current
+            trait.last_update = None
+            trait.rate = regeln.need_rate(key, self._need_factor(key)) if playing else 0
+            # startet die Uhr neu, wenn die Rate nicht 0 ist
+            trait.current = current
+
+    def spend(self, action):
+        """
+        Zieht ab, was eine Tat an Sättigung und Wasser kostet.
+
+        Args:
+            action (str): Ein Schlüssel von `regeln.NEED_ACTIONS`.
+
+        """
+        if self.is_mob:
+            return
+        for key in regeln.NEEDS:
+            trait = self.need(key)
+            trait.current = trait.current - regeln.need_cost(key, action, self._need_factor(key))
+        self.check_needs()
+
+    def nourish(self, key, amount):
+        """
+        Füllt einen Vorrat auf, höchstens bis voll.
+
+        Args:
+            key (str): "food" oder "water".
+            amount (float): Wie viel.
+
+        """
+        trait = self.need(key)
+        trait.current = min(trait.current + amount, regeln.NEED_MAX)
+        self.check_needs()
+
+    def check_needs(self, **kwargs):
+        """
+        Sieht nach, auf welcher Stufe die Vorräte stehen: setzt den
+        Multiplikator der Charakteristiken und meldet, wenn sich eine Stufe
+        geändert hat. Der Zeitgeber ruft das alle `regeln.NEED_CHECK`
+        Sekunden, Taten und Essen gleich danach.
+
+        Args:
+            **kwargs: Was der TickerHandler sonst mitgibt.
+
+        """
+        if self.is_mob:
+            return
+        known = dict(self.db.need_stages or {})
+        for key, need in regeln.NEEDS.items():
+            index = regeln.need_stage(key, self.need(key).value)
+            _bound, _name, share, worse, better = need["stages"][index]
+            for characteristic in need["characteristics"]:
+                trait = self.traits.get(characteristic)
+                if trait.mult != share:
+                    trait.mult = share
+            old = known.get(key, 0)
+            if index > old and worse:
+                self.msg(f"|y{worse}|n")
+            elif index < old and better:
+                self.msg(better)
+            known[key] = index
+        self.db.need_stages = known
+
     def at_post_puppet(self, **kwargs):
         """
         Evennia ruft das, wenn ein Spieler die Figur betritt. Wer dabei
         nicht bei vollen Kräften ist, erholt sich von da an (wieder).
+        Hunger und Durst laufen von jetzt an.
 
         Args:
             **kwargs: Was Evennia durchreicht.
@@ -644,12 +777,42 @@ class Character(ObjectParent, DefaultCharacter):
         self.ensure_slots()
         for key in self._RECOVERY:
             self.start_recovery(key)
+        self.pace_needs(True)
+        self.check_needs()
+        TICKER_HANDLER.add(regeln.NEED_CHECK, self.check_needs, idstring="needs", persistent=True)
         kampf.provoke(self)
+
+    def at_post_unpuppet(self, account=None, session=None, **kwargs):
+        """
+        Evennia ruft das, wenn der Spieler die Figur verlässt: Hunger und
+        Durst halten an.
+
+        Args:
+            account (Account, optional): Wer sie verlassen hat.
+            session (Session, optional): Seine Sitzung.
+            **kwargs: Was Evennia durchreicht.
+
+        """
+        super().at_post_unpuppet(account=account, session=session, **kwargs)
+        if not self.sessions.count():
+            self.pace_needs(False)
+            self._stop_need_check()
+
+    def _stop_need_check(self):
+        """Meldet die Prüfung der Vorräte beim Zeitgeber ab, falls sie läuft."""
+        try:
+            TICKER_HANDLER.remove(
+                regeln.NEED_CHECK, self.check_needs, idstring="needs", persistent=True
+            )
+        except KeyError:
+            pass
 
     def at_post_move(self, source_location, move_type="move", **kwargs):
         """
         Evennia ruft das, nachdem die Figur einen Raum betreten und ihn
-        sich angesehen hat. Angriffslustige Gegner dort greifen sie an.
+        sich angesehen hat. Gehen kostet etwas Sättigung und Wasser, und die
+        neue Umgebung bestimmt, wie schnell sie weiter sinken. Angriffslustige
+        Gegner dort greifen sie an.
 
         Args:
             source_location (Object): Woher sie kommt.
@@ -658,6 +821,11 @@ class Character(ObjectParent, DefaultCharacter):
 
         """
         super().at_post_move(source_location, move_type=move_type, **kwargs)
+        if not self.is_mob:
+            if move_type == "move" and source_location:
+                self.spend("walk")
+            if self.sessions.count():
+                self.pace_needs(True)
         kampf.provoke(self)
 
     def at_object_delete(self):
@@ -671,4 +839,5 @@ class Character(ObjectParent, DefaultCharacter):
         """
         for key in list(self.db.recovery or {}):
             self.stop_recovery(key)
+        self._stop_need_check()
         return super().at_object_delete()
