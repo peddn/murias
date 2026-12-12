@@ -11,10 +11,10 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#61,
-Schritt 1 der Gilden); Schritt 2 (Vorkommen und Sammelbefehle) liegt als
-Pull Request vom Branch `claude/vigilant-johnson-zf77db` vor. Mit ihm hat
-*murias* 358 Tests (vorher 343, etwa 125 s),
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#62,
+Schritt 2: Vorkommen und Sammelbefehle); dass die Streitaxt als Axt
+zählt, liegt als Pull Request vom Branch `claude/vigilant-johnson-zf77db`
+vor. Mit ihm hat *murias* 359 Tests (etwa 120 s),
 dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
@@ -1544,7 +1544,8 @@ README des Contribs nennt sie als Voraussetzung.
 
 - Sammelhandwerke (12.12.2026): Holzfällen (`hacke`), Bergbau
   (`schürfe`), Kräuterkunde (`pflücke`), Ernten (`ernte`). Werkzeug schon
-  jetzt: Axt für `hacke`, Spitzhacke für `schürfe`; `pflücke` und `ernte`
+  jetzt: Axt für `hacke` (die Streitaxt zählt auch, wie der Dolch als
+  Jagdmesser), Spitzhacke für `schürfe`; `pflücke` und `ernte`
   brauchen keins. Arten und Vorkommen zuerst mit Platzhaltern, der
   Besitzer schreibt die Inhalte danach selbst.
 
