@@ -16,14 +16,15 @@ den Aufbau: `README.md`. Einrichtung zum Entwickeln:
 - **Deutsche Grammatik kommt aus dem Contrib `german`** im Evennia-Fork
   (`peddn/evennia`, `evennia/contrib/base_systems/german/`). Was allgemein für
   deutsche Spiele gilt, gehört dorthin, nicht nach *murias*.
-- **Befehle folgen Evennias Schema:** Befehlswort, dann Argumente. Keine
-  Sonderbehandlung für nachgestellte Wörter wie in „schau den Dolch an“; der
-  Spieler bekommt die übliche Fehlermeldung und lässt das „an“ weg
-  (Entscheidung des Besitzers, 06.12.2026). Ausnahmen:
-  `rüste <ding> aus` (07.12.2026), `schließe <tür> ab` und `schließe
-  <tür> auf` (10.12.2026) und die frei gewählten Eingaben der Durchgänge,
-  etwa `klettere loch runter` (08.12.2026, frei seit 10.12.2026), alle
-  Entscheidungen des Besitzers.
+- **Befehle folgen Evennias Schema:** Befehlswort, dann Argumente.
+  Nachgestellte Wörter (wie das „bei“ in „tritt der Gilde bei“) möglichst
+  vermeiden; wo sie der Sprachlichkeit dienen, also ein Befehl ohne sie
+  kein natürliches Deutsch wäre, sind sie in Ordnung (Entscheidung des
+  Besitzers, 12.12.2026). So gebaut sind bisher `rüste <ding> aus`,
+  `schließe <tür> ab` und `schließe <tür> auf` sowie die frei gewählten
+  Eingaben der Durchgänge, etwa `klettere loch runter`. `schau` bleibt
+  ohne Sonderbehandlung für „schau den Dolch an“; der Spieler lässt das
+  „an“ weg (06.12.2026).
 - **Inhalte schreibt der Besitzer.** Beschreibungen von Räumen, Gegnern,
   Dingen und Völkern, Raummeldungen, Geschichte und jede Art von
   Gestaltung (auch ASCII-Art) stammen von ihm, nicht von Claude. Wo ein

@@ -1501,7 +1501,9 @@ README des Contribs nennt sie als Voraussetzung.
 
 - Gebeugte Formen werden bei der Suche berechnet, nicht gespeichert.
 - Globale Suchen kennen nur den Namen ohne Beugung.
-- Befehle folgen Evennias Schema; kein nachgestelltes „an“.
+- Befehle folgen Evennias Schema; kein nachgestelltes „an“ bei `schau`.
+  Nachgestellte Wörter sonst möglichst vermeiden, aber erlaubt, wo sie der
+  Sprachlichkeit dienen (12.12.2026; vorher nur einzelne Ausnahmen).
 - Mehrere gleiche Dinge: Evennias Mechanik bleibt, die Form „2. Apfel“ kommt
   aus den Einstellungen.
 - Beschriftungen der Raumbeschreibung kommen aus Evennias Übersetzung.
