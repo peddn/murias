@@ -38,6 +38,19 @@ class Gear(Object):
     material = AttributeProperty(None)
     ruined_adjective = AttributeProperty(regeln.RUINED_DEFAULT)
 
+    def guild(self):
+        """
+        Nennt die Gilde, die das Stück herstellt; nur ihre Mitglieder
+        dürfen es zerlegen. Sie folgt aus dem Rohstoff (siehe
+        `regeln.gear_guild`) und steht deshalb nicht in der Datenbank:
+        Stücke, die schon im Spiel liegen, haben sie auch.
+
+        Returns:
+            str: Ein Schlüssel von `regeln.GUILDS`.
+
+        """
+        return regeln.gear_guild(self.material)
+
     def ruin(self):
         """
         Macht das Stück unbrauchbar: An seiner Stelle bleibt ein Rest
@@ -83,6 +96,17 @@ class Weapon(Gear):
 
     damage = AttributeProperty("1W6")
     skill = AttributeProperty("close")
+
+    def guild(self):
+        """
+        Wie bei jedem Ausrüstungsstück, nur dass Fernwaffen immer die
+        Jägergilde herstellt.
+
+        Returns:
+            str: Ein Schlüssel von `regeln.GUILDS`.
+
+        """
+        return regeln.gear_guild(self.material, ranged=self.skill == "ranged")
 
 
 class Shield(Weapon):

@@ -182,8 +182,9 @@ class CmdFertigkeiten(Command):
     Experte (bis 99), Meister (100). Eine Probe gelingt, wenn ein Wurf mit
     dem W100 höchstens so hoch ist wie der Wert.
 
-    Darunter steht dein Handwerk. Es beginnt bei null und wächst nicht mit
-    "steigere", sondern durch Gebrauch: Jeder Versuch bringt Erfahrung.
+    Darunter stehen deine Gilden und die Handwerke, die zu ihnen gehören.
+    Ein Handwerk beginnt bei null und wächst nicht mit "steigere", sondern
+    durch Gebrauch: Jeder Versuch bringt Erfahrung.
     """
 
     key = "fertigkeiten"
@@ -198,12 +199,19 @@ class CmdFertigkeiten(Command):
             trait = self.caller.traits.get(key)
             table.add_row(trait.name, f"{trait.value} %", trait.level)
         table.reformat_column(1, align="r")
-        crafts = EvTable("|wHandwerk|n", "|wWert|n", "|wErfahrung|n", border=None)
-        for key, name in regeln.CRAFTS.items():
-            value, xp = self.caller.craft_state(key)
-            crafts.add_row(name, f"{value} %", f"{xp} von {regeln.craft_cost(value)}")
-        crafts.reformat_column(1, align="r")
-        self.msg(f"{table}\n\n{crafts}")
+        guilds = self.caller.guilds()
+        names = [regeln.GUILDS[guild]["name"] for guild in guilds]
+        text = f"{table}\n\nGilden: {iter_to_str(names, endsep=' und') or 'keine'}"
+        if keys := regeln.crafts_of(guilds):
+            crafts = EvTable("|wHandwerk|n", "|wWert|n", "|wErfahrung|n", border=None)
+            for key in keys:
+                value, xp = self.caller.craft_state(key)
+                crafts.add_row(
+                    regeln.CRAFTS[key], f"{value} %", f"{xp} von {regeln.craft_cost(value)}"
+                )
+            crafts.reformat_column(1, align="r")
+            text += f"\n\n{crafts}"
+        self.msg(text)
 
 
 class WerteCmdSet(CmdSet):

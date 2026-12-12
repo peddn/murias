@@ -28,11 +28,12 @@ class CmdVerwerte(Command):
     ziehst du das Fell ab. Du brauchst dafür ein Jagdmesser; ein Dolch tut
     es auch. Wie gut es gelingt, entscheidet eine Probe auf dein Handwerk
     Jagen, das bei null beginnt und mit jedem Versuch wächst. Jede Leiche
-    lässt sich nur einmal verwerten.
+    lässt sich nur einmal verwerten. Den Befehl hat nur, wer in der
+    Jägergilde ist.
     """
 
     key = "verwerte"
-    locks = "cmd:all()"
+    locks = regeln.guild_lock(regeln.HUNTERS)
     help_category = "Handwerk"
 
     def func(self):
@@ -109,6 +110,10 @@ class CmdZerlege(Command):
     einen unbrauchbaren Rest, der als Rohstoff dient: ein Schwert gibt
     Eisen, ein Schild Holz, eine Lederrüstung Leder. Das lässt sich nicht
     rückgängig machen.
+
+    Zerlegen darf nur, wer in der Gilde ist, die das Stück herstellt:
+    Fernwaffen die Jägergilde, Rüstung aus Stoff und Leder die Schneider,
+    alles andere die Schmiede.
     """
 
     key = "zerlege"
@@ -132,6 +137,14 @@ class CmdZerlege(Command):
         if not isinstance(item, Gear):
             text = named(item, caller)
             self.msg(f"{text[:1].upper()}{text[1:]} lässt sich nicht zerlegen.")
+            return
+        guild = item.guild()
+        if not caller.in_guild(guild):
+            text = named(item, caller, case="akk")
+            self.msg(
+                f"{text[:1].upper()}{text[1:]} zu zerlegen ist Sache der"
+                f" {regeln.GUILDS[guild]['name']}."
+            )
             return
         before = named(item, caller, case="akk")
         rest = item.ruin()

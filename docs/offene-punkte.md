@@ -11,8 +11,10 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 12.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#58);
-nichts liegt halb fertig. In *murias* hat `main` 337 Tests (etwa 100 s),
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#60);
+Schritt 1 der Gilden liegt als Pull Request vom Branch
+`claude/vigilant-johnson-zf77db` vor. Mit ihm hat *murias* 343 Tests
+(vorher 337, etwa 115 s),
 dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
@@ -73,59 +75,84 @@ Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
 `KELLERSCHLUESSEL` (`world/prototypes.py`), der Satz je Volk
 (`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
 
-**Als Nächstes**, jedes erst auf sein Wort:
+**Fahrplan** (Vorschlag von Claude vom 12.12.2026, auf die Frage des
+Besitzers, ob die Reihenfolge neu geordnet werden sollte). Im Code liegt
+nichts halb fertig; offen ist viel im Plan. Deshalb: immer nur eine
+Baustelle, jede erst auf sein Wort, und erst die nächste, wenn die vorige
+gemergt ist. Den Plan für Gilden, Rohstoffe und Lieferungen zwischen den
+Gilden hält `docs/rohstoffe.md` fest.
 
-- **Gilden, Handwerke und Vorkommen (Paket 4, neu geplant am 12.12.2026).**
-  Was der Besitzer entschieden hat, steht unter „Entschieden“ (12.12.2026).
-  Geplant in drei Schritten, jeder erst auf sein Wort:
-  1. **Gilden:** die Handwerke als Fertigkeiten, die bei 0 beginnen und
-     durch Tun wachsen (wie heute Jagen, `regeln.CRAFTS`); Mitgliedschaft
-     als Marke an der Figur (Gruppe `gilde`); Befehle nur für Mitglieder
-     über Evennias Sperre `cmd:tag(<gilde>, gilde)`; `verwerte` nur noch
-     für die Jägergilde; je Gilde ein Sammelbefehl. Zum Ausprobieren setzt
-     sich der Besitzer die Gilde mit Evennias `tag me = <gilde>:gilde`.
-  2. **Vorkommen:** ein Ding im Raum mit Prototyp, das eine **Art** hat
-     (Pflanze, Erz …) und die **Gilden** nennt, die es sehen und sammeln
-     dürfen (Sperre `view`). Der Raum fasst sie je Art zu einem Satz
-     zusammen, je nach Betrachter: Kenner lesen den Satz der Art mit einer
-     Aufzählung („Hier wachsen ein paar Büschel Sanguon, Winterreu und
-     Dost.“), wer etwas dieser Art nicht erkennt, den nichtssagenden Satz
-     der Art („Hier wächst etwas Unkraut.“); beide dürfen nebeneinander
-     stehen. Die Sätze schreibt der Besitzer je Art. Sammeln ist eine
-     Probe auf das Handwerk der Gilde, deren Verb benutzt wird, und
-     trainiert es; das Vorkommen verschwindet. Nachwachsen über
-     **Bestände** (Revier, Sollzahl, Wartezeit; ein neues entsteht in
-     einem zufälligen Raum des Reviers), dafür bekommt die Auswahl der
-     Bestände im Editor auch Vorkommen.
-  3. **Herstellen** nach Rezepten über Evennias Contrib `crafting`, ein
-     Befehl je Gilde (`koche`, `braue`, `schmiede` …); die Rezepte sind
-     Inhalt des Besitzers. Der alte Plan steht unten unter „Laufendes
-     Vorhaben: der erste Dungeon“ (Paket 5).
+1. **Gilden (Paket 4, Schritt 1) – gebaut** (geprüft, 12.12.2026,
+   Wegwerf-Server): fünf Gilden als Marke an der Figur in der Gruppe
+   `gilde` (`regeln.GUILDS`, Figur: `guilds()`, `in_guild()`);
+   `verwerte` nur für die Jägergilde über die Sperre
+   `cmd:tag(jäger, gilde)` (`regeln.guild_lock`); `zerlege` nur für
+   Stücke der eigenen Gilde (`Gear.guild()`, `regeln.gear_guild`);
+   `fertigkeiten` zeigt die Gilden und nur deren Handwerke. Ausprobieren
+   mit `tag me = Jäger:gilde`; als Superuser vorher `quell`, sonst greift
+   die Sperre nicht.
+2. **Vorkommen und Sammelbefehle (Paket 4, Schritt 2):** ein Ding im Raum
+   mit Prototyp, das eine **Art** hat (Pflanze, Erz …) und die **Gilden**
+   nennt, die es sehen und sammeln dürfen (Sperre `view`). Der Raum fasst
+   sie je Art zu einem Satz zusammen, je nach Betrachter: Kenner lesen
+   den Satz der Art mit einer Aufzählung, wer etwas dieser Art nicht
+   erkennt, den nichtssagenden Satz der Art; beide dürfen nebeneinander
+   stehen. Die Sätze schreibt der Besitzer je Art. Die Sammelbefehle
+   `hacke` (Jägergilde), `schürfe` (Schmiede), `ernte` (Köche), `pflücke`
+   (Alchemisten): eine Probe auf das Sammelhandwerk des Verbs, die es
+   trainiert; das Vorkommen verschwindet. Nachwachsen über **Bestände**
+   (Revier, Sollzahl, Wartezeit; ein neues entsteht in einem zufälligen
+   Raum des Reviers), dafür bekommt die Auswahl der Bestände im Editor
+   auch Vorkommen. Vorher zu klären: die Namen der Sammelhandwerke, das
+   Werkzeug je Verb, die ersten Arten und Vorkommen (Beispiele des
+   Besitzers: Kartoffeln, Beeren, Sanguon, Winterreu, Dost, Eisenerz,
+   Salz).
+3. **Hunger und Durst (Paket 6):** Plan im nächsten Punkt. Kommt vor dem
+   Herstellen, weil die Köche sonst nichts Sinnvolles herstellen.
+4. **Herstellen (Paket 4, Schritt 3)** nach Rezepten über Evennias
+   Contrib `crafting`, ein Befehl je Gilde; die Rezepte sind Inhalt des
+   Besitzers. Dabei die Mengen der Lieferungen zwischen den Gilden
+   abstimmen (`docs/rohstoffe.md`). Vorher entscheiden, ob der
+   **Prototyp-Editor** zuerst kommt: Mit Zutaten und Produkten wächst die
+   Zahl der Prototypen stark, und heute schreibt der Besitzer sie in
+   Python (`world/prototypes.py`). Besprochen am 11.12.: die Prototypen
+   als JSON im Repository, bearbeitet in derselben Vue-App wie die Karten
+   (Reiter „Karten“ und „Prototypen“); Inhalte in die Datei, Regeln
+   bleiben in Python. Reihenfolge: Dinge, dann Ausrüstung, dann Gegner.
+   Noch nicht beschlossen.
+5. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
+   Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
 
-  **Noch offen, vor Schritt 1 zu klären:**
-  - Waffen- und Rüstungsherstellung zu **einer** Gilde zusammenlegen?
-    Der Besitzer neigt dazu, Claude rät dafür (gleiche Rohstoffe, bei
-    „zwei aus vier“ wiegt jede Wahl mehr). Leder- und Stoffrüstung
-    könnten später zur Jägergilde. Name der Gilde („Schmiede“?) wählt der
-    Besitzer.
-  - Die Sammelverben. Vorschläge von Claude: Jagen `verwerte` (gibt es),
-    Kochen `ernte` (oder `sammle`), Alchemie `pflücke` (Beispiel des
-    Besitzers), Schmiede `schürfe` (Beispiel des Besitzers); getrennte
-    Rüstungsherstellung bekäme `grabe` oder `breche`.
-  - Die ersten Vorkommen und Arten (Beispiele des Besitzers: Sanguon,
-    Winterreu, Dost als Pflanzen, Eisenerz als Erz) mit ihren Gilden und
-    die Sätze je Art.
-- **Prototyp-Editor** als größeres Vorhaben, besprochen am 11.12.: die
-  Prototypen als JSON im Repository, bearbeitet in derselben Vue-App wie
-  die Karten (Reiter „Karten“ und „Prototypen“); Inhalte in die Datei,
-  Regeln bleiben in Python. Reihenfolge: Dinge, dann Ausrüstung, dann
-  Gegner (die Werte stehen heute als Klassen in `typeclasses/mobs.py`
-  und müssten Daten werden). Noch nicht beschlossen.
+**Hunger und Durst (Paket 6, geplant am 12.12.2026).** Was der Besitzer
+entschieden hat, steht unter „Entschieden“ (12.12.2026). Bauplan
+(aus dem Code, nicht ausprobiert):
+
+- Zwei Vorräte an der Figur, Sättigung und Wasser, als Traits von
+  Evennias Contrib `traits`. **Taten ziehen sofort ab** (Gehen, Kämpfen,
+  Sammeln, Herstellen). Den Grundverbrauch über die Zeit rechnet der
+  Trait selbst über seine `rate` (Änderung je Sekunde, berechnet beim
+  Lesen), ohne eigenen Zeitgeber. Die Umgebung ändert nur diese Rate:
+  ein Faktor je Raum oder Biom in der Kartendatei (Inhalt des Besitzers),
+  gesetzt beim Betreten.
+- Abgemeldete Figuren verbrauchen nichts: Rate auf 0 in
+  `at_post_unpuppet`, wieder an in `at_post_puppet`.
+- **Stufen** statt gleitender Abnahme: „satt“ hält eine Weile ohne
+  Abzüge, dann „hungrig“ mit mäßigen Abzügen, dann stärkere, bis zum
+  Boden von 50 %. Meldung nur beim Wechsel der Stufe, die Stufe steht in
+  `spielstand`. Zahlen und Namen der Stufen bestimmt der Besitzer.
+- **Hunger** senkt Stärke, Konstitution und Geschicklichkeit, **Durst**
+  Intelligenz, Macht und Charisma; Größe bleibt. Gebaut über den
+  Multiplikator `mult` der Charakteristiken (heute überall 1). Fertigkeiten,
+  Trefferpunkte, Magiepunkte und Schadensbonus folgen von selbst, weil sie
+  aus `.value` gerechnet werden (`world/traits.py`). Folge: Die höchsten
+  Trefferpunkte sinken mit der Konstitution; bei Fertigkeiten sinkt nur
+  der Anteil aus den Charakteristiken.
+- Einfache Nahrung gibt es zu kaufen und zu finden, gute nur von Köchen.
 
 **Kleine offene Punkte:** eine Meldung, wenn ein Gegner erscheint; ein
 Befehl für Builder, der Bestände, Wartezeiten und den Plan der Resets
 zeigt (Name entscheidet der Besitzer); Gegner, die umherlaufen (nur im
-Revier); eine Probe beim Klettern; der Wirt.
+Revier); eine Probe beim Klettern. Der Wirt steht jetzt im Fahrplan.
 
 **Für später:** Bestände und Vorkommen in der Wildnis (feste Objekte,
 `preserve_items` an; vorher am Server prüfen, siehe Paket 2); die Wildnis
@@ -1516,6 +1543,34 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Gilden, zweiter Teil (12.12.2026; Plan und Tabellen in
+  `docs/rohstoffe.md`): Fünf Gilden mit Marke in der Gruppe `gilde`:
+  Jägergilde (`jäger`), Schneider (`schneider`), Schmiede (`schmiede`),
+  Köche (`köche`), Alchemisten (`alchemisten`). Eine Gilde hat ein oder
+  mehrere Sammelhandwerke und genau ein Herstellungshandwerk. Grundsatz:
+  Die Grundstufe kommt aus eigener Hand, höhere Stufen gibt es nur mit
+  anderen Gilden; die Lieferungen zwischen den Gilden stehen in
+  `docs/rohstoffe.md`, Schneider und Köche liefern auch. Grundprodukte:
+  Jägergilde Leder und Fernwaffen (auch die Schleuder), Schneider Rüstung
+  aus Stoff und Leder und Kleidung, Schmiede Waffen und Rüstungen (Metall,
+  Nahkampfwaffen aus Holz, Schilde), Köche Speisen und Getränke gegen
+  Hunger und Durst, Alchemisten Heil- und Magietränke, Buffs und Boosts.
+  Sammelverben: `verwerte` und `hacke` (Jägergilde), `schürfe` (Schmiede,
+  auch Salz), `ernte` (Köche: Gemüse, Beeren, einige Kräuter), `pflücke`
+  (Alchemisten). Die neuen Sammelbefehle kommen erst mit den Vorkommen.
+  `zerlege` nur für Stücke der eigenen Gilde (Idee des Besitzers);
+  `fertigkeiten` zeigt nur die Handwerke der eigenen Gilden. Einfache
+  Nahrung lässt sich an vielen Stellen kaufen oder finden, Zutaten nicht;
+  wirklich gute Nahrung kommt nur von Köchen.
+
+- Hunger und Durst (12.12.2026, Idee des Besitzers): Jede Tat verbraucht
+  Sättigung und Wasser, die Umgebung ändert den Verbrauch. Hunger senkt
+  die körperlichen Charakteristiken, Durst die geistigen, ganz ausgehungert
+  oder verdurstet bleiben 50 %. In Stufen, nicht gleitend: „satt“ hält
+  eine Weile ohne Abzüge, „hungrig“ bringt mäßige Abzüge und so weiter.
+  Taten ziehen sofort ab, statt erst gesammelt und beim nächsten Takt
+  abgezogen zu werden.
 
 - Gilden und Handwerke (12.12.2026): Jedes Handwerk ist eine Gilde, auch
   Jagen. Später wählt man höchstens zwei, und zwar im **Gespräch** mit

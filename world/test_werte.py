@@ -166,8 +166,16 @@ class TestValues(NeutralTexts, EvenniaCommandTest):
         text = self.call(CmdFertigkeiten(), "")
         self.assertIn("Ausweichen         48 %  Lehrling", text)
         self.assertIn("Persönliche Magie  24 %  Anfänger", text)
-        self.assertEqual(text.count("%"), len(regeln.SKILLS) + len(regeln.CRAFTS))
-        # darunter das Handwerk, das bei null beginnt
+        # ohne Gilde kein Handwerk
+        self.assertEqual(text.count("%"), len(regeln.SKILLS))
+        self.assertIn("Gilden: keine", text)
+        self.assertNotIn("Handwerk", text)
+        # darunter die Handwerke der eigenen Gilden, die bei null beginnen
+        self.char1.tags.add("schmiede", category="gilde")
+        self.char1.tags.add("jäger", category="gilde")
+        text = self.call(CmdFertigkeiten(), "")
+        self.assertEqual(text.count("%"), len(regeln.SKILLS) + 1)
+        self.assertIn("Gilden: Jägergilde und Schmiede", text)
         self.assertIn("Handwerk  Wert  Erfahrung", text)
         self.assertIn("Jagen      0 %  0 von 1", text)
         self.char1.db.crafts = {"hunting": (23, 2)}

@@ -472,6 +472,34 @@ class Character(ObjectParent, DefaultCharacter):
             trait.base = new_value
         return ""
 
+    # Gilden. Die Mitgliedschaft ist eine Marke an der Figur in der Gruppe
+    # `regeln.GUILD_CATEGORY`; Befehle einer Gilde sperren sich mit
+    # `regeln.guild_lock` gegen alle anderen.
+
+    def guilds(self):
+        """
+        Nennt die Gilden, in denen die Figur ist.
+
+        Returns:
+            list: Schlüssel von `regeln.GUILDS`, in deren Reihenfolge.
+
+        """
+        tags = self.tags.get(category=regeln.GUILD_CATEGORY, return_list=True)
+        return [key for key in regeln.GUILDS if key in tags]
+
+    def in_guild(self, guild):
+        """
+        Sagt, ob die Figur in einer Gilde ist.
+
+        Args:
+            guild (str): Ein Schlüssel von `regeln.GUILDS`.
+
+        Returns:
+            bool: Ob sie die Marke der Gilde trägt.
+
+        """
+        return self.tags.has(guild, category=regeln.GUILD_CATEGORY)
+
     # Handwerk. Diese Fertigkeiten beginnen bei null und wachsen durch
     # Gebrauch. `self.db.crafts` hält je Handwerk den Wert in Prozent und
     # die für das nächste Prozent gesammelte Erfahrung; ein Handwerk, das
