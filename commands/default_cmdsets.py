@@ -31,6 +31,7 @@ from .durchgaenge import DurchgaengeCmdSet
 from .figuren import CmdErschaffe, CmdSpiele
 from .handwerk import HandwerkCmdSet
 from .kampf import KampfCmdSet
+from .versorgung import VersorgungCmdSet
 from .werte import WerteCmdSet
 
 
@@ -60,6 +61,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(KampfCmdSet)
         self.add(HandwerkCmdSet)
         self.add(DurchgaengeCmdSet)
+        self.add(VersorgungCmdSet)
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):

@@ -19,6 +19,7 @@ from commands.ausruestung import CmdAusruestung, CmdEntferne, CmdRueste
 from commands.default_cmdsets import CharacterCmdSet
 from commands.handwerk import CmdVerwerte, CmdZerlege
 from commands.kampf import CmdAttackiere, CmdAufgeben
+from commands.versorgung import CmdIss, CmdTrink
 from commands.werte import (
     CmdAttribute,
     CmdCharakteristiken,
@@ -55,6 +56,8 @@ class TestCommands(SimpleTestCase):
             "aufgeben": (CmdAufgeben, ["aufg"]),
             "verwerte": (CmdVerwerte, None),
             "zerlege": (CmdZerlege, None),
+            "iss": (CmdIss, ["esse"]),
+            "trink": (CmdTrink, ["trinke"]),
         }
         for key, (cls, aliases) in expected.items():
             with self.subTest(command=key):

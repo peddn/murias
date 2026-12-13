@@ -41,7 +41,8 @@ def _values(*numbers):
 
 
 # Die spielbaren Völker. `desc` ist der Satz, den das Menü der Erschaffung
-# bei der Wahl zeigt; den Text schreibt der Besitzer. `start` sind die Werte, mit denen die Erschaffung
+# bei der Wahl zeigt; ein einfacher, sachlicher Text, den der Besitzer
+# überschreibt. `start` sind die Werte, mit denen die Erschaffung
 # beginnt, `points` die Punkte, die der Spieler darauf verteilt, `minimum`
 # und `maximum` die Grenzen bei der Erschaffung. Menschen beginnen überall
 # niedrig und formen sich frei; Elfen beginnen bei ihren Durchschnittswerten
@@ -50,7 +51,7 @@ FOLKS = {
     "mensch": Folk(
         name="Mensch",
         plural="Menschen",
-        desc="(Beschreibung fehlt.)",
+        desc="Menschen beginnen überall gleich und verteilen viele Punkte frei.",
         start=_values(8, 8, 8, 8, 8, 8, 8),
         points=40,
         minimum=_values(3, 3, 3, 8, 8, 3, 3),
@@ -59,7 +60,8 @@ FOLKS = {
     "elf": Folk(
         name="Elf",
         plural="Elfen",
-        desc="(Beschreibung fehlt.)",
+        desc="Elfen sind gewandt und haben viel Seelenkraft, aber wenig Spielraum bei der"
+        " Erschaffung.",
         start=_values(10, 11, 17, 10, 17, 13, 11),
         points=10,
         minimum=_values(5, 3, 9, 5, 9, 8, 3),
@@ -913,3 +915,150 @@ def gear_guild(material, ranged=False):
     if material in TAILOR_MATERIALS:
         return TAILORS
     return SMITHS
+
+
+# Hunger und Durst. Zwei Vorräte an der Spielerfigur, Sättigung ("food")
+# und Wasser ("water"), je von NEED_MAX (voll) bis 0. Sie sinken mit der
+# Zeit, solange jemand die Figur spielt, und mit jeder Tat. Je Stufe sinken
+# die Charakteristiken des Vorrats auf einen Anteil (Multiplikator):
+# Hunger trifft die körperlichen, Durst die geistigen; die Größe bleibt.
+# Je Stufe: ab welchem Stand sie gilt, ihr Name, der Anteil, die Meldung,
+# wenn man in sie abrutscht, und die, wenn man aus einer schlechteren in
+# sie zurückkommt (None: kommt nicht vor).
+NEED_MAX = 100
+NEEDS = {
+    "food": {
+        "name": "Hunger",
+        # in so vielen Sekunden Spielzeit von voll auf leer: satt hält
+        # 30 Minuten, ausgehungert nach 2 Stunden
+        "seconds": 7200,
+        "characteristics": ("str", "con", "dex"),
+        "stages": (
+            (75, "satt", 1.0, None, "Du bist satt."),
+            (40, "hungrig", 0.9, "Du wirst hungrig.", "Du bist nur noch hungrig."),
+            (1, "sehr hungrig", 0.75, "Du bist sehr hungrig.", "Du bist nur noch sehr hungrig."),
+            (0, "ausgehungert", 0.5, "Du bist ausgehungert.", None),
+        ),
+    },
+    "water": {
+        "name": "Durst",
+        # anderthalbmal so schnell: durstig nach 20 Minuten, ausgedörrt nach 80
+        "seconds": 4800,
+        "characteristics": ("int", "pow", "cha"),
+        "stages": (
+            (75, "kein Durst", 1.0, None, "Dein Durst ist gestillt."),
+            (40, "durstig", 0.9, "Du wirst durstig.", "Du bist nur noch durstig."),
+            (1, "sehr durstig", 0.75, "Du bist sehr durstig.", "Du bist nur noch sehr durstig."),
+            (0, "ausgedörrt", 0.5, "Du bist ausgedörrt.", None),
+        ),
+    },
+}
+# Was eine Tat zusätzlich kostet, in Sekunden Grundverbrauch: Gehen kaum
+# etwas, Sammeln etwas, jede Kampfrunde (alle COMBAT_ROUND Sekunden) so
+# viel, dass Dauerkampf dreimal so schnell zehrt.
+NEED_ACTIONS = {"walk": 5, "gather": 60, "combat_round": 6}
+# Alle so viele Sekunden prüft die Figur, ob sich eine Stufe geändert hat.
+NEED_CHECK = 30
+
+
+def need_rate(key, factor=1.0):
+    """
+    Wie schnell ein Vorrat sinkt, solange jemand die Figur spielt.
+
+    Args:
+        key (str): "food" oder "water".
+        factor (float, optional): Der Faktor der Umgebung; 2 heißt doppelt
+            so schnell.
+
+    Returns:
+        float: Die Änderung je Sekunde, negativ.
+
+    """
+    return -NEED_MAX / NEEDS[key]["seconds"] * factor
+
+
+def need_cost(key, action, factor=1.0):
+    """
+    Was eine Tat von einem Vorrat abzieht.
+
+    Args:
+        key (str): "food" oder "water".
+        action (str): Ein Schlüssel von NEED_ACTIONS.
+        factor (float, optional): Der Faktor der Umgebung.
+
+    Returns:
+        float: Der Abzug, positiv.
+
+    """
+    return NEED_ACTIONS[action] * -need_rate(key, factor)
+
+
+def need_stage(key, value):
+    """
+    Die Stufe eines Vorrats bei einem Stand.
+
+    Args:
+        key (str): "food" oder "water".
+        value (float): Der Stand, 0 bis NEED_MAX.
+
+    Returns:
+        int: Die Nummer der Stufe in `NEEDS[key]["stages"]`, 0 ist die
+        beste.
+
+    """
+    stages = NEEDS[key]["stages"]
+    for index, stage in enumerate(stages):
+        if value >= stage[0]:
+            return index
+    return len(stages) - 1
+
+
+# Wirkungen von Essen und Tränken (Paket 7). Ein Ding kann im Attribut
+# `effect` eine Wirkung tragen, etwa
+#     {"name": "gestärkt", "duration": 3600, "stats": {"str": 1},
+#      "needs": {"food": 0.5}, "regen": {"hp": 1}}
+# `stats` erhöht Charakteristiken oder Fertigkeiten um eine feste Zahl,
+# `needs` ändert das Tempo von Hunger oder Durst (0.5 heißt halb so
+# schnell), `regen` gibt alle EFFECT_TICK Sekunden Trefferpunkte ("hp")
+# oder Magiepunkte ("mp"). Die Dauer zählt nur in Spielzeit. Eine Figur hat
+# höchstens EFFECT_SLOTS Wirkungen zugleich.
+EFFECT_SLOTS = 3
+EFFECT_TICK = 10
+
+
+def effect_mods(effects):
+    """
+    Fasst zusammen, was laufende Wirkungen an den Werten ändern.
+
+    Args:
+        effects (list): Die Wirkungen, je ein Wörterbuch wie oben.
+
+    Returns:
+        tuple: `(stats, needs)`: je Wert die Summe der Zuschläge, je Vorrat
+        das Produkt der Faktoren.
+
+    """
+    stats, needs = {}, {}
+    for effect in effects:
+        for key, amount in (effect.get("stats") or {}).items():
+            stats[key] = stats.get(key, 0) + amount
+        for key, factor in (effect.get("needs") or {}).items():
+            needs[key] = needs.get(key, 1.0) * factor
+    return stats, needs
+
+
+def is_full(amount, current):
+    """
+    Sagt, ob man etwas nicht mehr essen oder trinken kann, weil der Vorrat
+    voll ist. Was den Vorrat gar nicht füllt (Menge 0, etwa ein Trank ohne
+    Durstwert), geht immer.
+
+    Args:
+        amount (float): Wie viel das Ding den Vorrat füllt.
+        current (float): Der jetzige Stand des Vorrats.
+
+    Returns:
+        bool: Ob es nicht mehr hineingeht.
+
+    """
+    return amount > 0 and current >= NEED_MAX - 1

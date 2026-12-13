@@ -134,6 +134,15 @@ und Schilde. Die Regel steht in `regeln.gear_guild`; die Gilde eines
 Stücks folgt aus seinem Rohstoff und steht nicht in der Datenbank, deshalb
 gilt sie auch für Stücke, die schon im Spiel liegen.
 
+## Wirkungen
+
+Was die Köche und Alchemisten herstellen, kann eine Wirkung haben
+(Paket 7, gebaut; Beschreibung in `docs/offene-punkte.md`). Beide teilen
+sich dieselben drei Plätze: die Köche mit langen, milden Wirkungen, die
+Alchemisten mit kurzen, starken. Ob ein Trank Durst stillt (und damit
+ohne Durst nicht zu trinken ist), legt jeder Trank selbst fest
+(`hydration`).
+
 ## Noch zu klären
 
 - Namen und Verben der Herstellung für Jägergilde und Schneider; `koche`,

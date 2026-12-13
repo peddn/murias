@@ -10,7 +10,7 @@ seine Vorkommen je Art zu Sätzen zusammen, je nach Betrachter:
 - Wer ein Vorkommen dieser Art nicht erkennt, liest den nichtssagenden
   Satz (`unknown`). Beide Sätze dürfen nebeneinander stehen.
 
-Die Sätze schreibt der Besitzer; die Einträge hier sind Platzhalter. Eine
+Die Sätze sind einfache, sachliche Texte; der Besitzer überschreibt sie. Eine
 neue Art: ein Eintrag in ARTEN, dann im Prototyp des Vorkommens `kind` auf
 ihren Schlüssel setzen.
 
@@ -19,13 +19,10 @@ ihren Schlüssel setzen.
 from evennia.utils.utils import iter_to_str
 
 ARTEN = {
-    "holz": {"known": "(Satz für Kenner fehlt: {liste}.)", "unknown": "(Satz für Fremde fehlt.)"},
-    "erz": {"known": "(Satz für Kenner fehlt: {liste}.)", "unknown": "(Satz für Fremde fehlt.)"},
-    "kraut": {"known": "(Satz für Kenner fehlt: {liste}.)", "unknown": "(Satz für Fremde fehlt.)"},
-    "gemuese": {
-        "known": "(Satz für Kenner fehlt: {liste}.)",
-        "unknown": "(Satz für Fremde fehlt.)",
-    },
+    "holz": {"known": "Hier lässt sich Holz schlagen: {liste}.", "unknown": "Hier stehen Bäume."},
+    "erz": {"known": "Hier steht Erz an: {liste}.", "unknown": "Das Gestein hier ist rau."},
+    "kraut": {"known": "Hier wachsen Kräuter: {liste}.", "unknown": "Hier wächst Grünzeug."},
+    "gemuese": {"known": "Hier wächst Essbares: {liste}.", "unknown": "Hier wachsen Pflanzen."},
 }
 
 

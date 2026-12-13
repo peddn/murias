@@ -70,6 +70,7 @@ class CmdVerwerte(Command):
         prototype_key, _word = corpse.db.harvest
         before, _xp = caller.craft_state("hunting")
         outcome = caller.craft_test("hunting")
+        caller.spend("gather")
         corpse.harvested()
         if outcome == regeln.FUMBLE:
             # ein Schnitt, der nie tötet
@@ -194,6 +195,7 @@ class GatherCommand(Command):
         craft = rule["craft"]
         before, _xp = caller.craft_state(craft)
         outcome = caller.craft_test(craft)
+        caller.spend("gather")
         product_key = deposit.yields
         # erst melden, dann löschen: Der Verwalter liest die Marke des Bestands
         bestaende.note_death(deposit)

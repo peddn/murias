@@ -332,6 +332,8 @@ def run_round(room):
             attacker.ndb.combat_stunned = False
             attacker.msg("Du fängst dich wieder.")
             continue
+        # eine Kampfrunde zehrt an Sättigung und Wasser (nur bei Spielerfiguren)
+        attacker.spend("combat_round")
         _attack(attacker, victim, room, defences)
     return bool(fighters(room))
 

@@ -55,6 +55,13 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   Contrib `crafting` markiert. Gilden sind Marken an der Figur; Plan für
   Gilden, Rohstoffe und Handel in `docs/rohstoffe.md`. Dazu die
   Sammelbefehle `hacke`, `schürfe`, `pflücke` und `ernte` für Vorkommen.
+- Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
+  jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
+  (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.
+  Die Zahlen stehen in `world/regeln.py` (`NEEDS`).
+- `world/wirkungen.py` – Wirkungen von Essen und Tränken über Evennias
+  Contrib `rpg/buffs`: Zuschläge auf Werte, langsamerer Hunger, Heilung
+  über die Zeit; höchstens drei zugleich, nur in Spielzeit.
 - `typeclasses/deposits.py` und `world/vorkommen.py` – Vorkommen: Rohstoffe
   im Raum, die nur Mitglieder ihrer Gilden erkennen; der Raum zeigt sie
   als Sätze je Art. Sie wachsen über die Bestände nach.
