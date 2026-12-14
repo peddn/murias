@@ -68,6 +68,9 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   von Auslösern (angesprochen, gesagt, betritt, bekommt, angegriffen) mit
   einfachen Abläufen (sagt, tut, pause, gibt, greift_an) in ihrer Klasse
   unter `world/nereid/npcs/`; die Anleitung steht in `world/npcs.py`.
+- `typeclasses/money.py` – Geld als Ding: ein Haufen mit Betrag („300
+  Lapis“), der mit anderem Geld am selben Ort verschmilzt und sich mit
+  einer Zahl teilen lässt (`gib wirt 250 lapis`).
 - Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
   jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
   (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.

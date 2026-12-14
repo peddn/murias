@@ -465,6 +465,19 @@ for _name, _piece in _ARMOUR_PIECES.items():
 # sollte stehen bleiben, er sagt dem Spieler, wozu das Ding taugt.
 # ----------------------------------------------------------------------
 
+# Geld (`typeclasses/money.py`): ein Haufen mit Betrag, der mit anderem
+# Geld am selben Ort verschmilzt und sich mit einer Zahl teilen lässt
+# (`gib wirt 250 lapis`). Die Währung heißt vorerst Lapis (Entscheidung
+# des Besitzers, 14.12.2026).
+LAPIS = {
+    "typeclass": "typeclasses.money.Money",
+    "key": "Lapis",
+    "gender": "m",
+    "plural": "Lapis",
+    "desc": "Lapis. Damit wird bezahlt.",
+    "amount": 1,
+}
+
 EDELSTEIN = {
     "typeclass": "typeclasses.objects.Object",
     "key": "Edelstein",

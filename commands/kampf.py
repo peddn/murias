@@ -124,13 +124,15 @@ class CmdPluendere(Command):
         if not isinstance(corpse, Corpse):
             self.msg(f"{kampf.cap(named(corpse, caller))} lässt sich nicht plündern.")
             return
-        taken = [
-            item for item in corpse.contents if item.move_to(caller, quiet=True, move_type="get")
-        ]
+        # benannt vor dem Nehmen: Geld verschmilzt mit dem, das man schon hat
+        found = list(corpse.contents)
+        names = iter_to_str(numbered_names(found, caller, case="akk"), endsep=" und")
+        taken = [item for item in found if item.move_to(caller, quiet=True, move_type="get")]
         if not taken:
             self.msg("Die Leiche hat nichts bei sich.")
             return
-        names = iter_to_str(numbered_names(taken, caller, case="akk"), endsep=" und")
+        if len(taken) != len(found):
+            names = iter_to_str(numbered_names(taken, caller, case="akk"), endsep=" und")
         self.msg(f"Du plünderst die Leiche und nimmst {names}.")
         caller.location.msg_contents(
             f"{kampf.cap(named(caller, None))} plündert eine Leiche.", exclude=caller
