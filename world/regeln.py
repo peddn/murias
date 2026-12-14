@@ -302,6 +302,13 @@ GATHER_QUALITY = {CRITICAL: "erstklassig", SUCCESS: "", FAILURE: "minderwertig"}
 # Herstellen dauert: Ein Rezept läuft in Schritten ab, über CRAFT_DURATION
 # Sekunden verteilt, wenn es keine eigene Dauer nennt.
 CRAFT_DURATION = 10
+# Herstellen bringt Erfahrung für die Stufe der Figur, Sammeln und
+# Verwerten nicht (Entscheidung des Besitzers, 14.12.2026). Jedes Rezept
+# hat einen Wert und eine Stufe wie ein Gegner; ohne Angabe diese. Die
+# Werte liegen unter denen passender Gegner (eine Ratte ist 5 wert), damit
+# Kämpfen der schnellere Weg bleibt.
+RECIPE_XP = 2
+RECIPE_LEVEL = 1
 CRAFTING = {
     "gerbe": {"craft": "huntcraft", "guild": HUNTERS, "infinitive": "gerben", "you": "gerbst"},
     "fertige": {
@@ -829,6 +836,28 @@ def xp_award(value, opponent_level, level, sharers=1):
         return 0
     tenths = max(1, 10 - XP_DROP_PER_LEVEL * max(0, level - opponent_level))
     return max(1, round(value * tenths / (10 * sharers)))
+
+
+def recipe_xp(outcome, value, recipe_level, level):
+    """
+    Berechnet, wie viel Erfahrung für die Stufe ein hergestelltes Stück
+    bringt. Es zählt nur, was gelungen ist; ein minderwertiges Stück oder
+    ein Patzer bringt nichts. Wie bei Gegnern ist ein Rezept je Stufe, die
+    es unter der Figur liegt, weniger wert, mindestens ein Zehntel.
+
+    Args:
+        outcome (str): Der Ausgang der Probe.
+        value (int): Was das Rezept wert ist.
+        recipe_level (int): Die Stufe des Rezepts.
+        level (int): Die Stufe der Figur.
+
+    Returns:
+        int: Die Erfahrung.
+
+    """
+    if outcome not in (CRITICAL, SUCCESS):
+        return 0
+    return xp_award(value, recipe_level, level)
 
 
 def xp_loss(xp):

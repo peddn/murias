@@ -141,6 +141,11 @@ Mitglieder seiner Gilde im Raum, die genau sehen, was geschieht, und
 eine nichtssagende für alle anderen. Wer `abbrechen` eingibt, weggeht
 oder in einen Kampf gerät, hört auf und behält die Zutaten.
 
+Ein gelungenes Stück bringt Erfahrung für die Stufe der Figur, Sammeln
+und Verwerten nicht (entschieden, 14.12.2026). Jedes Rezept hat dafür
+einen Wert und eine Stufe (`xp_value`, `level`); wer über der Stufe des
+Rezepts steht, bekommt weniger.
+
 Zutaten und Werkzeug trägt man bei sich, die Werkstatt steht im Raum.
 Eine Probe auf das Handwerk entscheidet über die Güte, wie beim Sammeln:
 kritisch erstklassig, Erfolg normal, Fehlschlag minderwertig, Patzer
@@ -163,8 +168,8 @@ Ausrüstung vorerst nur im Namen (entschieden).
 **Was der Besitzer schreibt** (bisher einfache Vorlagen):
 
 - die Rezepte in `world/rezepte.py`: je Rezept eine kleine Klasse mit
-  Verb, Zutaten, Werkzeug, Werkstatt, Prototyp des Erzeugnisses und
-  Dauer (`duration`);
+  Verb, Zutaten, Werkzeug, Werkstatt, Prototyp des Erzeugnisses,
+  Dauer (`duration`), Erfahrungswert und Stufe (`xp_value`, `level`);
 - die Meldungen der Schritte, dort in `STEPS` je Verb oder mit `steps`
   je Rezept, immer in drei Fassungen;
 - die Erzeugnisse, das Werkzeug (`KOCHTOPF`, `KESSEL`, `NAEHNADEL`,
