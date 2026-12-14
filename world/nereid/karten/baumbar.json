@@ -1,16 +1,98 @@
 {
   "format": "murias-karten",
-  "version": 1,
+  "version": 8,
+  "templates": [
+    {
+      "name": "Keller",
+      "key": "Keller",
+      "desc": "Das ist also der Keller der Baumbar. Der mit Steinen gepflasterte Boden scheint schon länger nciht mehr gefegt worden zu sein. Die Decke besteht aus den Wurzeln des Baumes und die Wände, die von hier nicht allzu gut erkennbar sind, scheinen ebenso aus lebenden Wurzeln zu bestehen.",
+      "details": [
+        {
+          "words": [
+            "boden",
+            "stein",
+            "steine"
+          ],
+          "text": "Der Boden besteht aus gepflasterten flachen Findlingen, die kunstvoll zu einem erstaunlich flachen Boden kombiniert worden sind. Eine deutliche Staubschicht lässt vermuten, dass sich schon länger niemand mehr heruntergetraut hat."
+        },
+        {
+          "words": [
+            "staub",
+            "staubschicht",
+            "schicht"
+          ],
+          "text": "Eine Schicht Staub, die darauf hindeutet, dass hier schon länger niemand mehr gefegt hat."
+        },
+        {
+          "words": [
+            "decke",
+            "wurzeln"
+          ],
+          "text": "Die Decke besteht aus den lebenden Wurzeln des Baumes. "
+        }
+      ]
+    },
+    {
+      "name": "Rattenhöhle",
+      "key": "Rattenhöhle",
+      "desc": "Du stehst in einem schmalen Gang, der einfach so in das Erdreich gegraben wurde.",
+      "details": [
+        {
+          "words": [
+            "erde",
+            "erdreich",
+            "boden"
+          ],
+          "text": "Der Gang wurde einfach in das Erdreich gegraben. Du erkennst hier und da Kratzspuren, was dich vermuten lässt, dass derjenige, der die Höle gegraben hat, nicht allzu klein war. Bei diesem Gedanken läuft es dir kalt den Rücken herunter."
+        }
+      ]
+    }
+  ],
+  "stocks": [
+    {
+      "territory": "keller_01",
+      "prototype": "FLEDERMAUS",
+      "count": 3,
+      "delay": 300
+    },
+    {
+      "territory": "keller_01",
+      "prototype": "RATTE",
+      "count": 2,
+      "delay": 300
+    },
+    {
+      "territory": "keller_02",
+      "prototype": "RIESENTAUSENDFUESSLER",
+      "count": 1,
+      "delay": 300
+    },
+    {
+      "territory": "keller_02",
+      "prototype": "RIESENASSEL",
+      "count": 3,
+      "delay": 300
+    }
+  ],
   "maps": [
     {
       "zcoord": "baumbar",
+      "reset": 60,
       "rooms": [
         {
           "x": 0,
           "y": 1,
           "key": "Baumbar",
           "desc": "Du stehst in der berühmten Baumbar.",
-          "details": []
+          "details": [],
+          "messages": [
+            "Heiteres Lachen und Gesprächsfetzen dringen von den anderen Tischen zu dir.",
+            "Der Boden knarzt an manchen Stellen, wenn man darüber läuft.",
+            "KLIRR! Irgendwo hat ein Gast wohl etwas zerbrochen.",
+            "Die Klingel an der Tür klingelt, als ein neuer Gast die Bar betritt."
+          ],
+          "territory": "baumbar",
+          "typeclass": "world.nereid.raeume.baumbar.Bretterraum"
         }
       ],
       "transitions": [
@@ -37,25 +119,58 @@
       "zcoord": "baumbar_keller",
       "rooms": [
         {
+          "x": 2,
+          "y": 3,
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Keller",
+          "territory": "keller_01"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Keller",
+          "territory": "keller_01"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Keller",
+          "territory": "keller_01"
+        },
+        {
           "x": 0,
           "y": 1,
-          "key": "Kellerraum 1",
-          "desc": "(Beschreibung fehlt.)",
-          "details": []
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Keller",
+          "territory": "keller_01"
         },
         {
           "x": 1,
           "y": 1,
-          "key": "Kellerraum 2",
-          "desc": "(Beschreibung fehlt.)",
-          "details": []
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Keller",
+          "territory": "keller_01"
         },
         {
           "x": 2,
           "y": 1,
-          "key": "Kellerraum 3",
-          "desc": "(Beschreibung fehlt.)",
-          "details": []
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Keller",
+          "territory": "keller_01"
         }
       ],
       "transitions": [
@@ -82,9 +197,24 @@
       ],
       "links": [
         {
+          "gx": 4,
+          "gy": 5,
+          "symbol": "|"
+        },
+        {
+          "gx": 5,
+          "gy": 4,
+          "symbol": "-"
+        },
+        {
           "gx": 0,
           "gy": 3,
           "symbol": "u"
+        },
+        {
+          "gx": 4,
+          "gy": 3,
+          "symbol": "|"
         },
         {
           "gx": 1,
@@ -99,7 +229,14 @@
         {
           "gx": 4,
           "gy": 1,
-          "symbol": "d"
+          "symbol": "d",
+          "feature": "passage",
+          "commands": [
+            "klettere loch runter"
+          ],
+          "text_self": "Mit weichen Knien kletterst du das Loch hinab.",
+          "text_others": "{Wer} klettert das loch hinunter.",
+          "text_arrive": "{Wer} klettert aus den Loch in der Decke heraus."
         }
       ]
     },
@@ -107,25 +244,69 @@
       "zcoord": "baumbar_gaenge",
       "rooms": [
         {
+          "x": 1,
+          "y": 2,
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Rattenhöhle"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Rattenhöhle"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Rattenhöhle"
+        },
+        {
           "x": 0,
           "y": 0,
-          "key": "Gang 1",
-          "desc": "(Beschreibung fehlt.)",
-          "details": []
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Rattenhöhle",
+          "territory": "keller_02"
         },
         {
           "x": 1,
           "y": 0,
-          "key": "Gang 2",
-          "desc": "(Beschreibung fehlt.)",
-          "details": []
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Rattenhöhle",
+          "territory": "keller_02"
         },
         {
           "x": 2,
           "y": 0,
-          "key": "Höhle",
-          "desc": "(Beschreibung fehlt.)",
-          "details": []
+          "key": "",
+          "desc": "",
+          "details": [],
+          "template": "Rattenhöhle",
+          "territory": "keller_02",
+          "fixed": [
+            {
+              "prototype": "RATTENSOLDAT",
+              "delay": 600
+            },
+            {
+              "prototype": "RATTENSOLDAT",
+              "delay": 600
+            },
+            {
+              "prototype": "RIESENSPINNE",
+              "delay": 600
+            }
+          ]
         }
       ],
       "transitions": [
@@ -142,9 +323,36 @@
       ],
       "links": [
         {
+          "gx": 3,
+          "gy": 4,
+          "symbol": "-",
+          "feature": "door",
+          "locked": true,
+          "noun": "Holztür",
+          "key": "kellertuer",
+          "desc": "Eine stabile Holztür mit schweren Eisenbeschlägen."
+        },
+        {
+          "gx": 2,
+          "gy": 3,
+          "symbol": "|"
+        },
+        {
           "gx": 0,
           "gy": 1,
-          "symbol": "u"
+          "symbol": "u",
+          "feature": "passage",
+          "commands": [
+            "klettere loch rauf"
+          ],
+          "text_self": "Du kletterst durch das Loch in der Decke.",
+          "text_others": "{Wer} klettert durch das Loch.",
+          "text_arrive": "{Wer} klettert aus dem Loch im Boden."
+        },
+        {
+          "gx": 2,
+          "gy": 1,
+          "symbol": "|"
         },
         {
           "gx": 1,
