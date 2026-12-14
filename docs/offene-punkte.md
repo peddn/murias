@@ -1600,6 +1600,15 @@ Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
 
 ## 4. Beiträge an Evennia
 
+**Für den Beitrag des Contribs `german` gesondert zu entscheiden**
+(14.12.2026): `nimm`, `leg` und `gib` kennen „Haufen“ (ein Ding mit
+`split_off(zahl)`, in *murias* das Geld). Das ist nichts Sprachliches,
+und Evennias eigene `get`, `drop` und `give` kennen es nicht; ein Prüfer
+dort könnte danach fragen. Die Änderung ist ein eigener Commit
+(peddn/evennia#19) und lässt sich für den Beitrag herauslassen oder
+getrennt begründen. Nebenwirkung im Spiel: Die englischen Befehle teilen
+nicht, `get 50 lapis` nimmt den ganzen Haufen.
+
 Zwei weitere Fehler in Evennia, beim Bauen von `kürzel` gesehen, nicht
 behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
 
@@ -1836,6 +1845,11 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Das Teilen von Haufen bleibt im Contrib `german`** (14.12.2026), als
+  Haken in `nimm`, `leg` und `gib`, und wird nicht in *murias* durch
+  eigene Fassungen der drei Befehle ersetzt. Das Contrib weiß dabei nichts
+  von *murias* oder Geld; der Geldhaufen selbst steht in *murias*.
 
 - **NPCs und Geld** (14.12.2026): Mit NPCs spricht man über `sag` und
   `sag zu`, nicht über ein `frage`. Jeder NPC kann sowohl auf alles
