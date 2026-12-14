@@ -9,15 +9,147 @@ laufen über Evennias Contrib `game_systems/crafting`: Der Befehl übergibt
 alles, was die Figur trägt, und die Werkstätten im Raum; das Rezept sucht
 sich Zutaten und Werkzeug heraus.
 
+Herstellen dauert: Der Vorgang (`Making`) zeigt die Schritte des Rezepts
+über dessen Dauer verteilt, dem Hersteller, den Mitgliedern seiner Gilde
+im Raum genau und allen anderen nichtssagend. Erst am Ende fällt die
+Probe. `abbrechen` hört vorher auf.
+
 """
 
 from evennia import CmdSet
 from evennia.contrib.base_systems.german.german import named
-from evennia.utils.utils import iter_to_str
+from evennia.utils.utils import delay, iter_to_str
 
 from world import regeln, rezepte
 
 from .command import Command
+
+
+class Making:
+    """
+    Ein laufender Herstellungsvorgang. Er hängt an der Figur
+    (`caller.ndb.making`), zeigt die Schritte des Rezepts in gleichen
+    Abständen über dessen Dauer und lässt am Ende das Rezept würfeln.
+    Zutaten werden erst dann verbraucht; ein Abbruch kostet nichts. Der
+    Vorgang liegt nur im Speicher: Ein Neustart des Servers beendet ihn.
+    """
+
+    def __init__(self, caller, recipe_class):
+        """
+        Args:
+            caller (Character): Wer herstellt.
+            recipe_class (type): Das Rezept, eine Unterklasse von
+                `rezepte.Recipe`.
+
+        """
+        self.caller = caller
+        self.recipe_class = recipe_class
+        self.room = caller.location
+        self.steps = recipe_class.step_texts()
+        self.interval = recipe_class.duration / max(len(self.steps), 1)
+        self.index = 0
+        self.task = None
+
+    def recipe(self):
+        """
+        Baut das Rezept mit dem, was gerade da ist: allem, was die Figur
+        trägt, und aus dem Raum nur den Werkstätten des Rezepts.
+
+        Returns:
+            Recipe: Das Rezept, bereit zum Prüfen oder Herstellen.
+
+        """
+        caller = self.caller
+        workshops = [
+            obj
+            for obj in caller.location.contents
+            if any(
+                obj.tags.has(tag, category=regeln.TOOL_CATEGORY)
+                for tag in self.recipe_class.workshops
+            )
+        ]
+        return self.recipe_class(caller, *caller.contents, *workshops)
+
+    def start(self):
+        """Beginnt den Vorgang mit dem ersten Schritt."""
+        self.caller.ndb.making = self
+        self.advance()
+
+    def advance(self):
+        """
+        Der nächste Schritt, oder nach dem letzten das Ergebnis. Vorher
+        wird geprüft, ob die Figur noch am Platz ist, nicht kämpft und
+        alles Nötige noch hat.
+        """
+        self.task = None
+        caller = self.caller
+        if caller.ndb.making is not self:
+            return
+        if caller.location != self.room:
+            self.stop("Du bist nicht mehr an deinem Platz und brichst die Arbeit ab.")
+            return
+        if caller.in_combat():
+            self.stop("Im Kampf brichst du die Arbeit ab.")
+            return
+        if missing := self.recipe().missing():
+            self.stop(f"Dir fehlt jetzt: {', '.join(missing)}. Du brichst die Arbeit ab.")
+            return
+        if self.index < len(self.steps):
+            self.tell(*self.steps[self.index])
+            self.index += 1
+            self.task = delay(self.interval, self.advance)
+            return
+        self.finish()
+
+    def tell(self, you, member, other):
+        """
+        Zeigt einen Schritt: dem, der herstellt, die erste Meldung,
+        Mitgliedern der Gilde des Verbs im Raum die genaue, allen anderen
+        die nichtssagende.
+
+        Args:
+            you (str): Die Meldung für den, der herstellt.
+            member (str): Was Mitglieder der Gilde sehen, ohne den Namen.
+            other (str): Was alle anderen sehen, ohne den Namen.
+
+        """
+        caller = self.caller
+        caller.msg(you)
+        guild = regeln.CRAFTING[self.recipe_class.verb]["guild"]
+        for watcher in self.room.contents:
+            if watcher is caller or not hasattr(watcher, "in_guild"):
+                continue
+            name = named(caller, watcher)
+            text = member if watcher.in_guild(guild) else other
+            watcher.msg(f"{name[:1].upper()}{name[1:]} {text}")
+
+    def finish(self):
+        """Lässt das Rezept würfeln und rechnet Mühe und Fortschritt ab."""
+        caller = self.caller
+        del caller.ndb.making
+        craft = regeln.CRAFTING[self.recipe_class.verb]["craft"]
+        before, _xp = caller.craft_state(craft)
+        self.recipe().craft()
+        caller.spend(self.recipe_class.duration)
+        after, _xp = caller.craft_state(craft)
+        if after > before:
+            caller.msg(f"|y{regeln.CRAFTS[craft]} steigt auf {after} %.|n")
+
+    def stop(self, text=None):
+        """
+        Bricht den Vorgang ab; nichts ist verbraucht.
+
+        Args:
+            text (str, optional): Was die Figur dazu liest.
+
+        """
+        if self.task:
+            self.task.cancel()
+            self.task = None
+        if self.caller.ndb.making is self:
+            del self.caller.ndb.making
+        if text:
+            self.caller.msg(text)
 
 
 class CraftCommand(Command):
@@ -32,9 +164,8 @@ class CraftCommand(Command):
     auto_help = False
 
     def func(self):
-        """Zeigt die Rezepte des Verbs oder stellt eines her."""
+        """Zeigt die Rezepte des Verbs oder beginnt, eines herzustellen."""
         caller = self.caller
-        rule = regeln.CRAFTING[self.key]
         recipes = rezepte.recipes_of(self.key)
         name = self.args.strip()
         if not name:
@@ -49,43 +180,53 @@ class CraftCommand(Command):
             labels = iter_to_str([recipe.label() for recipe in found], endsep=" oder")
             self.msg(f"Welches Rezept meinst du: {labels}?")
             return
+        if caller.ndb.making:
+            self.msg("Du bist schon bei der Arbeit. Mit „abbrechen“ hörst du auf.")
+            return
         if caller.in_combat():
             self.msg("Mitten im Kampf hast du dafür keine Hand frei.")
             return
-        recipe_class = found[0]
-        # Werkzeug und Zutaten trägt man bei sich; aus dem Raum zählen nur
-        # die Werkstätten des Rezepts
-        workshops = [
-            obj
-            for obj in caller.location.contents
-            if any(
-                obj.tags.has(tag, category=regeln.TOOL_CATEGORY) for tag in recipe_class.workshops
-            )
-        ]
-        craft = rule["craft"]
-        before, _xp = caller.craft_state(craft)
-        recipe = recipe_class(caller, *caller.contents, *workshops)
-        recipe.craft()
-        if recipe.outcome is None:
-            # es fehlte etwas; das Rezept hat es gemeldet
+        making = Making(caller, found[0])
+        if missing := making.recipe().missing():
+            self.msg(f"Dafür fehlt dir noch: {', '.join(missing)}.")
             return
-        caller.spend("gather")
-        after, _xp = caller.craft_state(craft)
-        if after > before:
-            self.msg(f"|y{regeln.CRAFTS[craft]} steigt auf {after} %.|n")
-        text = named(caller, None)
-        caller.location.msg_contents(
-            f"{text[:1].upper()}{text[1:]} macht sich hier zu schaffen.", exclude=caller
-        )
+        making.start()
+
+
+class CmdAbbrechen(Command):
+    """
+    Die Arbeit abbrechen
+
+    Verwendung:
+      abbrechen
+
+    Hört mit dem auf, was du gerade herstellst. Die Zutaten behältst du.
+    Auch wer weggeht oder in einen Kampf gerät, bricht ab.
+    """
+
+    key = "abbrechen"
+    aliases = ["brich ab"]
+    locks = "cmd:all()"
+    help_category = "Handwerk"
+
+    def func(self):
+        """Bricht den laufenden Vorgang ab, wenn es einen gibt."""
+        making = self.caller.ndb.making
+        if not making:
+            self.msg("Du stellst gerade nichts her.")
+            return
+        making.stop("Du brichst die Arbeit ab.")
 
 
 _COMMON = """Ohne Angabe zeigt der Befehl seine Rezepte mit Zutaten, Werkzeug und
     Werkstatt. Zutaten und Werkzeug musst du bei dir tragen, eine Werkstatt
-    muss im Raum stehen. Wie gut es gelingt, entscheidet eine Probe auf
+    muss im Raum stehen. Das Herstellen dauert eine Weile; wer weggeht, in
+    einen Kampf gerät oder "abbrechen" eingibt, hört auf und behält die
+    Zutaten. Wie gut es gelingt, entscheidet eine Probe auf
     dein Handwerk {craft}, das bei null beginnt und mit jedem Versuch
     wächst: Ein besonders guter Wurf gibt ein erstklassiges Stück, ein
-    Fehlschlag ein minderwertiges, ein Patzer gar nichts. Die Zutaten sind
-    in jedem Fall verbraucht."""
+    Fehlschlag ein minderwertiges, ein Patzer gar nichts. Wer bis zum
+    Ende arbeitet, hat die Zutaten in jedem Fall verbraucht."""
 
 
 def _help(title, usage, body, craft):
@@ -193,3 +334,4 @@ class HerstellenCmdSet(CmdSet):
         """Füllt das Set mit den Befehlen."""
         for cmd in (CmdGerbe, CmdFertige, CmdNaehe, CmdSchmelze, CmdSchmiede, CmdKoche, CmdBraue):
             self.add(cmd)
+        self.add(CmdAbbrechen)

@@ -59,8 +59,10 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   Evennias Contrib `game_systems/crafting`: `gerbe`, `fertige`, `nähe`,
   `schmelze`, `schmiede`, `koche` und `braue`, je nur für die Gilde des
   Verbs. Ohne Angabe zeigt ein Verb seine Rezepte; Zutaten und Werkzeug
-  trägt man bei sich, die Werkstatt steht im Raum. Die Güte folgt der
-  Probe auf das Herstellungshandwerk der Gilde.
+  trägt man bei sich, die Werkstatt steht im Raum. Herstellen dauert
+  und läuft in Schritten ab; Mitglieder der Gilde sehen genau, was
+  geschieht, andere nur Ungefähres. `abbrechen` hört auf. Die Güte folgt
+  der Probe auf das Herstellungshandwerk der Gilde.
 - Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
   jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
   (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.

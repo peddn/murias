@@ -299,6 +299,9 @@ GATHER_QUALITY = {CRITICAL: "erstklassig", SUCCESS: "", FAILURE: "minderwertig"}
 # Gilde hat ein Herstellungshandwerk, aber womöglich mehrere Verben; jedes
 # Rezept gehört zu einem Verb. Die Güte des Erzeugnisses folgt dem Ausgang
 # der Probe wie beim Sammeln (GATHER_QUALITY).
+# Herstellen dauert: Ein Rezept läuft in Schritten ab, über CRAFT_DURATION
+# Sekunden verteilt, wenn es keine eigene Dauer nennt.
+CRAFT_DURATION = 10
 CRAFTING = {
     "gerbe": {"craft": "huntcraft", "guild": HUNTERS, "infinitive": "gerben", "you": "gerbst"},
     "fertige": {
@@ -1100,14 +1103,16 @@ def need_cost(key, action, factor=1.0):
 
     Args:
         key (str): "food" oder "water".
-        action (str): Ein Schlüssel von NEED_ACTIONS.
+        action (str or float): Ein Schlüssel von NEED_ACTIONS, oder gleich
+            die Sekunden, denen die Tat entspricht (etwa die Dauer eines
+            Rezepts).
         factor (float, optional): Der Faktor der Umgebung.
 
     Returns:
         float: Der Abzug, positiv.
 
     """
-    return NEED_ACTIONS[action] * -need_rate(key, factor)
+    return NEED_ACTIONS.get(action, action) * -need_rate(key, factor)
 
 
 def need_stage(key, value):
