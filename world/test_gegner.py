@@ -165,7 +165,7 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         for key, material in (
             ("CHITINPLATTE", "chitin"),
             ("SPINNENSEIDE", "seide"),
-            ("FLEDERMAUSFLUEGEL", "leder"),
+            ("FLEDERMAUSFLUEGEL", "fell"),
         ):
             thing = spawn(key)[0]
             self.assertTrue(thing.tags.has(material, category="crafting_material"), key)
