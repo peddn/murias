@@ -354,6 +354,29 @@ class TestCrafting(EvenniaCommandTest):
         )
         self.assertEqual(stew.db.nutrition, int(base * 0.5 + 0.5))
 
+    def test_a_good_piece_gives_experience(self):
+        self.cook(40)
+        self.assertEqual(self.char1.xp, 2)
+        # Minderwertiges und Patzer bringen nichts
+        self.cook(60)
+        self.cook(99)
+        self.assertEqual(self.char1.xp, 2)
+        # auf höherer Stufe ist das einfache Rezept weniger wert
+        self.char1.level = 5
+        self.char1.xp = 0
+        self.cook(40)
+        self.assertEqual(self.char1.xp, 1)
+
+    def test_gathering_gives_no_experience(self):
+        from commands.handwerk import CmdErnte
+
+        self.join("köche")
+        self.char1.db.crafts = {"harvesting": (50, 0)}
+        spawn_at("GEMUESEVORKOMMEN", self.room1)
+        with patch("typeclasses.characters.roll", return_value=40):
+            self.call(CmdErnte(), "Gemüsevorkommen", "Du erntest und gewinnst ein Gemüse.")
+        self.assertEqual(self.char1.xp, 0)
+
     def test_fumble_uses_up_the_ingredients(self):
         self.assertEqual(self.cook(99), [])
         self.assertEqual(self.names(), ["ein Kochtopf"])
@@ -551,7 +574,10 @@ class TestMakingTakesTime(EvenniaCommandTest):
         # erst nach dem letzten Abstand fällt die Probe
         with patch("typeclasses.characters.roll", return_value=40):
             self.tick()
-        self.assertEqual(self.seen[-1], "Du kochst und erhältst einen Gemüseeintopf.")
+        self.assertEqual(
+            self.seen[-2:],
+            ["Du kochst und erhältst einen Gemüseeintopf.", "Du gewinnst 2 Erfahrung."],
+        )
         self.assertEqual(self.carried(), ["Gemüseeintopf", "Kochtopf"])
         self.assertEqual(self.pending, [])
         self.assertIsNone(self.char1.ndb.making)
@@ -653,6 +679,34 @@ class TestSteps(SimpleTestCase):
         self.assertEqual(
             Probe.step_texts(), [("Du zerreibst Kräuter.", "zerreibt Kräuter.", "zerreibt etwas.")]
         )
+
+    def test_recipe_xp(self):
+        # nur Gelungenes zählt
+        self.assertEqual(regeln.recipe_xp(regeln.SUCCESS, 4, 1, 1), 4)
+        self.assertEqual(regeln.recipe_xp(regeln.CRITICAL, 4, 1, 1), 4)
+        self.assertEqual(regeln.recipe_xp(regeln.FAILURE, 4, 1, 1), 0)
+        self.assertEqual(regeln.recipe_xp(regeln.FUMBLE, 4, 1, 1), 0)
+        # je Stufe über dem Rezept zwei Zehntel weniger, mindestens ein Zehntel
+        self.assertEqual(regeln.recipe_xp(regeln.SUCCESS, 10, 1, 3), 6)
+        self.assertEqual(regeln.recipe_xp(regeln.SUCCESS, 10, 1, 9), 1)
+        self.assertEqual(regeln.recipe_xp(regeln.SUCCESS, 10, 3, 1), 10)
+
+    def test_recipes_are_worth_less_than_a_rat(self):
+        self.assertEqual(
+            {recipe.name: recipe.xp_value for recipe in rezepte.RECIPES.values()},
+            {
+                "leder": 2,
+                "kurzbogen": 4,
+                "lederwams": 4,
+                "eisen": 2,
+                "dolch": 4,
+                "gemüseeintopf": 2,
+                "kräutersuppe": 3,
+                "heiltrank": 3,
+            },
+        )
+        for recipe in rezepte.RECIPES.values():
+            self.assertEqual(recipe.level, 1, recipe.name)
 
     def test_need_cost_takes_seconds(self):
         self.assertEqual(regeln.need_cost("food", 60), regeln.need_cost("food", "gather"))

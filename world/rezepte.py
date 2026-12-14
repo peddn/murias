@@ -20,8 +20,9 @@ eigene nennen. Den Ablauf selbst steuert `commands/herstellen.py`.
 
 Ein neues Rezept ist eine neue Klasse in dieser Datei; das Verb zeigt es
 dann von selbst an. Alle Rezepte der eigenen Gilde sind von Anfang an
-bekannt. Welche Rezepte es gibt, was sie brauchen, wie lange sie dauern
-und die Meldungen der Schritte sind einfache Vorlagen; der Besitzer
+bekannt. Ein gelungenes Stück bringt Erfahrung für die Stufe der Figur
+(`xp_value`, `level`). Welche Rezepte es gibt, was sie brauchen, wie lange
+sie dauern, was sie wert sind und die Meldungen der Schritte sind einfache Vorlagen; der Besitzer
 überschreibt sie.
 
 """
@@ -154,6 +155,10 @@ class Recipe(CraftingRecipe):
             Schlüssel von `regeln.WORKSHOPS`.
         output_prototypes (list): Der Prototyp des Erzeugnisses.
         penalty (int): Abschlag auf die Probe für schwierige Rezepte.
+        xp_value (int): Wie viel Erfahrung für die Stufe ein gelungenes
+            Stück wert ist; ohne Angabe `regeln.RECIPE_XP`.
+        level (int): Die Stufe des Rezepts; wer darüber steht, bekommt
+            weniger Erfahrung. Ohne Angabe `regeln.RECIPE_LEVEL`.
         duration (int): Wie viele Sekunden das Herstellen dauert; ohne
             Angabe `regeln.CRAFT_DURATION`.
         steps (tuple): Eigene Schritte statt derer des Verbs, aufgebaut
@@ -168,6 +173,8 @@ class Recipe(CraftingRecipe):
     workshops = ()
     penalty = 0
     duration = regeln.CRAFT_DURATION
+    xp_value = regeln.RECIPE_XP
+    level = regeln.RECIPE_LEVEL
     steps = ()
 
     # Der Befehl übergibt alles, was die Figur trägt; verbraucht wird nur,
@@ -409,6 +416,7 @@ class Kurzbogen(Recipe):
     ingredients = {"holz": 2, "leder": 1}
     tools = ("jagdmesser",)
     duration = 20
+    xp_value = 4
     output_prototypes = ["KURZBOGEN"]
 
 
@@ -420,6 +428,7 @@ class Lederwams(Recipe):
     ingredients = {"leder": 3}
     tools = ("naehnadel",)
     duration = 20
+    xp_value = 4
     output_prototypes = ["LEDER_TORSO"]
 
 
@@ -442,6 +451,7 @@ class Dolch(Recipe):
     tools = ("schmiedehammer",)
     workshops = ("esse",)
     duration = 20
+    xp_value = 4
     output_prototypes = ["DOLCH"]
 
 
@@ -464,6 +474,7 @@ class Kraeutersuppe(Recipe):
     ingredients = {"gemuese": 1, "kraut": 1}
     tools = ("kochtopf",)
     workshops = ("feuerstelle",)
+    xp_value = 3
     output_prototypes = ["KRAEUTERSUPPE"]
 
 
@@ -474,4 +485,5 @@ class Heiltrank(Recipe):
     verb = "braue"
     ingredients = {"kraut": 2}
     tools = ("kessel",)
+    xp_value = 3
     output_prototypes = ["HEILTRANK"]

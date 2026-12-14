@@ -129,11 +129,18 @@ class Making:
         del caller.ndb.making
         craft = regeln.CRAFTING[self.recipe_class.verb]["craft"]
         before, _xp = caller.craft_state(craft)
-        self.recipe().craft()
+        recipe = self.recipe()
+        recipe.craft()
         caller.spend(self.recipe_class.duration)
         after, _xp = caller.craft_state(craft)
         if after > before:
             caller.msg(f"|y{regeln.CRAFTS[craft]} steigt auf {after} %.|n")
+        # ein gelungenes Stück bringt Erfahrung für die Stufe
+        caller.gain_xp(
+            regeln.recipe_xp(
+                recipe.outcome, self.recipe_class.xp_value, self.recipe_class.level, caller.level
+            )
+        )
 
     def stop(self, text=None):
         """
@@ -225,7 +232,8 @@ _COMMON = """Ohne Angabe zeigt der Befehl seine Rezepte mit Zutaten, Werkzeug un
     Zutaten. Wie gut es gelingt, entscheidet eine Probe auf
     dein Handwerk {craft}, das bei null beginnt und mit jedem Versuch
     wächst: Ein besonders guter Wurf gibt ein erstklassiges Stück, ein
-    Fehlschlag ein minderwertiges, ein Patzer gar nichts. Wer bis zum
+    Fehlschlag ein minderwertiges, ein Patzer gar nichts. Ein gelungenes
+    Stück bringt etwas Erfahrung, einfache Rezepte auf hoher Stufe kaum noch. Wer bis zum
     Ende arbeitet, hat die Zutaten in jedem Fall verbraucht."""
 
 

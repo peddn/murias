@@ -12,8 +12,9 @@ ausprobiert.
 ## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
 **Stand:** Das Herstellen (Paket 4, Schritt 3) ist gemergt
-(peddn/murias#66); der Ablauf mit Dauer und Meldungen liegt als Pull
-Request vor. Damit hat *murias* 426 Tests (etwa 150 s), dazu 117 im
+(peddn/murias#66), ebenso der Ablauf mit Dauer und Meldungen
+(peddn/murias#67); die Erfahrung fürs Herstellen liegt als Pull Request
+vor. Damit hat *murias* 430 Tests (etwa 150 s), dazu 117 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Seine Karten der Baumbar hat der Besitzer am 14.12.2026
@@ -146,6 +147,16 @@ Warten ist also ungeprüft.
   Rezept nennt mit `steps` eine eigene. `{zutaten}` wird zu den
   Rohstoffen des Rezepts, `{erzeugnis}` zum Namen des Erzeugnisses. Die
   Texte schreibt der Besitzer.
+- **Erfahrung für die Stufe** (Entscheidung des Besitzers, 14.12.2026):
+  Herstellen bringt sie, Sammeln und Verwerten nicht. Jedes Rezept hat
+  wie ein Gegner einen Wert (`xp_value`) und eine Stufe (`level`);
+  Erfahrung gibt es nur für Gelungenes (Erfolg, kritischer Erfolg), und
+  je Stufe, die die Figur über dem Rezept steht, zwei Zehntel weniger,
+  mindestens ein Zehntel (`regeln.recipe_xp`, dieselbe Rechnung wie
+  `xp_award`). Vorlage: Leder, Eisen, Gemüseeintopf 2; Kräutersuppe,
+  Heiltrank 3; Kurzbogen, Lederwams, Dolch 4; alle Stufe 1. Zum
+  Vergleich: Eine Ratte ist 5 wert. Die Erfahrung im Handwerk selbst
+  (`regeln.CRAFT_XP`) bleibt davon unberührt.
 - **Abbruch:** mit `abbrechen` (auch `brich ab`), beim Weggehen, im Kampf
   und wenn vor einem Schritt Zutat, Werkzeug oder Werkstatt fehlt. Die
   Zutaten bleiben erhalten. Währenddessen gehen alle anderen Befehle;
@@ -1529,6 +1540,10 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Erfahrung fürs Herstellen (14.12.2026):** Ein gelungenes Stück
+  bringt Erfahrung für die Stufe, nach Wert und Stufe des Rezepts;
+  Sammeln und Verwerten bringen keine. Beschreibung in Abschnitt 0. Nur
+  durch Tests geprüft.
 - **Herstellen als Ablauf mit Dauer (14.12.2026):** Schritte über die
   Dauer des Rezepts, Meldungen in drei Fassungen (Hersteller, Gilde,
   andere), `abbrechen`, Abbruch beim Weggehen und im Kampf, Mühe nach
@@ -1698,6 +1713,10 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Erfahrung für die Stufe gibt das Herstellen, nicht das Sammeln**
+  (14.12.2026). Stufen machen damit auch ohne Kampf stärker; die Werte
+  der Rezepte liegen deshalb unter denen passender Gegner.
 
 - Herstellen (14.12.2026; Plan oben in Abschnitt 0): Verben `gerbe` und
   `fertige` (Jägergilde, Jagdhandwerk), `nähe` (Schneider, Schneidern),
