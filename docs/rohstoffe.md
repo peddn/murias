@@ -2,9 +2,9 @@
 
 Plan für Paket 4 (Gilden, Vorkommen, Herstellen), Stand 14.12.2026.
 Gebaut sind die Gilden als Marken, die Sperre für `verwerte` und die Regel
-für `zerlege` (Schritt 1), dazu die Vorkommen und die Sammelbefehle
-(Schritt 2, Abschnitt „Vorkommen“). Das Herstellen ist geplant und
-entschieden; der Bauplan steht in `docs/offene-punkte.md`, Abschnitt 0.
+für `zerlege` (Schritt 1), die Vorkommen und die Sammelbefehle
+(Schritt 2, Abschnitt „Vorkommen“) und das Herstellen (Schritt 3,
+Abschnitt „Herstellen“).
 Was der Besitzer entschieden hat, steht zusätzlich dort unter
 „Entschieden“.
 
@@ -69,23 +69,22 @@ Stufen. Wie viel wovon ein Rezept braucht, wird in Schritt 3 abgestimmt.
 
 ## Woher jeder Rohstoff kommt
 
-Heute stammt fast alles aus Leichen und zerlegter Beute. Erz, Salz, Stoff
-und Pflanzen haben im Dungeon keine Quelle; die schaffen erst die
-Vorkommen in Schritt 2.
+Rohes kommt aus Leichen, Vorkommen und zerlegter Beute; Leder und Eisen
+entstehen durch Herstellen. Salz und Stoff haben noch keine Quelle.
 
 | Rohstoff | Quelle heute | Quelle geplant | verarbeitet |
 |---|---|---|---|
-| Fell | Ratte, Riesenratte, Rattensoldat (`verwerte`) | dazu Fledermaus, statt heute Leder (entschieden, noch nicht gebaut) | Jägergilde, gerbt es zu Leder |
-| Leder | Fledermausflügel (`verwerte`); zerlegte Lederrüstung | durch Gerben, besser mit Gerbstoff; dazu `zerlege` | Schneider; Jägergilde für die Schleuder |
+| Fell | Ratte, Riesenratte, Rattensoldat, Fledermaus (`verwerte`) | unverändert | Jägergilde, gerbt es mit `gerbe` zu Leder |
+| Leder | `gerbe` aus Fell; zerlegte Lederrüstung | besser mit Gerbstoff | Schneider; Jägergilde für Bögen und die Schleuder |
 | Seide | Riesenspinne (`verwerte`) | unverändert | Schneider, auch Bogensehnen |
 | Chitin | Riesenassel, Riesentausendfüßler (`verwerte`) | unverändert | wer? (offen) |
-| Holz | zerlegter Langspeer des Rattensoldaten | Holzvorkommen, `hacke` | Jägergilde (Bögen), Schmiede (Nahkampfwaffen, Schilde) |
-| Eisenerz | keine | Erzvorkommen, `schürfe` | Schmiede, schmilzt es mit `schmelze` zu Eisen (entschieden, noch nicht gebaut) |
-| Eisen | zerlegte Metallausrüstung | aus Eisenerz; `zerlege` bleibt die Abkürzung | Schmiede |
-| Salz | keine | Vorkommen, `schürfe` | Köche |
+| Holz | Holzvorkommen, `hacke`; zerlegter Langspeer des Rattensoldaten | unverändert | Jägergilde (Bögen), Schmiede (Nahkampfwaffen, Schilde) |
+| Eisenerz | Erzvorkommen, `schürfe` | unverändert | Schmiede, schmilzt es mit `schmelze` zu Eisen |
+| Eisen | `schmelze` aus Eisenerz; zerlegte Metallausrüstung | unverändert; `zerlege` bleibt die Abkürzung | Schmiede |
+| Salz | keine | Vorkommen, `schürfe` (noch kein Vorkommen angelegt) | Köche |
 | Stoff | keine | Fasern als Vorkommen (offen) | Schneider |
-| Gemüse, Beeren | keine | Vorkommen, `ernte` | Köche |
-| Kräuter | keine | Vorkommen, `pflücke`; manche auch mit `ernte` | Alchemisten, manche auch Köche |
+| Gemüse, Beeren | Gemüsevorkommen, `ernte` | dazu Beeren | Köche |
+| Kräuter | Kräutervorkommen, `pflücke` | manche auch mit `ernte` | Alchemisten, manche auch Köche |
 | Edelstein | Riesenspinne (50 %), Bretterraum | – | wofür? (offen) |
 
 ## Vorkommen
@@ -125,6 +124,48 @@ Spieler steht.
 
 Axt und Spitzhacke (`AXT`, `SPITZHACKE`) gibt es vorerst nur mit
 `spawn`; kaufen oder herstellen kann man sie noch nicht.
+
+## Herstellen
+
+Gebaut in Schritt 3 (14.12.2026; nur durch Tests geprüft). Jede Gilde hat
+ein Herstellungshandwerk und ein oder mehrere Verben dafür (entschieden):
+`gerbe` und `fertige` (Jagdhandwerk), `nähe` (Schneidern), `schmelze` und
+`schmiede` (Schmieden), `koche` (Kochen), `braue` (Alchemie). Ein Verb
+ohne Angabe zeigt seine Rezepte; `koche gemüseeintopf` stellt her (ein
+Teil des Namens genügt).
+
+Zutaten und Werkzeug trägt man bei sich, die Werkstatt steht im Raum.
+Eine Probe auf das Handwerk entscheidet über die Güte, wie beim Sammeln:
+kritisch erstklassig, Erfolg normal, Fehlschlag minderwertig, Patzer
+nichts; die Zutaten sind immer verbraucht (entschieden). Bei Essen und
+Tränken wirkt die Güte (erstklassig 1,5-fach, minderwertig halb, auf
+Sättigung, Durst, sofortige Punkte und die Dauer der Wirkung), bei
+Ausrüstung vorerst nur im Namen (entschieden).
+
+| Verb | Rezept | Zutaten | Werkzeug, Werkstatt |
+|---|---|---|---|
+| `gerbe` | Leder | 1 Fell | Gerbbottich |
+| `fertige` | Kurzbogen | 2 Holz, 1 Leder | Jagdmesser |
+| `nähe` | Lederwams | 3 Leder | Nähnadel |
+| `schmelze` | Eisen | 2 Eisenerz | Esse |
+| `schmiede` | Dolch | 1 Eisen | Schmiedehammer, Esse |
+| `koche` | Gemüseeintopf | 2 Gemüse | Kochtopf, Feuerstelle |
+| `koche` | Kräutersuppe (hält länger satt) | 1 Gemüse, 1 Kraut | Kochtopf, Feuerstelle |
+| `braue` | Heiltrank | 2 Kraut | Kessel |
+
+**Was der Besitzer schreibt** (bisher einfache Vorlagen):
+
+- die Rezepte in `world/rezepte.py`: je Rezept eine kleine Klasse mit
+  Verb, Zutaten, Werkzeug, Werkstatt und Prototyp des Erzeugnisses;
+- die Erzeugnisse, das Werkzeug (`KOCHTOPF`, `KESSEL`, `NAEHNADEL`,
+  `SCHMIEDEHAMMER`) und die Werkstätten (`FEUERSTELLE`, `ESSE`,
+  `GERBBOTTICH`) in `world/prototypes.py`: Namen, Grammatik,
+  Beschreibung, Zahlen;
+- wo Werkstätten stehen: als festes Ding im Karteneditor.
+
+Werkzeug und Werkstätten gibt es vorerst nur mit `spawn` oder im Editor.
+Die Schneider haben noch keine eigene Quelle: Stoff fehlt, Leder kommt
+von der Jägergilde (offen).
 
 ## Zerlegen
 
@@ -169,6 +210,21 @@ egal. `fertigkeiten` zeigt die Gilden und ihre Handwerke.
 Ein Vorkommen zum Ausprobieren legt ein Builder mit `spawn
 KRAEUTERVORKOMMEN` in einen Raum aus einer Kartendatei; Werkzeug mit
 `spawn AXT` und `spawn SPITZHACKE`.
+
+Herstellen zum Ausprobieren, hier als Koch:
+
+```
+tag me = Köche:gilde
+spawn FEUERSTELLE
+spawn KOCHTOPF
+spawn GEMUESE
+spawn GEMUESE
+nimm kochtopf
+nimm gemüse
+nimm gemüse
+koche
+koche gemüseeintopf
+```
 
 **Als Superuser greifen Sperren nicht:** Der Besitzer sieht `verwerte`
 auch ohne Gilde. Um das Spiel wie ein Spieler zu sehen, vorher `quell`

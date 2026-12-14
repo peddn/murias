@@ -215,6 +215,11 @@ CRAFTS = {
     "mining": "Bergbau",
     "herbalism": "Kräuterkunde",
     "harvesting": "Ernten",
+    "huntcraft": "Jagdhandwerk",
+    "tailoring": "Schneidern",
+    "smithing": "Schmieden",
+    "cooking": "Kochen",
+    "alchemy": "Alchemie",
 }
 # Erfahrung im Handwerk je Versuch, nach dem Ausgang der Probe. Ein Prozent
 # mehr kostet 1 Erfahrung, je volle CRAFT_COST_STEP Prozent des Werts 1 mehr.
@@ -227,8 +232,7 @@ HARVEST_QUALITY = {CRITICAL: "makellos", SUCCESS: "", FAILURE: "zerschnitten"}
 HUNTING_TOOL = "jagdmesser"
 
 # Gilden. Jedes Handwerk gehört zu einer Gilde; eine Gilde hat ein oder
-# mehrere Sammelhandwerke und ein Herstellungshandwerk (Plan und Stand in
-# docs/rohstoffe.md). Mitglied ist, wer den Schlüssel der Gilde als Marke in
+# mehrere Sammelhandwerke und ein Herstellungshandwerk (docs/rohstoffe.md). Mitglied ist, wer den Schlüssel der Gilde als Marke in
 # der Gruppe GUILD_CATEGORY trägt, im Spiel gesetzt mit
 # `tag me = <gilde>:gilde`. Evennia schreibt Marken klein, deshalb sind es
 # die Schlüssel auch. Je Gilde der Name, wie Spieler ihn lesen, und die
@@ -240,11 +244,11 @@ SMITHS = "schmiede"
 COOKS = "köche"
 ALCHEMISTS = "alchemisten"
 GUILDS = {
-    HUNTERS: {"name": "Jägergilde", "crafts": ("hunting", "woodcutting")},
-    TAILORS: {"name": "Schneider", "crafts": ()},
-    SMITHS: {"name": "Schmiede", "crafts": ("mining",)},
-    COOKS: {"name": "Köche", "crafts": ("harvesting",)},
-    ALCHEMISTS: {"name": "Alchemisten", "crafts": ("herbalism",)},
+    HUNTERS: {"name": "Jägergilde", "crafts": ("hunting", "woodcutting", "huntcraft")},
+    TAILORS: {"name": "Schneider", "crafts": ("tailoring",)},
+    SMITHS: {"name": "Schmiede", "crafts": ("mining", "smithing")},
+    COOKS: {"name": "Köche", "crafts": ("harvesting", "cooking")},
+    ALCHEMISTS: {"name": "Alchemisten", "crafts": ("herbalism", "alchemy")},
 }
 # Woraus die Schneider ihre Rüstung machen.
 TAILOR_MATERIALS = ("stoff", "leder")
@@ -288,6 +292,52 @@ GATHERING = {
 # Welches Eigenschaftswort ein gesammeltes Stück nach dem Ausgang der Probe
 # bekommt; bei einem Patzer gibt es nichts.
 GATHER_QUALITY = {CRITICAL: "erstklassig", SUCCESS: "", FAILURE: "minderwertig"}
+
+# Herstellen (`commands/herstellen.py`, Rezepte in `world/rezepte.py`). Je
+# Verb das Herstellungshandwerk, das die Probe prüft und das wächst, die
+# Gilde, die den Befehl hat, und zwei Formen des Verbs für Meldungen. Eine
+# Gilde hat ein Herstellungshandwerk, aber womöglich mehrere Verben; jedes
+# Rezept gehört zu einem Verb. Die Güte des Erzeugnisses folgt dem Ausgang
+# der Probe wie beim Sammeln (GATHER_QUALITY).
+CRAFTING = {
+    "gerbe": {"craft": "huntcraft", "guild": HUNTERS, "infinitive": "gerben", "you": "gerbst"},
+    "fertige": {
+        "craft": "huntcraft",
+        "guild": HUNTERS,
+        "infinitive": "fertigen",
+        "you": "fertigst",
+    },
+    "nähe": {"craft": "tailoring", "guild": TAILORS, "infinitive": "nähen", "you": "nähst"},
+    "schmelze": {
+        "craft": "smithing",
+        "guild": SMITHS,
+        "infinitive": "schmelzen",
+        "you": "schmilzt",
+    },
+    "schmiede": {
+        "craft": "smithing",
+        "guild": SMITHS,
+        "infinitive": "schmieden",
+        "you": "schmiedest",
+    },
+    "koche": {"craft": "cooking", "guild": COOKS, "infinitive": "kochen", "you": "kochst"},
+    "braue": {"craft": "alchemy", "guild": ALCHEMISTS, "infinitive": "brauen", "you": "braust"},
+}
+# Werkzeug zum Herstellen trägt man bei sich, eine Werkstatt steht im Raum.
+# Beides sind Marken in der Gruppe TOOL_CATEGORY; hier ihre Namen für
+# Meldungen und die Liste der Rezepte.
+CRAFT_TOOLS = {
+    "jagdmesser": "Jagdmesser",
+    "kochtopf": "Kochtopf",
+    "kessel": "Kessel",
+    "naehnadel": "Nähnadel",
+    "schmiedehammer": "Schmiedehammer",
+}
+WORKSHOPS = {"feuerstelle": "Feuerstelle", "esse": "Esse", "gerbbottich": "Gerbbottich"}
+# Bei Essen und Tränken wirkt die Güte: Mit diesem Faktor ändern sich
+# `nutrition`, `hydration`, `restores` und die Dauer von `effect`
+# (`with_quality`). Bei Ausrüstung ändert die Güte vorerst nur den Namen.
+QUALITY_FACTORS = {"erstklassig": 1.5, "minderwertig": 0.5}
 
 
 def _with_level(base, level):
@@ -915,6 +965,73 @@ def gear_guild(material, ranged=False):
     if material in TAILOR_MATERIALS:
         return TAILORS
     return SMITHS
+
+
+def missing_inputs(needed, carried):
+    """
+    Nennt, was für ein Rezept fehlt. Jedes Ding deckt höchstens einen
+    Bedarf, auch wenn es mehrere Marken trägt; so zählt auch Evennias
+    Contrib `crafting`.
+
+    Args:
+        needed (list): Die verlangten Marken; was mehrfach gebraucht wird,
+            steht mehrfach darin.
+        carried (list): Je vorhandenem Ding die Liste seiner Marken.
+
+    Returns:
+        list: Paare aus Marke und fehlender Anzahl, in der Reihenfolge von
+        `needed`; leer, wenn nichts fehlt.
+
+    """
+    left = [list(tags) for tags in carried]
+    missing = {}
+    for tag in needed:
+        for tags in left:
+            if tag in tags:
+                left.remove(tags)
+                break
+        else:
+            missing[tag] = missing.get(tag, 0) + 1
+    return list(missing.items())
+
+
+def _scaled(value, factor):
+    """Ändert eine Zahl um einen Faktor, kaufmännisch gerundet."""
+    return int(value * factor + 0.5)
+
+
+def with_quality(values, quality):
+    """
+    Rechnet aus, wie die Güte die Werte von Essen oder einem Trank ändert:
+    `nutrition`, `hydration`, die Punkte in `restores` und die Dauer von
+    `effect`. Was die Wirkung tut, bleibt gleich; sie hält nur länger oder
+    kürzer.
+
+    Args:
+        values (dict): Die Werte des Dings; was fehlt oder None ist, bleibt
+            unberührt.
+        quality (str): Das Eigenschaftswort der Güte, ein Schlüssel von
+            QUALITY_FACTORS; alles andere ändert nichts.
+
+    Returns:
+        dict: Nur die geänderten Werte, als neue Wörterbücher.
+
+    """
+    factor = QUALITY_FACTORS.get(quality)
+    if not factor:
+        return {}
+    changed = {}
+    for key in ("nutrition", "hydration"):
+        if values.get(key) is not None:
+            changed[key] = _scaled(values[key], factor)
+    if values.get("restores"):
+        changed["restores"] = {
+            pool: _scaled(points, factor) for pool, points in values["restores"].items()
+        }
+    effect = values.get("effect")
+    if effect and effect.get("duration"):
+        changed["effect"] = {**effect, "duration": _scaled(effect["duration"], factor)}
+    return changed
 
 
 # Hunger und Durst. Zwei Vorräte an der Spielerfigur, Sättigung ("food")

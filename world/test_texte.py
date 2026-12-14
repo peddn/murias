@@ -123,12 +123,15 @@ class TestMaps(SimpleTestCase):
             [entry["zcoord"] for entry in source["maps"]],
             [area["zcoord"] for area in baumbar.XYMAP_DATA_LIST],
         )
+        templates = {template["name"]: template for template in source.get("templates", [])}
         for entry, area in zip(source["maps"], baumbar.XYMAP_DATA_LIST):
             with self.subTest(area=entry["zcoord"]):
                 self.assertEqual(self.cells(area["map"]), karten.cells(entry))
                 for room in entry["rooms"]:
                     prototype = area["prototypes"][(room["x"], room["y"])]
-                    self.assertEqual(prototype["key"], room["key"])
+                    # ein Raum ohne eigenen Namen heißt wie seine Vorlage
+                    template = templates.get(room.get("template"), {})
+                    self.assertEqual(prototype["key"], room["key"] or template.get("key"))
                     # die Räume tragen die Eltern-Prototypen von Nereid
                     self.assertEqual(
                         prototype["prototype_parent"]["prototype_key"], "nereid_place_room"

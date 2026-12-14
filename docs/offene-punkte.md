@@ -11,15 +11,15 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#64, Hunger
-und Durst und die Wirkungen von Essen und Tränken); nichts liegt halb
-fertig. In *murias* hat `main` 385 Tests (etwa 175 s), dazu 117 im
+**Stand:** Das Herstellen (Paket 4, Schritt 3) ist gebaut und liegt als
+Pull Request vor; alles davor ist gemergt (zuletzt peddn/murias#65). Mit
+dem Herstellen hat *murias* 413 Tests (etwa 140 s), dazu 117 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
 
-**Am 12. und 13.12.2026 dazugekommen** (Einzelheiten weiter unten, unter
+**Am 12. bis 14.12.2026 dazugekommen** (Einzelheiten weiter unten, unter
 „Entschieden“ und in `docs/rohstoffe.md`):
 
 - **Gilden** (#61): fünf Gilden als Marke an der Figur (Gruppe `gilde`);
@@ -30,6 +30,8 @@ committet (Reviere, Tür, Reset, Bretterraum).
   senken; `iss` und `trink`.
 - **Wirkungen von Essen und Tränken** (#64): höchstens drei zugleich,
   über Evennias Contrib `rpg/buffs`.
+- **Herstellen** (14.12.2026): sieben Verben, acht erste Rezepte, über
+  Evennias Contrib `game_systems/crafting`; Beschreibung unten.
 - **Texte:** Statt nichtssagender Platzhalter schreibt Claude jetzt sehr
   einfache, sachliche Texte, die der Besitzer überschreibt (`CLAUDE.md`).
 - **Prototyp-Editor gestrichen** (Entscheidung des Besitzers, 14.12.2026):
@@ -59,69 +61,6 @@ Beides auf Wunsch durch einfache, sachliche Texte ersetzen (vorher `main`
 holen; die Karten sind seit dem 14.12. committet). Offen in
 `docs/welt.md`: was dort als offen markiert ist.
 
-### Als Nächstes: Herstellen (Paket 4, Schritt 3)
-
-Geplant und entschieden am 14.12.2026; der Besitzer will es in einer neuen
-Sitzung bauen lassen. Erst bauen, wenn er „bau“ sagt.
-
-- **Je Gilde ein Herstellungshandwerk, aber womöglich mehrere Verben.**
-  Jedes Rezept gehört zu einem Verb; alle Verben einer Gilde trainieren
-  ihr Handwerk. Ohne Argument zeigt ein Verb seine Rezepte (Zutaten,
-  Werkzeug, Werkstatt); mit Namen (`koche eintopf`) sucht es die Zutaten
-  im Inventar, das Werkzeug im Inventar und die Werkstatt im Raum. Befehle
-  nur für Mitglieder (`regeln.guild_lock`).
-
-  | Gilde | Verben | Handwerk (neu in `regeln.CRAFTS`) |
-  |---|---|---|
-  | Jägergilde | `gerbe` (Leder), `fertige` (Bögen, Schleuder) | Jagdhandwerk |
-  | Schneider | `nähe` | Schneidern |
-  | Schmiede | `schmelze` (Eisen), `schmiede` (Waffen, Rüstung) | Schmieden |
-  | Köche | `koche` | Kochen |
-  | Alchemisten | `braue` | Alchemie |
-
-- **Technik:** Evennias Contrib `game_systems/crafting`; eine gemeinsame
-  Rezeptklasse in `world/rezepte.py` (deutsche Meldungen, Probe auf das
-  Handwerk der Gilde in `do_craft`, Abschlag je Rezept), Einstellung
-  `CRAFT_RECIPE_MODULES = ["world.rezepte"]`. Mit
-  `exact_consumables = False` und `exact_tools = False` darf man Inventar
-  und Raum als Eingaben übergeben; verbraucht wird nur, was das Rezept
-  braucht (aus dem Code von `pre_craft`, nicht ausprobiert). Die
-  Meldungen des Contribs sind englisch und werden ersetzt. Alle Rezepte
-  der eigenen Gilde sind von Anfang an bekannt.
-- **Güte wie beim Sammeln** (`regeln.GATHER_QUALITY`): kritisch
-  erstklassig, Erfolg normal, Fehlschlag minderwertig, Patzer nichts; die
-  Zutaten sind immer verbraucht. Bei Essen und Tränken wirkt die Güte:
-  erstklassig 1,5-fach, minderwertig halb, auf `nutrition`, `hydration`,
-  `restores` und die Dauer von `effect`. Bei Ausrüstung vorerst nur der
-  Name.
-- **Werkzeug** (Marke in `crafting_tool`, trägt man bei sich): Kochtopf,
-  Kessel, Nähnadel, Schmiedehammer; das Jagdmesser gibt es (der Dolch
-  zählt). **Werkstätten** (Ding im Raum, als festes Ding im
-  Karteneditor): Feuerstelle, Esse, Gerbbottich. Werkzeug und Werkstätten
-  vorerst nur per `spawn` oder Editor, bis es Händler gibt.
-- **Rohstoffe umbauen:** Fell und Leder trennen (`verwerte` liefert nur
-  Rohes, der Fledermausflügel wird Fell; Leder durch `gerbe`), Erz und
-  Eisen trennen (`schürfe` liefert Eisenerz; Eisen durch `schmelze`).
-  `zerlege` liefert weiter Leder und Eisen.
-- **Erste Rezepte** als einfache, sachliche Vorlagen:
-
-  | Verb | Rezept | Zutaten | Werkzeug, Werkstatt |
-  |---|---|---|---|
-  | `gerbe` | Leder | 1 Fell | Gerbbottich |
-  | `fertige` | Kurzbogen | 2 Holz, 1 Leder | Jagdmesser |
-  | `nähe` | Lederwams | 3 Leder | Nähnadel |
-  | `schmelze` | Eisen | 2 Eisenerz | Esse |
-  | `schmiede` | Dolch | 1 Eisen | Schmiedehammer, Esse |
-  | `koche` | Gemüseeintopf | 2 Gemüse | Kochtopf, Feuerstelle |
-  | `koche` | Kräutersuppe (Wirkung: länger satt) | 1 Gemüse, 1 Kraut | Kochtopf, Feuerstelle |
-  | `braue` | Heiltrank | 2 Kraut | Kessel |
-
-- **Bekannte Lücke:** Die Schneider haben noch keine eigene Quelle (Stoff
-  fehlt, Leder kommt von der Jägergilde); offen in `docs/rohstoffe.md`.
-- **Danach nachziehen:** `docs/rohstoffe.md` (Tabelle der Gilden: Verben
-  und Handwerke entschieden; Rohstoffe), `README.md`, die Zahl der Tests in
-  `docs/entwicklungsumgebung.md`, dieser Abschnitt.
-
 ### Fahrplan
 
 Immer nur eine Baustelle, jede erst auf sein Wort, die nächste erst, wenn
@@ -135,9 +74,100 @@ die vorige gemergt ist (Vorschlag von Claude vom 12.12.2026).
 3. Hunger und Durst (Paket 6) – gebaut (#64); Beschreibung unten.
 4. Wirkungen von Essen und Tränken (Paket 7) – gebaut (#64); Beschreibung
    unten.
-5. **Herstellen (Paket 4, Schritt 3)** – geplant, siehe oben.
+5. Herstellen (Paket 4, Schritt 3) – gebaut am 14.12.2026; Beschreibung
+   unten. Rezepte, Werkzeug und Werkstätten sind einfache Vorlagen, die
+   der Besitzer überschreibt.
 6. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
+   Noch nicht geplant.
+
+**Herstellen (Paket 4, Schritt 3, gebaut am 14.12.2026).** Geplant und
+entschieden am selben Tag. Geprüft durch die Tests
+(`world/test_herstellen.py`), **nicht** am laufenden Server ausprobiert.
+
+- **Verben** (`regeln.CRAFTING`, `commands/herstellen.py`): Je Gilde ein
+  Herstellungshandwerk, aber womöglich mehrere Verben; jedes Rezept gehört
+  zu einem Verb. Ohne Argument zeigt ein Verb seine Rezepte (Zutaten,
+  Werkzeug, Werkstatt); mit Namen (`koche eintopf`, ein Teil des Namens
+  genügt) stellt es her. Befehle nur für Mitglieder
+  (`regeln.guild_lock`).
+
+  | Gilde | Verben | Handwerk (`regeln.CRAFTS`) |
+  |---|---|---|
+  | Jägergilde | `gerbe` (Leder), `fertige` (Bögen, Schleuder) | Jagdhandwerk (`huntcraft`) |
+  | Schneider | `nähe` | Schneidern (`tailoring`) |
+  | Schmiede | `schmelze` (Eisen), `schmiede` (Waffen, Rüstung) | Schmieden (`smithing`) |
+  | Köche | `koche` | Kochen (`cooking`) |
+  | Alchemisten | `braue` | Alchemie (`alchemy`) |
+
+- **Rezepte** (`world/rezepte.py`): je Rezept eine kleine Klasse auf der
+  gemeinsamen Klasse `Recipe` (Evennias Contrib
+  `game_systems/crafting`; Einstellung `CRAFT_RECIPE_MODULES`). Ein neues
+  Rezept ist eine neue Klasse dort mit Verb, Zutaten, Werkzeug, Werkstatt
+  und Prototyp des Erzeugnisses; das Verb zeigt es von selbst an. Mit
+  `penalty` bekommt ein schwieriges Rezept einen Abschlag auf die Probe
+  (noch von keinem benutzt). Alle Rezepte der eigenen Gilde sind von
+  Anfang an bekannt.
+
+  | Verb | Rezept | Zutaten | Werkzeug, Werkstatt |
+  |---|---|---|---|
+  | `gerbe` | Leder | 1 Fell | Gerbbottich |
+  | `fertige` | Kurzbogen | 2 Holz, 1 Leder | Jagdmesser |
+  | `nähe` | Lederwams | 3 Leder | Nähnadel |
+  | `schmelze` | Eisen (ein Eisenbarren) | 2 Eisenerz | Esse |
+  | `schmiede` | Dolch | 1 Eisen | Schmiedehammer, Esse |
+  | `koche` | Gemüseeintopf | 2 Gemüse | Kochtopf, Feuerstelle |
+  | `koche` | Kräutersuppe (Wirkung: Hunger wächst eine Stunde halb so schnell) | 1 Gemüse, 1 Kraut | Kochtopf, Feuerstelle |
+  | `braue` | Heiltrank | 2 Kraut | Kessel |
+
+- **Ablauf:** Der Befehl gibt dem Rezept alles, was die Figur trägt, und
+  aus dem Raum nur die Werkstätten des Rezepts; ein Werkzeug am Boden
+  zählt also nicht. Fehlt etwas, nennt die Meldung alles Fehlende
+  („Dafür fehlt dir noch: 1× Gemüse, Kochtopf, Feuerstelle.“), und nichts
+  wird verbraucht. Sonst würfelt das Rezept die Probe auf das Handwerk
+  (`Character.craft_test`), das dabei wächst. Verbraucht wird nur, was
+  das Rezept braucht.
+- **Zwei Eigenheiten des Contribs, die `Recipe` ausgleicht:** Erlaubt man
+  überzählige Eingaben (`exact_consumables = False`), meldet das Contrib
+  Fehlendes gar nicht; und es ruft `post_craft` auch nach einer
+  gescheiterten Prüfung auf und hält dann alle Rohstoffe der Figur für
+  Zutaten (mit `consume_on_fail` wären sie alle weg). Deshalb prüft
+  `Recipe.pre_craft` selbst (`regeln.missing_inputs`) und verbraucht erst,
+  wenn alles da war.
+- **Güte wie beim Sammeln** (`regeln.GATHER_QUALITY`): kritisch
+  erstklassig, Erfolg normal, Fehlschlag minderwertig, Patzer nichts; die
+  Zutaten sind immer verbraucht. Bei Essen und Tränken wirkt die Güte
+  (`regeln.with_quality`): erstklassig 1,5-fach, minderwertig halb, auf
+  `nutrition`, `hydration`, `restores` und die Dauer von `effect`,
+  kaufmännisch gerundet. Bei Ausrüstung vorerst nur der Name. Wer ein
+  Handwerk bei 0 % hat, schafft wie beim Sammeln nur Minderwertiges.
+- **Werkzeug** (Marke in `crafting_tool`, trägt man bei sich;
+  `regeln.CRAFT_TOOLS`): `KOCHTOPF`, `KESSEL`, `NAEHNADEL`,
+  `SCHMIEDEHAMMER`; als Jagdmesser zählt der Dolch. **Werkstätten** (Ding
+  im Raum, nicht mitzunehmen; `regeln.WORKSHOPS`): `FEUERSTELLE`, `ESSE`,
+  `GERBBOTTICH`. Beides vorerst nur per `spawn` oder als festes Ding im
+  Karteneditor (sie stehen dort in der Liste der Dinge), bis es Händler
+  gibt.
+- **Rohstoffe:** Der Fledermausflügel ist jetzt Fell; Leder (`LEDER`)
+  entsteht durch `gerbe`, Eisen (`EISEN`, ein Eisenbarren) durch
+  `schmelze`. `zerlege` liefert weiter Leder und Eisen: Ein zerlegtes
+  Stück zählt als eine Einheit seines Rohstoffs.
+- **Offen und Annahmen von Claude:**
+  - Herstellen zehrt an Hunger und Durst wie Sammeln (eine Minute,
+    `regeln.NEED_ACTIONS["gather"]`); nicht vom Besitzer entschieden.
+  - Die Güte der Zutaten spielt keine Rolle, und welche von mehreren
+    passenden Zutaten verbraucht wird, lässt sich nicht steuern: Auch ein
+    erstklassiges Holz oder ein zerlegtes Stück kann draufgehen.
+  - Die Beschreibung des Heiltranks nennt Zahlen (3 Trefferpunkte, eine
+    Minute); bei einem erstklassigen oder minderwertigen stimmen sie
+    nicht. Die neuen Speisen nennen deshalb keine Zahlen.
+  - Fledermausflügel, die schon im Spiel liegen, tragen weiter die Marke
+    `leder`; nur neue sind Fell.
+  - Die Schneider haben noch keine eigene Quelle (Stoff fehlt, Leder
+    kommt von der Jägergilde); offen in `docs/rohstoffe.md`.
+  - Für `fertige` gibt es erst den Kurzbogen (Langbogen und Schleuder
+    fehlen), für `schmiede` nur den Dolch; Werkzeug lässt sich noch nicht
+    herstellen.
 
 **Hunger und Durst (Paket 6, gebaut am 12.12.2026).** Was der Besitzer
 entschieden hat, steht unter „Entschieden“ (12.12.2026). So ist es gebaut:
@@ -1468,6 +1498,14 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Herstellen (Paket 4, Schritt 3; 14.12.2026):** sieben Verben
+  (`commands/herstellen.py`, `regeln.CRAFTING`), acht Rezepte
+  (`world/rezepte.py`) über Evennias Contrib `game_systems/crafting`,
+  fünf Herstellungshandwerke, Güte nach dem Ausgang der Probe, Werkzeug
+  und Werkstätten als Prototypen; Fledermausflügel ist Fell. Beschreibung
+  in Abschnitt 0. Nur durch Tests geprüft. Dabei repariert:
+  `world/test_texte.py` schlug seit den Karten vom 14.12.2026 fehl, weil
+  Räume ohne eigenen Namen den ihrer Vorlage tragen.
 - **Gilden (Paket 4, Schritt 1; 12.12.2026, #61):** fünf Gilden als Marke
   an der Figur in der Gruppe `gilde` (`regeln.GUILDS`, Figur: `guilds()`,
   `in_guild()`); Befehle einer Gilde über die Sperre

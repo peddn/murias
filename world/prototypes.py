@@ -493,8 +493,8 @@ FLEDERMAUSFLUEGEL = {
     "key": "Fledermausflügel",
     "gender": "m",
     "plural": "Fledermausflügel",
-    "desc": "Ein ledriger Flügel einer Fledermaus. Rohstoff: Leder.",
-    "tags": [("leder", "crafting_material")],
+    "desc": "Ein ledriger Flügel einer Fledermaus. Rohstoff: Fell.",
+    "tags": [("fell", "crafting_material")],
 }
 
 CHITINPLATTE = {
@@ -589,6 +589,66 @@ KRAUT = _ertrag("Kraut", "n", "Kräuter", "kraut", "Ein Bund Kräuter.")
 GEMUESE = _ertrag("Gemüse", "n", "Gemüse", "gemuese", "Ein Stück Gemüse.")
 
 # ----------------------------------------------------------------------
+# Herstellen (`world/rezepte.py`, `commands/herstellen.py`): Rohstoffe,
+# die erst durch ein Handwerk entstehen, dazu Werkzeug und Werkstätten.
+# Werkzeug trägt man bei sich, eine Werkstatt steht im Raum und lässt sich
+# nicht mitnehmen; beides erkennt das Rezept an der Marke in der Gruppe
+# `crafting_tool` (Namen in `regeln.CRAFT_TOOLS` und `regeln.WORKSHOPS`).
+# Vorerst nur mit `spawn` oder als festes Ding im Karteneditor. Namen und
+# Beschreibungen sind einfache, sachliche Texte; der Besitzer überschreibt
+# sie.
+# ----------------------------------------------------------------------
+
+LEDER = _ertrag("Leder", "n", "Leder", "leder", "Ein Stück gegerbtes Leder.")
+EISEN = _ertrag("Eisenbarren", "m", "Eisenbarren", "eisen", "Ein Barren Eisen.")
+
+
+def _werkzeug(key, gender, plural, tag, desc, **more):
+    """Baut den Prototyp eines Werkzeugs zum Herstellen."""
+    return {
+        "typeclass": "typeclasses.objects.Object",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "desc": desc,
+        "tags": [(tag, "crafting_tool")],
+        **more,
+    }
+
+
+def _werkstatt(key, gender, plural, tag, desc):
+    """Baut den Prototyp einer Werkstatt; sie steht fest im Raum."""
+    return _werkzeug(key, gender, plural, tag, desc, locks="get:false()")
+
+
+KOCHTOPF = _werkzeug("Kochtopf", "m", "Kochtöpfe", "kochtopf", "Ein Kochtopf. Werkzeug zum Kochen.")
+KESSEL = _werkzeug("Kessel", "m", "Kessel", "kessel", "Ein Kessel. Werkzeug zum Brauen.")
+NAEHNADEL = _werkzeug(
+    "Nähnadel", "f", "Nähnadeln", "naehnadel", "Eine Nähnadel. Werkzeug zum Nähen."
+)
+SCHMIEDEHAMMER = _werkzeug(
+    "Schmiedehammer",
+    "m",
+    "Schmiedehämmer",
+    "schmiedehammer",
+    "Ein Schmiedehammer. Werkzeug zum Schmieden.",
+)
+
+FEUERSTELLE = _werkstatt(
+    "Feuerstelle", "f", "Feuerstellen", "feuerstelle", "Eine Feuerstelle. Hier lässt sich kochen."
+)
+ESSE = _werkstatt(
+    "Esse", "f", "Essen", "esse", "Eine Esse. Hier lässt sich Erz schmelzen und Eisen schmieden."
+)
+GERBBOTTICH = _werkstatt(
+    "Gerbbottich",
+    "m",
+    "Gerbbottiche",
+    "gerbbottich",
+    "Ein Gerbbottich. Hier lässt sich Fell gerben.",
+)
+
+# ----------------------------------------------------------------------
 # Essen und Trinken (`iss`, `trink`). Essbar ist, was `nutrition` hat,
 # trinkbar, was `hydration` hat: wie viel es Hunger oder Durst stillt (ein
 # Vorrat reicht von 0 bis 100, `regeln.NEED_MAX`; 0 stillt nichts, geht
@@ -616,6 +676,29 @@ KRAFTMAHLZEIT = {
     " lässt den Hunger in dieser Zeit halb so schnell wachsen.",
     "nutrition": 40,
     "effect": {"name": "gestärkt", "duration": 3600, "stats": {"str": 1}, "needs": {"food": 0.5}},
+}
+
+# Was die Köche herstellen (`koche`). Je nach Güte ändern sich Sättigung
+# und Dauer der Wirkung (`regeln.with_quality`); die Beschreibung nennt
+# deshalb keine Zahlen.
+GEMUESEEINTOPF = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Gemüseeintopf",
+    "gender": "m",
+    "plural": "Gemüseeintöpfe",
+    "desc": "Ein Eintopf aus Gemüse. Stillt Hunger.",
+    "nutrition": 60,
+}
+
+KRAEUTERSUPPE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Kräutersuppe",
+    "gender": "f",
+    "plural": "Kräutersuppen",
+    "desc": "Eine Suppe aus Gemüse und Kräutern. Stillt Hunger und lässt ihn eine Weile"
+    " langsamer wachsen.",
+    "nutrition": 40,
+    "effect": {"name": "gesättigt", "duration": 3600, "needs": {"food": 0.5}},
 }
 
 GETRAENK = {
