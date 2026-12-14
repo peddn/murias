@@ -61,6 +61,34 @@ Beides auf Wunsch durch einfache, sachliche Texte ersetzen (vorher `main`
 holen; die Karten sind seit dem 14.12. committet). Offen in
 `docs/welt.md`: was dort als offen markiert ist.
 
+### Als Nächstes: Herstellen als Ablauf mit Dauer
+
+Idee des Besitzers vom 14.12.2026, Vorschlag von Claude, von ihm
+angenommen. Als eigener Pull Request, sobald das Herstellen
+(peddn/murias#66) gemergt ist und er „bau“ sagt.
+
+- **Ablauf:** Am Anfang wird geprüft (fehlt etwas, sofort die Meldung,
+  nichts beginnt). Dann laufen die Schritte des Rezepts ab, gleichmäßig
+  über seine Dauer verteilt. Erst am Ende wird gewürfelt, die Zutaten
+  werden verbraucht, das Erzeugnis entsteht.
+- **Meldungen je Schritt in drei Fassungen** (Entscheidung des Besitzers):
+  für den Hersteller; für Mitglieder derselben Gilde im Raum, die genau
+  sehen, was geschieht („wirft ein Büschel Sanguon in den Kessel“); für
+  alle anderen nichtssagend („wirft irgendwelches Grünzeug in den
+  Kessel“). Die Texte schreibt der Besitzer; als Vorlage je Verb eine
+  einfache, sachliche Folge, die jedes Rezept in `world/rezepte.py`
+  ersetzen kann.
+- **Dauer** je Rezept einstellbar; Vorlage 10 Sekunden für Einfaches
+  (Leder, Eisen, Eintopf), 20 für Ausrüstung.
+- **Abbruch:** beim Verlassen des Raums, im Kampf, mit einem Befehl von
+  Hand, oder wenn vor einem Schritt Zutat, Werkzeug oder Werkstatt fehlt.
+  Die Zutaten bleiben dabei erhalten.
+- **Währenddessen** gehen Reden, Schauen und Inventar; kein zweites
+  Herstellen zugleich.
+- **Hunger und Durst** nach der Dauer des Rezepts statt pauschal.
+- **Technik:** Evennias `delay`; ein Neustart des Servers bricht den
+  Vorgang ab, ohne dass etwas verbraucht ist.
+
 ### Fahrplan
 
 Immer nur eine Baustelle, jede erst auf sein Wort, die nächste erst, wenn
