@@ -11,10 +11,18 @@ und Werkstätten Dinge mit einer Marke in der Gruppe `crafting_tool`
 allem, was der Befehl ihm gibt, das Nötige heraus und verbraucht nur die
 Zutaten des Rezepts.
 
+Herstellen dauert: Ein Rezept läuft in Schritten ab, über seine Dauer
+verteilt (`duration`), und erst am Ende fällt die Probe. Jeder Schritt hat
+drei Meldungen: für den, der herstellt, für Mitglieder derselben Gilde im
+Raum, die genau sehen, was geschieht, und eine nichtssagende für alle
+anderen. `STEPS` hält je Verb eine Folge; ein Rezept kann mit `steps` eine
+eigene nennen. Den Ablauf selbst steuert `commands/herstellen.py`.
+
 Ein neues Rezept ist eine neue Klasse in dieser Datei; das Verb zeigt es
 dann von selbst an. Alle Rezepte der eigenen Gilde sind von Anfang an
-bekannt. Welche Rezepte es gibt und was sie brauchen, sind einfache
-Vorlagen; der Besitzer überschreibt sie.
+bekannt. Welche Rezepte es gibt, was sie brauchen, wie lange sie dauern
+und die Meldungen der Schritte sind einfache Vorlagen; der Besitzer
+überschreibt sie.
 
 """
 
@@ -24,11 +32,110 @@ from evennia.contrib.game_systems.crafting.crafting import (
     CraftingValidationError,
 )
 from evennia.prototypes.spawner import spawn
+from evennia.utils.utils import iter_to_str
 
 from world import prototypes, regeln
 
 # Alle Rezepte, Name zu Klasse, in der Reihenfolge dieser Datei.
 RECIPES = {}
+
+# Die Schritte je Verb. Jeder Schritt hat drei Meldungen: was der liest,
+# der herstellt; was Mitglieder derselben Gilde im Raum sehen; was alle
+# anderen sehen. Die zweite und dritte beginnen mit dem Verb, der Name der
+# Figur kommt davor ("Char gibt Kräuter in den Kessel."). `{zutaten}` wird
+# zu den Rohstoffen des Rezepts ("Gemüse und Kräuter"), `{erzeugnis}` zum
+# Namen dessen, was entsteht.
+STEPS = {
+    "gerbe": (
+        (
+            "Du legst {zutaten} in den Gerbbottich.",
+            "legt {zutaten} in den Gerbbottich.",
+            "legt etwas in einen Bottich.",
+        ),
+        (
+            "Du bearbeitest es im Bottich.",
+            "gerbt im Bottich: {erzeugnis}.",
+            "rührt in einem Bottich.",
+        ),
+    ),
+    "fertige": (
+        (
+            "Du legst {zutaten} zurecht.",
+            "legt {zutaten} zurecht.",
+            "legt etwas zurecht.",
+        ),
+        (
+            "Du schnitzt die Teile und fügst sie zusammen.",
+            "schnitzt an einem Werkstück: {erzeugnis}.",
+            "schnitzt an etwas.",
+        ),
+    ),
+    "nähe": (
+        (
+            "Du schneidest {zutaten} zu.",
+            "schneidet {zutaten} zu.",
+            "schneidet etwas zu.",
+        ),
+        (
+            "Du nähst die Teile zusammen.",
+            "näht an einem Werkstück: {erzeugnis}.",
+            "näht an etwas.",
+        ),
+    ),
+    "schmelze": (
+        (
+            "Du gibst {zutaten} in die Esse.",
+            "gibt {zutaten} in die Esse.",
+            "gibt etwas in die Esse.",
+        ),
+        (
+            "Du schürst die Glut.",
+            "schürt die Glut und schmilzt: {erzeugnis}.",
+            "schürt die Glut der Esse.",
+        ),
+    ),
+    "schmiede": (
+        (
+            "Du erhitzt {zutaten} in der Esse.",
+            "erhitzt {zutaten} in der Esse.",
+            "erhitzt etwas in der Esse.",
+        ),
+        (
+            "Du schmiedest das Werkstück mit dem Hammer.",
+            "schmiedet ein Werkstück: {erzeugnis}.",
+            "hämmert auf etwas ein.",
+        ),
+    ),
+    "koche": (
+        (
+            "Du setzt den Kochtopf auf die Feuerstelle.",
+            "setzt einen Kochtopf auf die Feuerstelle.",
+            "hantiert an der Feuerstelle.",
+        ),
+        (
+            "Du gibst {zutaten} in den Topf.",
+            "gibt {zutaten} in den Topf.",
+            "gibt etwas in einen Topf.",
+        ),
+        (
+            "Du rührst um.",
+            "rührt im Topf: {erzeugnis}.",
+            "rührt in einem Topf.",
+        ),
+    ),
+    "braue": (
+        (
+            "Du gibst {zutaten} in den Kessel.",
+            "gibt {zutaten} in den Kessel.",
+            "gibt etwas in einen Kessel.",
+        ),
+        (
+            "Du rührst den Sud um.",
+            "rührt den Sud um: {erzeugnis}.",
+            "rührt in einem Kessel.",
+        ),
+    ),
+}
 
 
 class Recipe(CraftingRecipe):
@@ -47,6 +154,10 @@ class Recipe(CraftingRecipe):
             Schlüssel von `regeln.WORKSHOPS`.
         output_prototypes (list): Der Prototyp des Erzeugnisses.
         penalty (int): Abschlag auf die Probe für schwierige Rezepte.
+        duration (int): Wie viele Sekunden das Herstellen dauert; ohne
+            Angabe `regeln.CRAFT_DURATION`.
+        steps (tuple): Eigene Schritte statt derer des Verbs, aufgebaut
+            wie die Einträge von `STEPS`.
 
     """
 
@@ -56,6 +167,8 @@ class Recipe(CraftingRecipe):
     tools = ()
     workshops = ()
     penalty = 0
+    duration = regeln.CRAFT_DURATION
+    steps = ()
 
     # Der Befehl übergibt alles, was die Figur trägt; verbraucht wird nur,
     # was das Rezept verlangt. Die Zutaten sind auch bei einem Patzer weg.
@@ -107,6 +220,26 @@ class Recipe(CraftingRecipe):
             parts.append("Werkstatt: " + ", ".join(regeln.WORKSHOPS[tag] for tag in cls.workshops))
         return f"{cls.label()}: " + "; ".join(parts)
 
+    @classmethod
+    def step_texts(cls):
+        """
+        Die Schritte des Rezepts mit eingesetzten Namen.
+
+        Returns:
+            list: Je Schritt drei Meldungen: für den, der herstellt, für
+            Mitglieder derselben Gilde und für alle anderen.
+
+        """
+        words = {
+            "zutaten": iter_to_str(
+                [regeln.MATERIALS[tag] for tag in cls.ingredients], endsep=" und"
+            ),
+            "erzeugnis": cls.label(),
+        }
+        return [
+            tuple(text.format(**words) for text in step) for step in cls.steps or STEPS[cls.verb]
+        ]
+
     def __init__(self, crafter, *inputs, **kwargs):
         """
         Args:
@@ -125,6 +258,28 @@ class Recipe(CraftingRecipe):
         """Schickt eine Meldung als gewöhnlichen Text an die Figur."""
         self.crafter.msg(message)
 
+    def missing(self):
+        """
+        Nennt, was von den Eingaben des Rezepts fehlt.
+
+        Returns:
+            list: Was fehlt, als Text ("1× Gemüse", "Kochtopf"); leer, wenn
+            alles da ist.
+
+        """
+        tool_tags, material_tags = [], []
+        for obj in self.inputs:
+            if tags := obj.tags.get(category=regeln.TOOL_CATEGORY, return_list=True):
+                tool_tags.append(tags)
+            elif tags := obj.tags.get(category=regeln.MATERIAL_CATEGORY, return_list=True):
+                material_tags.append(tags)
+        return [
+            f"{count}× {regeln.MATERIALS[tag]}"
+            for tag, count in regeln.missing_inputs(self.consumable_tags, material_tags)
+        ] + [
+            self._tool_name(tag) for tag, _count in regeln.missing_inputs(self.tool_tags, tool_tags)
+        ]
+
     def pre_craft(self, **kwargs):
         """
         Prüft, ob alles da ist, und nennt sonst alles, was fehlt. (Das
@@ -135,19 +290,7 @@ class Recipe(CraftingRecipe):
             CraftingValidationError: Wenn etwas fehlt.
 
         """
-        tool_tags, material_tags = [], []
-        for obj in self.inputs:
-            if tags := obj.tags.get(category=regeln.TOOL_CATEGORY, return_list=True):
-                tool_tags.append(tags)
-            elif tags := obj.tags.get(category=regeln.MATERIAL_CATEGORY, return_list=True):
-                material_tags.append(tags)
-        missing = [
-            f"{count}× {regeln.MATERIALS[tag]}"
-            for tag, count in regeln.missing_inputs(self.consumable_tags, material_tags)
-        ] + [
-            self._tool_name(tag) for tag, _count in regeln.missing_inputs(self.tool_tags, tool_tags)
-        ]
-        if missing:
+        if missing := self.missing():
             self.msg(f"Dafür fehlt dir noch: {', '.join(missing)}.")
             raise CraftingValidationError
         super().pre_craft(**kwargs)
@@ -265,6 +408,7 @@ class Kurzbogen(Recipe):
     verb = "fertige"
     ingredients = {"holz": 2, "leder": 1}
     tools = ("jagdmesser",)
+    duration = 20
     output_prototypes = ["KURZBOGEN"]
 
 
@@ -275,6 +419,7 @@ class Lederwams(Recipe):
     verb = "nähe"
     ingredients = {"leder": 3}
     tools = ("naehnadel",)
+    duration = 20
     output_prototypes = ["LEDER_TORSO"]
 
 
@@ -296,6 +441,7 @@ class Dolch(Recipe):
     ingredients = {"eisen": 1}
     tools = ("schmiedehammer",)
     workshops = ("esse",)
+    duration = 20
     output_prototypes = ["DOLCH"]
 
 

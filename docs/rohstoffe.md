@@ -134,6 +134,13 @@ ein Herstellungshandwerk und ein oder mehrere Verben dafür (entschieden):
 ohne Angabe zeigt seine Rezepte; `koche gemüseeintopf` stellt her (ein
 Teil des Namens genügt).
 
+Herstellen dauert (entschieden, 14.12.2026): Ein Rezept läuft in
+Schritten über seine Dauer ab, 10 Sekunden als Vorlage, 20 für
+Ausrüstung. Jeder Schritt hat drei Meldungen: für den Hersteller, für
+Mitglieder seiner Gilde im Raum, die genau sehen, was geschieht, und
+eine nichtssagende für alle anderen. Wer `abbrechen` eingibt, weggeht
+oder in einen Kampf gerät, hört auf und behält die Zutaten.
+
 Zutaten und Werkzeug trägt man bei sich, die Werkstatt steht im Raum.
 Eine Probe auf das Handwerk entscheidet über die Güte, wie beim Sammeln:
 kritisch erstklassig, Erfolg normal, Fehlschlag minderwertig, Patzer
@@ -156,7 +163,10 @@ Ausrüstung vorerst nur im Namen (entschieden).
 **Was der Besitzer schreibt** (bisher einfache Vorlagen):
 
 - die Rezepte in `world/rezepte.py`: je Rezept eine kleine Klasse mit
-  Verb, Zutaten, Werkzeug, Werkstatt und Prototyp des Erzeugnisses;
+  Verb, Zutaten, Werkzeug, Werkstatt, Prototyp des Erzeugnisses und
+  Dauer (`duration`);
+- die Meldungen der Schritte, dort in `STEPS` je Verb oder mit `steps`
+  je Rezept, immer in drei Fassungen;
 - die Erzeugnisse, das Werkzeug (`KOCHTOPF`, `KESSEL`, `NAEHNADEL`,
   `SCHMIEDEHAMMER`) und die Werkstätten (`FEUERSTELLE`, `ESSE`,
   `GERBBOTTICH`) in `world/prototypes.py`: Namen, Grammatik,

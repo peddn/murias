@@ -11,9 +11,9 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
-**Stand:** Das Herstellen (Paket 4, Schritt 3) ist gebaut und liegt als
-Pull Request vor; alles davor ist gemergt (zuletzt peddn/murias#65). Mit
-dem Herstellen hat *murias* 413 Tests (etwa 140 s), dazu 117 im
+**Stand:** Das Herstellen (Paket 4, Schritt 3) ist gemergt
+(peddn/murias#66); der Ablauf mit Dauer und Meldungen liegt als Pull
+Request vor. Damit hat *murias* 426 Tests (etwa 150 s), dazu 117 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
 10.12.2026). Seine Karten der Baumbar hat der Besitzer am 14.12.2026
@@ -30,8 +30,9 @@ committet (Reviere, Tür, Reset, Bretterraum).
   senken; `iss` und `trink`.
 - **Wirkungen von Essen und Tränken** (#64): höchstens drei zugleich,
   über Evennias Contrib `rpg/buffs`.
-- **Herstellen** (14.12.2026): sieben Verben, acht erste Rezepte, über
-  Evennias Contrib `game_systems/crafting`; Beschreibung unten.
+- **Herstellen** (#66, 14.12.2026): sieben Verben, acht erste Rezepte,
+  über Evennias Contrib `game_systems/crafting`; es dauert und läuft in
+  Schritten mit Meldungen ab. Beschreibung unten.
 - **Texte:** Statt nichtssagender Platzhalter schreibt Claude jetzt sehr
   einfache, sachliche Texte, die der Besitzer überschreibt (`CLAUDE.md`).
 - **Prototyp-Editor gestrichen** (Entscheidung des Besitzers, 14.12.2026):
@@ -61,34 +62,6 @@ Beides auf Wunsch durch einfache, sachliche Texte ersetzen (vorher `main`
 holen; die Karten sind seit dem 14.12. committet). Offen in
 `docs/welt.md`: was dort als offen markiert ist.
 
-### Als Nächstes: Herstellen als Ablauf mit Dauer
-
-Idee des Besitzers vom 14.12.2026, Vorschlag von Claude, von ihm
-angenommen. Als eigener Pull Request, sobald das Herstellen
-(peddn/murias#66) gemergt ist und er „bau“ sagt.
-
-- **Ablauf:** Am Anfang wird geprüft (fehlt etwas, sofort die Meldung,
-  nichts beginnt). Dann laufen die Schritte des Rezepts ab, gleichmäßig
-  über seine Dauer verteilt. Erst am Ende wird gewürfelt, die Zutaten
-  werden verbraucht, das Erzeugnis entsteht.
-- **Meldungen je Schritt in drei Fassungen** (Entscheidung des Besitzers):
-  für den Hersteller; für Mitglieder derselben Gilde im Raum, die genau
-  sehen, was geschieht („wirft ein Büschel Sanguon in den Kessel“); für
-  alle anderen nichtssagend („wirft irgendwelches Grünzeug in den
-  Kessel“). Die Texte schreibt der Besitzer; als Vorlage je Verb eine
-  einfache, sachliche Folge, die jedes Rezept in `world/rezepte.py`
-  ersetzen kann.
-- **Dauer** je Rezept einstellbar; Vorlage 10 Sekunden für Einfaches
-  (Leder, Eisen, Eintopf), 20 für Ausrüstung.
-- **Abbruch:** beim Verlassen des Raums, im Kampf, mit einem Befehl von
-  Hand, oder wenn vor einem Schritt Zutat, Werkzeug oder Werkstatt fehlt.
-  Die Zutaten bleiben dabei erhalten.
-- **Währenddessen** gehen Reden, Schauen und Inventar; kein zweites
-  Herstellen zugleich.
-- **Hunger und Durst** nach der Dauer des Rezepts statt pauschal.
-- **Technik:** Evennias `delay`; ein Neustart des Servers bricht den
-  Vorgang ab, ohne dass etwas verbraucht ist.
-
 ### Fahrplan
 
 Immer nur eine Baustelle, jede erst auf sein Wort, die nächste erst, wenn
@@ -102,16 +75,19 @@ die vorige gemergt ist (Vorschlag von Claude vom 12.12.2026).
 3. Hunger und Durst (Paket 6) – gebaut (#64); Beschreibung unten.
 4. Wirkungen von Essen und Tränken (Paket 7) – gebaut (#64); Beschreibung
    unten.
-5. Herstellen (Paket 4, Schritt 3) – gebaut am 14.12.2026; Beschreibung
-   unten. Rezepte, Werkzeug und Werkstätten sind einfache Vorlagen, die
-   der Besitzer überschreibt.
+5. Herstellen (Paket 4, Schritt 3) – gebaut (#66), dazu der Ablauf mit
+   Dauer; Beschreibung unten. Rezepte, Werkzeug, Werkstätten, Dauern und
+   die Meldungen der Schritte sind einfache Vorlagen, die der Besitzer
+   überschreibt.
 6. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
    Noch nicht geplant.
 
 **Herstellen (Paket 4, Schritt 3, gebaut am 14.12.2026).** Geplant und
 entschieden am selben Tag. Geprüft durch die Tests
-(`world/test_herstellen.py`), **nicht** am laufenden Server ausprobiert.
+(`world/test_herstellen.py`), **nicht** am laufenden Server ausprobiert;
+die Tests ersetzen den Zeitgeber bis auf An- und Abmelden, das echte
+Warten ist also ungeprüft.
 
 - **Verben** (`regeln.CRAFTING`, `commands/herstellen.py`): Je Gilde ein
   Herstellungshandwerk, aber womöglich mehrere Verben; jedes Rezept gehört
@@ -148,13 +124,33 @@ entschieden am selben Tag. Geprüft durch die Tests
   | `koche` | Kräutersuppe (Wirkung: Hunger wächst eine Stunde halb so schnell) | 1 Gemüse, 1 Kraut | Kochtopf, Feuerstelle |
   | `braue` | Heiltrank | 2 Kraut | Kessel |
 
-- **Ablauf:** Der Befehl gibt dem Rezept alles, was die Figur trägt, und
-  aus dem Raum nur die Werkstätten des Rezepts; ein Werkzeug am Boden
-  zählt also nicht. Fehlt etwas, nennt die Meldung alles Fehlende
-  („Dafür fehlt dir noch: 1× Gemüse, Kochtopf, Feuerstelle.“), und nichts
-  wird verbraucht. Sonst würfelt das Rezept die Probe auf das Handwerk
-  (`Character.craft_test`), das dabei wächst. Verbraucht wird nur, was
-  das Rezept braucht.
+- **Eingaben:** Das Rezept bekommt alles, was die Figur trägt, und aus
+  dem Raum nur die Werkstätten des Rezepts; ein Werkzeug am Boden zählt
+  also nicht. Fehlt etwas, nennt die Meldung alles Fehlende („Dafür fehlt
+  dir noch: 1× Gemüse, Kochtopf, Feuerstelle.“), und nichts beginnt.
+  Verbraucht wird nur, was das Rezept braucht.
+- **Ablauf mit Dauer** (Idee des Besitzers, 14.12.2026; `Making` in
+  `commands/herstellen.py`): Ein Rezept läuft in Schritten ab, in
+  gleichen Abständen über seine Dauer verteilt (`duration`; Vorlage
+  `regeln.CRAFT_DURATION` = 10 Sekunden, Kurzbogen, Lederwams und Dolch
+  20). Der erste Schritt kommt sofort; erst nach dem letzten Abstand
+  würfelt das Rezept die Probe auf das Handwerk (`Character.craft_test`),
+  verbraucht die Zutaten und erzeugt das Stück. Der Vorgang hängt an der
+  Figur (`ndb.making`) und läuft über Evennias `delay`; ein Neustart des
+  Servers beendet ihn, ohne dass etwas verbraucht ist.
+- **Meldungen je Schritt in drei Fassungen** (Entscheidung des Besitzers,
+  14.12.2026): für den Hersteller; für Mitglieder der Gilde des Verbs im
+  Raum, die genau sehen, was geschieht („Char gibt Gemüse und Kräuter in
+  den Topf.“); für alle anderen nichtssagend („Char gibt etwas in einen
+  Topf.“). `rezepte.STEPS` hält je Verb eine Folge als Vorlage; ein
+  Rezept nennt mit `steps` eine eigene. `{zutaten}` wird zu den
+  Rohstoffen des Rezepts, `{erzeugnis}` zum Namen des Erzeugnisses. Die
+  Texte schreibt der Besitzer.
+- **Abbruch:** mit `abbrechen` (auch `brich ab`), beim Weggehen, im Kampf
+  und wenn vor einem Schritt Zutat, Werkzeug oder Werkstatt fehlt. Die
+  Zutaten bleiben erhalten. Währenddessen gehen alle anderen Befehle;
+  nur ein zweites Herstellen nicht. Kampf und Fehlendes fallen erst beim
+  nächsten Schritt auf, Weggehen sofort.
 - **Zwei Eigenheiten des Contribs, die `Recipe` ausgleicht:** Erlaubt man
   überzählige Eingaben (`exact_consumables = False`), meldet das Contrib
   Fehlendes gar nicht; und es ruft `post_craft` auch nach einer
@@ -181,8 +177,15 @@ entschieden am selben Tag. Geprüft durch die Tests
   `schmelze`. `zerlege` liefert weiter Leder und Eisen: Ein zerlegtes
   Stück zählt als eine Einheit seines Rohstoffs.
 - **Offen und Annahmen von Claude:**
-  - Herstellen zehrt an Hunger und Durst wie Sammeln (eine Minute,
-    `regeln.NEED_ACTIONS["gather"]`); nicht vom Besitzer entschieden.
+  - Herstellen zehrt an Hunger und Durst so viel wie die Dauer des
+    Rezepts in Sekunden (Vorschlag von Claude, vom Besitzer angenommen),
+    zusätzlich zur Zeit, die dabei ohnehin vergeht.
+  - Die genaue Fassung der Meldungen nennt die Rohstoffe des Rezepts
+    („Kräuter“), nicht die einzelnen Dinge („Sanguon“): Welche Dinge
+    verbraucht werden, steht erst am Ende fest. Sobald es benannte
+    Kräuter gibt, wäre das nachzuziehen.
+  - Während des Herstellens kann man weiter sammeln, verwerten, essen
+    und sich ausrüsten; ob das so bleiben soll, ist offen.
   - Die Güte der Zutaten spielt keine Rolle, und welche von mehreren
     passenden Zutaten verbraucht wird, lässt sich nicht steuern: Auch ein
     erstklassiges Holz oder ein zerlegtes Stück kann draufgehen.
@@ -1526,6 +1529,10 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Herstellen als Ablauf mit Dauer (14.12.2026):** Schritte über die
+  Dauer des Rezepts, Meldungen in drei Fassungen (Hersteller, Gilde,
+  andere), `abbrechen`, Abbruch beim Weggehen und im Kampf, Mühe nach
+  der Dauer. Beschreibung in Abschnitt 0. Nur durch Tests geprüft.
 - **Herstellen (Paket 4, Schritt 3; 14.12.2026):** sieben Verben
   (`commands/herstellen.py`, `regeln.CRAFTING`), acht Rezepte
   (`world/rezepte.py`) über Evennias Contrib `game_systems/crafting`,

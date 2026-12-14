@@ -717,7 +717,8 @@ class Character(ObjectParent, DefaultCharacter):
         Zieht ab, was eine Tat an Sättigung und Wasser kostet.
 
         Args:
-            action (str): Ein Schlüssel von `regeln.NEED_ACTIONS`.
+            action (str or float): Ein Schlüssel von `regeln.NEED_ACTIONS`
+                oder die Sekunden, denen die Tat entspricht.
 
         """
         if self.is_mob:
@@ -925,6 +926,8 @@ class Character(ObjectParent, DefaultCharacter):
         """
         super().at_post_unpuppet(account=account, session=session, **kwargs)
         if not self.sessions.count():
+            if making := self.ndb.making:
+                making.stop()
             self.pace_needs(False)
             self._stop_need_check()
 
@@ -951,6 +954,9 @@ class Character(ObjectParent, DefaultCharacter):
 
         """
         super().at_post_move(source_location, move_type=move_type, **kwargs)
+        # wer weggeht, lässt liegen, was er gerade herstellt
+        if making := self.ndb.making:
+            making.stop("Du gehst weg und brichst die Arbeit ab.")
         if not self.is_mob:
             if move_type == "move" and source_location:
                 self.spend("walk")

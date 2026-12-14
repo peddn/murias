@@ -13,6 +13,7 @@ from django.test import SimpleTestCase
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.herstellen import (
+    CmdAbbrechen,
     CmdBraue,
     CmdFertige,
     CmdGerbe,
@@ -233,6 +234,15 @@ class TestRecipes(SimpleTestCase):
 class TestCrafting(EvenniaCommandTest):
     """Herstellen mit Datenbank."""
 
+    def setUp(self):
+        super().setUp()
+        # ohne Warten: Jeder Schritt folgt sofort auf den vorigen
+        patcher = patch(
+            "commands.herstellen.delay", side_effect=lambda _time, func, *a, **kw: func(*a, **kw)
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def join(self, *guilds):
         """Setzt `char1` in Gilden, wie `tag me = <gilde>:gilde` im Spiel."""
         for guild in guilds:
@@ -260,7 +270,8 @@ class TestCrafting(EvenniaCommandTest):
 
     def test_only_members_have_the_verbs(self):
         commands = {cmd.key: cmd for cmd in HerstellenCmdSet().commands}
-        self.assertEqual(sorted(commands), sorted(regeln.CRAFTING))
+        self.assertEqual(sorted(commands), sorted([*regeln.CRAFTING, "abbrechen"]))
+        self.assertTrue(commands["abbrechen"].access(self.char2, "cmd"))
         for verb, rule in regeln.CRAFTING.items():
             self.assertFalse(commands[verb].access(self.char2, "cmd"), verb)
         self.join("köche")
@@ -313,7 +324,8 @@ class TestCrafting(EvenniaCommandTest):
         )
         self.assertEqual(stew.db.nutrition, prototypes.GEMUESEEINTOPF["nutrition"])
         self.assertEqual(self.char1.craft_state("cooking"), (50, 2))
-        self.assertIn("Char macht sich hier zu schaffen.", "".join(seen))
+        # die Mühe zählt nach der Dauer des Rezepts
+        self.assertEqual(rezepte.Gemueseeintopf.duration, regeln.CRAFT_DURATION)
 
     def test_messages(self):
         self.join("köche")
@@ -323,7 +335,8 @@ class TestCrafting(EvenniaCommandTest):
             self.call(
                 CmdKoche(),
                 "gemüse",
-                "Du kochst, aber es gerät dir schlecht: Du erhältst einen minderwertigen"
+                "Du setzt den Kochtopf auf die Feuerstelle.|Du gibst Gemüse in den Topf."
+                "|Du rührst um.|Du kochst, aber es gerät dir schlecht: Du erhältst einen minderwertigen"
                 " Gemüseeintopf.|Kochen steigt auf 1 %.",
             )
 
@@ -405,7 +418,8 @@ class TestCrafting(EvenniaCommandTest):
                     spawn_at(tag.upper(), self.room1)
                 carried = len(self.char1.contents)
                 with patch("typeclasses.characters.roll", return_value=40):
-                    self.call(commands[recipe.verb](), recipe.name, "Du ")
+                    text = self.call(commands[recipe.verb](), recipe.name, "Du ")
+                self.assertIn(f"|Du {regeln.CRAFTING[recipe.verb]['you']} und erhältst", text)
                 # Zutaten weg, ein Erzeugnis dazu
                 self.assertEqual(
                     len(self.char1.contents), carried - len(recipe.consumable_tags) + 1
@@ -426,7 +440,8 @@ class TestCrafting(EvenniaCommandTest):
         self.give("SCHMIEDEHAMMER")
         spawn_at("ESSE", self.room1)
         with patch("typeclasses.characters.roll", return_value=40):
-            self.call(CmdSchmiede(), "dolch", "Du schmiedest und erhältst einen Dolch.")
+            text = self.call(CmdSchmiede(), "dolch", "Du erhitzt Eisen in der Esse.")
+        self.assertIn("|Du schmiedest und erhältst einen Dolch.", text)
         self.assertEqual(self.names(), ["ein Dolch", "ein Schmiedehammer"])
 
     def test_fertige_leaves_fertigkeiten_alone(self):
@@ -445,11 +460,199 @@ class TestCrafting(EvenniaCommandTest):
 
     def test_help_texts(self):
         for cmd in HerstellenCmdSet().commands:
+            if cmd.key == "abbrechen":
+                continue
             with self.subTest(cmd=cmd.key):
                 self.assertIn(f"Verwendung:\n      {cmd.key}\n", cmd.__doc__)
                 self.assertNotIn("{", cmd.__doc__)
+
+    def test_guild_members_see_exactly_what_happens(self):
+        seen2, seen3 = [], []
+        self.char2.msg = lambda text=None, **kwargs: seen2.append(str(text))
+        char3 = spawn_at(
+            {"typeclass": "typeclasses.characters.Character", "key": "Dritte"}, self.room1
+        )
+        char3.msg = lambda text=None, **kwargs: seen3.append(str(text))
+        self.char2.tags.add("köche", category="gilde")
+        char3.tags.add("alchemisten", category="gilde")
+        self.give("KRAUT")
+        self.join("köche")
+        self.give("GEMUESE", "KOCHTOPF")
+        spawn_at("FEUERSTELLE", self.room1)
+        self.char1.db.crafts = {"cooking": (50, 0)}
+        with patch("typeclasses.characters.roll", return_value=40):
+            self.char1.execute_cmd("koche kräutersuppe")
+        self.assertEqual(
+            seen2,
+            [
+                "Char setzt einen Kochtopf auf die Feuerstelle.",
+                "Char gibt Gemüse und Kräuter in den Topf.",
+                "Char rührt im Topf: Kräutersuppe.",
+            ],
+        )
+        self.assertEqual(
+            seen3,
+            [
+                "Char hantiert an der Feuerstelle.",
+                "Char gibt etwas in einen Topf.",
+                "Char rührt in einem Topf.",
+            ],
+        )
 
     def test_contrib_finds_the_recipes(self):
         from django.conf import settings
 
         self.assertEqual(settings.CRAFT_RECIPE_MODULES, ["world.rezepte"])
+
+
+class TestMakingTakesTime(EvenniaCommandTest):
+    """Der Ablauf in Schritten: Dauer, Abbruch, nichts verbraucht."""
+
+    def setUp(self):
+        super().setUp()
+        # die Zeitgeber sammeln statt warten; `tick` löst den nächsten aus
+        self.pending = []
+        patcher = patch(
+            "commands.herstellen.delay",
+            side_effect=lambda time, func, *a, **kw: self.pending.append((time, func)),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.seen = []
+        self.char1.msg = lambda text=None, **kwargs: self.seen.append(
+            str(text[0] if isinstance(text, tuple) else text)
+        )
+        self.char1.tags.add("köche", category="gilde")
+        self.char1.db.crafts = {"cooking": (50, 0)}
+        for key in ("GEMUESE", "GEMUESE", "KOCHTOPF"):
+            spawn_at(key, self.char1)
+        self.hearth = spawn_at("FEUERSTELLE", self.room1)
+
+    def tick(self):
+        """Löst den wartenden Zeitgeber aus."""
+        _time, func = self.pending.pop(0)
+        func()
+
+    def carried(self):
+        """Die Namen dessen, was `char1` trägt, sortiert."""
+        return sorted(obj.key for obj in self.char1.contents)
+
+    def test_steps_are_spread_over_the_duration(self):
+        self.char1.execute_cmd("koche gemüseeintopf")
+        # der erste Schritt sofort, die Zutaten noch da
+        self.assertEqual(self.seen, ["Du setzt den Kochtopf auf die Feuerstelle."])
+        self.assertEqual(self.carried(), ["Gemüse", "Gemüse", "Kochtopf"])
+        self.assertEqual([time for time, _func in self.pending], [regeln.CRAFT_DURATION / 3])
+        self.tick()
+        self.tick()
+        self.assertEqual(self.seen[-1], "Du rührst um.")
+        self.assertEqual(self.carried(), ["Gemüse", "Gemüse", "Kochtopf"])
+        self.assertEqual(self.char1.craft_state("cooking"), (50, 0))
+        # erst nach dem letzten Abstand fällt die Probe
+        with patch("typeclasses.characters.roll", return_value=40):
+            self.tick()
+        self.assertEqual(self.seen[-1], "Du kochst und erhältst einen Gemüseeintopf.")
+        self.assertEqual(self.carried(), ["Gemüseeintopf", "Kochtopf"])
+        self.assertEqual(self.pending, [])
+        self.assertIsNone(self.char1.ndb.making)
+
+    def test_equipment_takes_longer(self):
+        self.assertEqual(rezepte.Dolch.duration, 20)
+        self.assertEqual(rezepte.Kurzbogen.duration, 20)
+        self.assertEqual(rezepte.Lederwams.duration, 20)
+
+    def test_only_one_at_a_time(self):
+        self.char1.execute_cmd("koche gemüseeintopf")
+        self.char1.execute_cmd("koche gemüseeintopf")
+        self.assertEqual(
+            self.seen[-1], "Du bist schon bei der Arbeit. Mit „abbrechen“ hörst du auf."
+        )
+        self.assertEqual(len(self.pending), 1)
+
+    def test_abbrechen(self):
+        self.call(CmdAbbrechen(), "", "Du stellst gerade nichts her.")
+        self.char1.execute_cmd("koche gemüseeintopf")
+        self.char1.execute_cmd("brich ab")
+        self.assertEqual(self.seen[-1], "Du brichst die Arbeit ab.")
+        self.assertIsNone(self.char1.ndb.making)
+        self.assertEqual(self.carried(), ["Gemüse", "Gemüse", "Kochtopf"])
+        # ein Zeitgeber, der doch noch feuert, tut nichts mehr
+        count = len(self.seen)
+        self.tick()
+        self.assertEqual(len(self.seen), count)
+        self.assertEqual(self.char1.craft_state("cooking"), (50, 0))
+
+    def test_walking_away_stops_it(self):
+        self.char1.execute_cmd("koche gemüseeintopf")
+        self.char1.move_to(self.room2)
+        self.assertIn("Du gehst weg und brichst die Arbeit ab.", self.seen)
+        self.assertIsNone(self.char1.ndb.making)
+        self.assertEqual(self.carried(), ["Gemüse", "Gemüse", "Kochtopf"])
+
+    def test_combat_stops_it(self):
+        self.char1.execute_cmd("koche gemüseeintopf")
+        self.char2.db.combat_target = self.char1
+        self.tick()
+        self.assertEqual(self.seen[-1], "Im Kampf brichst du die Arbeit ab.")
+        self.assertIsNone(self.char1.ndb.making)
+
+    def test_losing_something_stops_it(self):
+        self.char1.execute_cmd("koche gemüseeintopf")
+        self.hearth.delete()
+        self.tick()
+        self.assertEqual(self.seen[-1], "Dir fehlt jetzt: Feuerstelle. Du brichst die Arbeit ab.")
+        self.assertEqual(self.carried(), ["Gemüse", "Gemüse", "Kochtopf"])
+
+    def test_effort_follows_the_duration(self):
+        self.char1.execute_cmd("koche gemüseeintopf")
+        with patch.object(type(self.char1), "spend") as spend:
+            with patch("typeclasses.characters.roll", return_value=40):
+                while self.pending:
+                    self.tick()
+        spend.assert_called_once_with(regeln.CRAFT_DURATION)
+
+
+class TestRealTimer(EvenniaCommandTest):
+    """Mit Evennias echtem Zeitgeber: anmelden und wieder abmelden."""
+
+    def test_the_timer_is_set_and_cancelled(self):
+        self.char1.tags.add("köche", category="gilde")
+        for key in ("GEMUESE", "GEMUESE", "KOCHTOPF"):
+            spawn_at(key, self.char1)
+        spawn_at("FEUERSTELLE", self.room1)
+        self.char1.execute_cmd("koche gemüseeintopf")
+        task = self.char1.ndb.making.task
+        self.assertTrue(task.active())
+        self.char1.execute_cmd("abbrechen")
+        self.assertFalse(task.active())
+        self.assertIsNone(self.char1.ndb.making)
+
+
+class TestSteps(SimpleTestCase):
+    """Die Schritte der Rezepte als Daten, ohne Datenbank."""
+
+    def test_every_verb_has_steps_in_three_versions(self):
+        self.assertEqual(sorted(rezepte.STEPS), sorted(regeln.CRAFTING))
+        for recipe in rezepte.RECIPES.values():
+            with self.subTest(recipe=recipe.name):
+                steps = recipe.step_texts()
+                self.assertTrue(steps)
+                for you, member, other in steps:
+                    self.assertTrue(you.startswith("Du "))
+                    for text in (you, member, other):
+                        self.assertNotIn("{", text)
+                    # die nichtssagende Fassung verrät weder Zutat noch Erzeugnis
+                    self.assertNotIn(recipe.label(), other)
+
+    def test_a_recipe_can_bring_its_own_steps(self):
+        class Probe(rezepte.Heiltrank):
+            name = "probetrank"
+            steps = (("Du zerreibst {zutaten}.", "zerreibt {zutaten}.", "zerreibt etwas."),)
+
+        self.addCleanup(rezepte.RECIPES.pop, "probetrank")
+        self.assertEqual(
+            Probe.step_texts(), [("Du zerreibst Kräuter.", "zerreibt Kräuter.", "zerreibt etwas.")]
+        )
+
+    def test_need_cost_takes_seconds(self):
+        self.assertEqual(regeln.need_cost("food", 60), regeln.need_cost("food", "gather"))
