@@ -9,118 +9,133 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 12.12.2026)
+## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
-**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#63, die
-Streitaxt als Axt); Hunger und Durst (Paket 6) und die Wirkungen von Essen
-und Tränken (Paket 7) liegen zusammen als Pull Request peddn/murias#64
-vom Branch `claude/vigilant-johnson-zf77db` vor. Mit ihm hat *murias* 385
-Tests (etwa 175 s),
-dazu 117 im Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#64, Hunger
+und Durst und die Wirkungen von Essen und Tränken); nichts liegt halb
+fertig. In *murias* hat `main` 385 Tests (etwa 175 s), dazu 117 im
+Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
 `feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
-10.12.2026). Die VM ist auf dem Stand von `main`, der Editor dort neu
-gebaut.
+10.12.2026). Seine Karten der Baumbar hat der Besitzer am 14.12.2026
+committet (Reviere, Tür, Reset, Bretterraum).
 
-**Am 10. und 11.12.2026 dazugekommen** (Einzelheiten unter „Erledigt“
-und „Entschieden“; Bedienung in `docs/karteneditor.md`):
+**Am 12. und 13.12.2026 dazugekommen** (Einzelheiten weiter unten, unter
+„Entschieden“ und in `docs/rohstoffe.md`):
 
-- Zwei Abstürze aus dem Spiel behoben: die Suche bei einem Ding mit
-  leerem Namen (Fork, `grammar.py`) und eine Tür, deren Methode `gender`
-  das Grammatik-Attribut des Contribs überdeckte (jetzt `noun_gender`).
-- **Reset der Reviere** (`world/reset.py`): Türen gehen in den
-  Anfangszustand, feste Dinge kommen zurück. Zeit je Karte (`reset` in
-  der Kartendatei; 0 nie; ohne Angabe 30 Minuten); eine kürzere Zeit
-  gilt sofort. Den Takt gibt der Verwalter der Bestände; Bestände und
-  Reset laufen unabhängig. Nur Räume in einem Revier werden
-  zurückgesetzt.
-- Schlüssel sind nur einmal benutzbar (`single_use`); die Riesenspinne
-  hinterlässt immer den `KELLERSCHLUESSEL`.
-- **Feste Dinge** am Raum (`items`), **Verhalten** (eine Raumklasse aus
-  `world/nereid/raeume/`, eine Datei je Ort) und **Raummeldungen** an
-  Raum und Vorlage (`messages`, abgespielt von `world/ambient.py`). Das
-  Kartenformat ist bei Version 8.
-- Editor: Hinweise nach gezeigter Karte gefiltert („Alle“ zeigt alle);
-  Gegner, Dinge und Raumklassen holt er nach „Ins Spiel bringen“ und beim
-  Zurückkehren zum Reiter neu.
-- Tests ausgedünnt (gemeinsame Hilfen in `world/testhilfe.py`, weniger
-  Tests mit Datenbank); Tests an Inhalten des Besitzers bleiben.
-- **Der Besitzer schreibt eigenen Python-Code.** Sein erster Raum ist der
-  `Bretterraum` (`world/nereid/raeume/baumbar.py`): `hebe bretter` legt
-  einen Edelstein hin, danach 60 Sekunden Abklingzeit über Evennias
-  Contrib `cooldowns`.
+- **Gilden** (#61): fünf Gilden als Marke an der Figur (Gruppe `gilde`);
+  Befehle nur für Mitglieder; `zerlege` nur für Stücke der eigenen Gilde.
+- **Vorkommen und Sammelbefehle** (#62, #63): `hacke`, `schürfe`,
+  `pflücke`, `ernte`; Vorkommen wachsen über Bestände nach.
+- **Hunger und Durst** (#64): Vorräte mit Stufen, die Charakteristiken
+  senken; `iss` und `trink`.
+- **Wirkungen von Essen und Tränken** (#64): höchstens drei zugleich,
+  über Evennias Contrib `rpg/buffs`.
+- **Texte:** Statt nichtssagender Platzhalter schreibt Claude jetzt sehr
+  einfache, sachliche Texte, die der Besitzer überschreibt (`CLAUDE.md`).
+- **Prototyp-Editor gestrichen** (Entscheidung des Besitzers, 14.12.2026):
+  Prototypen bleiben Python in `world/prototypes.py`.
+- Fehlersuche: Der Bretterraum war `DefaultObject`, weil die Datenbank
+  noch den Pfad aus der Zeit vor dem Ordner `raeume/` hatte; Ursache und
+  Reparatur unter „Verschobene oder umbenannte Klassen“ weiter unten.
 
 **Was der Besitzer gerade tut:** Er spielt auf der VM, schreibt die Welt
-selbst (Karten im Editor, Texte der Dinge und Völker) und jetzt auch
-eigene Raumklassen. Er braucht Hilfe bei Fehlern, die er beim Spielen
-meldet, beim Editor, bei den Schritten für die VM und bei seinem Code,
-aber keine Inhalte (siehe `CLAUDE.md`). Bewährt bei seinem Code: Er
-arbeitet auf der VM auf einem eigenen Branch und pusht; Claude liest den
-Branch, erklärt Fehler und gibt Hinweise. Wenn er fragt, testet Claude
-den fertigen Code in einer Probe-Kopie seines Branches (`git worktree`,
-kleiner Probe-Test) und zeigt ihn erst dann. Bei jedem Commit, den er
-selbst macht, die Befehle zeigen (`CLAUDE.md`, Abschnitt Git). Das
-gemeinsame Durchgehen von Code ruht weiter. Karten committet er auf der
-VM selbst nach `main`; vor jeder Arbeit an Kartendateien den Stand von
-`main` holen. In die Baumbar kommt er mit `tel (0,1,baumbar)`; ein
-Zugang aus der Wildnis fehlt, weil offen ist, wo sie liegt (er will es
-später sagen: Koordinate, Seite, drei Texte, siehe
-`world/nereid/portals.py`).
+selbst (Karten im Editor, Texte, eigene Raumklassen) und plant mit Claude
+die Spielsysteme. Er braucht Hilfe bei Fehlern, die er beim Spielen
+meldet, beim Editor, bei den Schritten für die VM und bei seinem Code.
+Bewährt bei seinem Code: Er arbeitet auf der VM auf einem eigenen Branch
+und pusht; Claude liest den Branch, erklärt Fehler und gibt Hinweise. Bei
+jedem Commit, den er selbst macht, die Befehle zeigen (`CLAUDE.md`,
+Abschnitt Git). Das gemeinsame Durchgehen von Code ruht weiter. Karten
+committet er auf der VM selbst nach `main`; vor jeder Arbeit an
+Kartendateien den Stand von `main` holen. In die Baumbar kommt er mit
+`tel (0,1,baumbar)`. Zum Ausprobieren gibt er sich Gilden mit
+`tag me = <Gilde>:gilde` und arbeitet mit `quell`, weil als Superuser
+keine Sperren greifen.
 
-**Noch von ihm einzutragen:** In `baumbar.json` auf `main` stehen noch
-keine Reviere, Bestände, Türen, Reset-Zeiten oder Raummeldungen
-(Version 1). Auf der VM hat er Reviere (`keller_01`, `keller_02` und eines
-für die Baumbar), die Holztür, eine Reset-Zeit und das Verhalten der
-Baumbar gesetzt; das kommt mit seinem nächsten Commit. Dazu die Räume der
-drei Karten (bisher Platzhalter), die Beschreibungen von Edelstein,
-Rattenfell, Fledermausflügel, Chitinplatte, Spinnenseide und des
-`KELLERSCHLUESSEL` (`world/prototypes.py`), der Satz je Volk
-(`regeln.FOLKS`), die offenen Punkte in `docs/welt.md`.
+**Noch offen bei Texten:** In `world/nereid/karten/baumbar.json` stehen
+noch alte Platzhalter („(Beschreibung fehlt.)“, „Kellerraum 1“), dazu der
+Hilfetext „(Hilfetext fehlt.)“ in seiner `world/nereid/raeume/baumbar.py`.
+Beides auf Wunsch durch einfache, sachliche Texte ersetzen (vorher `main`
+holen; die Karten sind seit dem 14.12. committet). Offen in
+`docs/welt.md`: was dort als offen markiert ist.
 
-**Fahrplan** (Vorschlag von Claude vom 12.12.2026, auf die Frage des
-Besitzers, ob die Reihenfolge neu geordnet werden sollte). Im Code liegt
-nichts halb fertig; offen ist viel im Plan. Deshalb: immer nur eine
-Baustelle, jede erst auf sein Wort, und erst die nächste, wenn die vorige
-gemergt ist. Den Plan für Gilden, Rohstoffe und Lieferungen zwischen den
-Gilden hält `docs/rohstoffe.md` fest.
+### Als Nächstes: Herstellen (Paket 4, Schritt 3)
 
-1. **Gilden (Paket 4, Schritt 1) – gebaut** (geprüft, 12.12.2026,
-   Wegwerf-Server): fünf Gilden als Marke an der Figur in der Gruppe
-   `gilde` (`regeln.GUILDS`, Figur: `guilds()`, `in_guild()`);
-   `verwerte` nur für die Jägergilde über die Sperre
-   `cmd:tag(jäger, gilde)` (`regeln.guild_lock`); `zerlege` nur für
-   Stücke der eigenen Gilde (`Gear.guild()`, `regeln.gear_guild`);
-   `fertigkeiten` zeigt die Gilden und nur deren Handwerke. Ausprobieren
-   mit `tag me = Jäger:gilde`; als Superuser vorher `quell`, sonst greift
-   die Sperre nicht.
-2. **Vorkommen und Sammelbefehle (Paket 4, Schritt 2) – gebaut**
-   (geprüft, 12.12.2026, Wegwerf-Server; Beschreibung in
-   `docs/rohstoffe.md`, Abschnitt „Vorkommen“): `typeclasses/deposits.py`
-   mit Art, Gilden und Ertrag; sehen und finden nur Mitglieder der Gilden
-   (Sperrfunktion `guild_member` in `server/conf/lockfuncs.py`); der
-   Ortsraum zeigt die Vorkommen als Sätze je Art (`world/vorkommen.py`).
-   Die Sammelbefehle `hacke` (Holzfällen, braucht eine Axt), `schürfe`
-   (Bergbau, braucht eine Spitzhacke), `pflücke` (Kräuterkunde) und
-   `ernte` (Ernten) in `commands/handwerk.py`, Regeln in
-   `regeln.GATHERING`. Nachwachsen über die Bestände; die Auswahl im
-   Editor bietet jetzt auch Vorkommen an. Die Arten, ihre Sätze, die
-   Vorkommen und ihre Erträge sind Platzhalter, je Verb einer; Inhalt
-   des Besitzers. Axt und Spitzhacke gibt es vorerst nur mit `spawn`.
-   Nur in Orten (Kartendateien), nicht in der Wildnis.
-3. **Hunger und Durst (Paket 6) – gebaut** (geprüft, 12.12.2026,
-   Wegwerf-Server); Beschreibung unten.
-4. **Wirkungen von Essen und Tränken (Paket 7) – gebaut** (geprüft,
-   12.12.2026, Wegwerf-Server); Beschreibung unten nach Hunger und Durst.
-5. **Herstellen (Paket 4, Schritt 3)** nach Rezepten über Evennias
-   Contrib `crafting`, ein Befehl je Gilde; die Rezepte sind Inhalt des
-   Besitzers. Dabei die Mengen der Lieferungen zwischen den Gilden
-   abstimmen (`docs/rohstoffe.md`). Vorher entscheiden, ob der
-   **Prototyp-Editor** zuerst kommt: Mit Zutaten und Produkten wächst die
-   Zahl der Prototypen stark, und heute schreibt der Besitzer sie in
-   Python (`world/prototypes.py`). Besprochen am 11.12.: die Prototypen
-   als JSON im Repository, bearbeitet in derselben Vue-App wie die Karten
-   (Reiter „Karten“ und „Prototypen“); Inhalte in die Datei, Regeln
-   bleiben in Python. Reihenfolge: Dinge, dann Ausrüstung, dann Gegner.
-   Noch nicht beschlossen.
+Geplant und entschieden am 14.12.2026; der Besitzer will es in einer neuen
+Sitzung bauen lassen. Erst bauen, wenn er „bau“ sagt.
+
+- **Je Gilde ein Herstellungshandwerk, aber womöglich mehrere Verben.**
+  Jedes Rezept gehört zu einem Verb; alle Verben einer Gilde trainieren
+  ihr Handwerk. Ohne Argument zeigt ein Verb seine Rezepte (Zutaten,
+  Werkzeug, Werkstatt); mit Namen (`koche eintopf`) sucht es die Zutaten
+  im Inventar, das Werkzeug im Inventar und die Werkstatt im Raum. Befehle
+  nur für Mitglieder (`regeln.guild_lock`).
+
+  | Gilde | Verben | Handwerk (neu in `regeln.CRAFTS`) |
+  |---|---|---|
+  | Jägergilde | `gerbe` (Leder), `fertige` (Bögen, Schleuder) | Jagdhandwerk |
+  | Schneider | `nähe` | Schneidern |
+  | Schmiede | `schmelze` (Eisen), `schmiede` (Waffen, Rüstung) | Schmieden |
+  | Köche | `koche` | Kochen |
+  | Alchemisten | `braue` | Alchemie |
+
+- **Technik:** Evennias Contrib `game_systems/crafting`; eine gemeinsame
+  Rezeptklasse in `world/rezepte.py` (deutsche Meldungen, Probe auf das
+  Handwerk der Gilde in `do_craft`, Abschlag je Rezept), Einstellung
+  `CRAFT_RECIPE_MODULES = ["world.rezepte"]`. Mit
+  `exact_consumables = False` und `exact_tools = False` darf man Inventar
+  und Raum als Eingaben übergeben; verbraucht wird nur, was das Rezept
+  braucht (aus dem Code von `pre_craft`, nicht ausprobiert). Die
+  Meldungen des Contribs sind englisch und werden ersetzt. Alle Rezepte
+  der eigenen Gilde sind von Anfang an bekannt.
+- **Güte wie beim Sammeln** (`regeln.GATHER_QUALITY`): kritisch
+  erstklassig, Erfolg normal, Fehlschlag minderwertig, Patzer nichts; die
+  Zutaten sind immer verbraucht. Bei Essen und Tränken wirkt die Güte:
+  erstklassig 1,5-fach, minderwertig halb, auf `nutrition`, `hydration`,
+  `restores` und die Dauer von `effect`. Bei Ausrüstung vorerst nur der
+  Name.
+- **Werkzeug** (Marke in `crafting_tool`, trägt man bei sich): Kochtopf,
+  Kessel, Nähnadel, Schmiedehammer; das Jagdmesser gibt es (der Dolch
+  zählt). **Werkstätten** (Ding im Raum, als festes Ding im
+  Karteneditor): Feuerstelle, Esse, Gerbbottich. Werkzeug und Werkstätten
+  vorerst nur per `spawn` oder Editor, bis es Händler gibt.
+- **Rohstoffe umbauen:** Fell und Leder trennen (`verwerte` liefert nur
+  Rohes, der Fledermausflügel wird Fell; Leder durch `gerbe`), Erz und
+  Eisen trennen (`schürfe` liefert Eisenerz; Eisen durch `schmelze`).
+  `zerlege` liefert weiter Leder und Eisen.
+- **Erste Rezepte** als einfache, sachliche Vorlagen:
+
+  | Verb | Rezept | Zutaten | Werkzeug, Werkstatt |
+  |---|---|---|---|
+  | `gerbe` | Leder | 1 Fell | Gerbbottich |
+  | `fertige` | Kurzbogen | 2 Holz, 1 Leder | Jagdmesser |
+  | `nähe` | Lederwams | 3 Leder | Nähnadel |
+  | `schmelze` | Eisen | 2 Eisenerz | Esse |
+  | `schmiede` | Dolch | 1 Eisen | Schmiedehammer, Esse |
+  | `koche` | Gemüseeintopf | 2 Gemüse | Kochtopf, Feuerstelle |
+  | `koche` | Kräutersuppe (Wirkung: länger satt) | 1 Gemüse, 1 Kraut | Kochtopf, Feuerstelle |
+  | `braue` | Heiltrank | 2 Kraut | Kessel |
+
+- **Bekannte Lücke:** Die Schneider haben noch keine eigene Quelle (Stoff
+  fehlt, Leder kommt von der Jägergilde); offen in `docs/rohstoffe.md`.
+- **Danach nachziehen:** `docs/rohstoffe.md` (Tabelle der Gilden: Verben
+  und Handwerke entschieden; Rohstoffe), `README.md`, die Zahl der Tests in
+  `docs/entwicklungsumgebung.md`, dieser Abschnitt.
+
+### Fahrplan
+
+Immer nur eine Baustelle, jede erst auf sein Wort, die nächste erst, wenn
+die vorige gemergt ist (Vorschlag von Claude vom 12.12.2026).
+
+1. Gilden (Paket 4, Schritt 1) – gebaut (#61).
+2. Vorkommen und Sammelbefehle (Paket 4, Schritt 2) – gebaut (#62, #63);
+   die Inhalte (Arten, Vorkommen, Erträge, Bestände) sind einfache
+   Vorlagen, die der Besitzer überschreibt (`docs/rohstoffe.md`,
+   Abschnitt „Vorkommen“).
+3. Hunger und Durst (Paket 6) – gebaut (#64); Beschreibung unten.
+4. Wirkungen von Essen und Tränken (Paket 7) – gebaut (#64); Beschreibung
+   unten.
+5. **Herstellen (Paket 4, Schritt 3)** – geplant, siehe oben.
 6. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
 
@@ -1453,6 +1468,25 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Gilden (Paket 4, Schritt 1; 12.12.2026, #61):** fünf Gilden als Marke
+  an der Figur in der Gruppe `gilde` (`regeln.GUILDS`, Figur: `guilds()`,
+  `in_guild()`); Befehle einer Gilde über die Sperre
+  `cmd:tag(<gilde>, gilde)` (`regeln.guild_lock`); `zerlege` nur für
+  Stücke der eigenen Gilde (`Gear.guild()`, `regeln.gear_guild`);
+  `fertigkeiten` zeigt die Gilden und nur deren Handwerke. Geprüft am
+  Wegwerf-Server.
+- **Vorkommen und Sammelbefehle (Paket 4, Schritt 2; 12.12.2026, #62,
+  #63):** `typeclasses/deposits.py` mit Art, Gilden und Ertrag; sehen und
+  finden nur Mitglieder der Gilden (Sperrfunktion `guild_member` in
+  `server/conf/lockfuncs.py`); der Ortsraum zeigt die Vorkommen als Sätze
+  je Art (`world/vorkommen.py`). Sammelbefehle `hacke` (Holzfällen, Axt
+  oder Streitaxt), `schürfe` (Bergbau, Spitzhacke), `pflücke`
+  (Kräuterkunde), `ernte` (Ernten) in `commands/handwerk.py`, Regeln in
+  `regeln.GATHERING`. Nachwachsen über die Bestände; die Auswahl im
+  Editor bietet auch Vorkommen an. Nur in Orten (Kartendateien), nicht in
+  der Wildnis. Beschreibung in `docs/rohstoffe.md`. Geprüft am
+  Wegwerf-Server.
+
 - **Raumklassen und Raummeldungen (11.12.2026):** Raumklassen stehen im
   Ordner `world/nereid/raeume/`, eine Datei je Ort (der Bretterraum in
   `baumbar.py`); der Editor findet neue Dateien von selbst. Raummeldungen
@@ -1591,6 +1625,19 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- Herstellen (14.12.2026; Plan oben in Abschnitt 0): Verben `gerbe` und
+  `fertige` (Jägergilde, Jagdhandwerk), `nähe` (Schneider, Schneidern),
+  `schmelze` und `schmiede` (Schmiede, Schmieden), `koche` (Köche,
+  Kochen), `braue` (Alchemisten, Alchemie); eine Gilde hat ein
+  Herstellungshandwerk, aber womöglich mehrere Verben. Werkzeug trägt man
+  bei sich, manche Rezepte brauchen dazu eine Werkstatt im Raum. Güte wie
+  beim Sammeln; sie wirkt bei Essen und Tränken (1,5-fach, halb), bei
+  Ausrüstung vorerst nur im Namen. Fell und Leder werden getrennt, Erz und
+  Eisen auch.
+
+- Prototyp-Editor gestrichen (14.12.2026): Prototypen bleiben als
+  Python-Code in `world/prototypes.py`; das reicht dem Besitzer.
 
 - Wirkungen von Essen und Tränken (12.12.2026): Hunger und Durst und die
   Wirkungen sind getrennte Systeme. Ein Ding kann eine Wirkung haben;

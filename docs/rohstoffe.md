@@ -1,10 +1,11 @@
 # Gilden und Rohstoffe
 
-Plan für Paket 4 (Gilden, Vorkommen, Herstellen), Stand 12.12.2026.
+Plan für Paket 4 (Gilden, Vorkommen, Herstellen), Stand 14.12.2026.
 Gebaut sind die Gilden als Marken, die Sperre für `verwerte` und die Regel
 für `zerlege` (Schritt 1), dazu die Vorkommen und die Sammelbefehle
-(Schritt 2, Abschnitt „Vorkommen“); das Herstellen ist noch Plan. Was der Besitzer
-entschieden hat, steht zusätzlich in `docs/offene-punkte.md` unter
+(Schritt 2, Abschnitt „Vorkommen“). Das Herstellen ist geplant und
+entschieden; der Bauplan steht in `docs/offene-punkte.md`, Abschnitt 0.
+Was der Besitzer entschieden hat, steht zusätzlich dort unter
 „Entschieden“.
 
 Markierungen: **(entschieden)** vom Besitzer festgelegt, **(Vorschlag)**
@@ -31,11 +32,11 @@ trainiert wird.
 
 | Gilde | Marke | Grundprodukte | Sammeln | Herstellen |
 |---|---|---|---|---|
-| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide (Werkzeug: Jagdmesser oder Dolch); Holzfällen: `hacke` → Holz (Werkzeug: Axt oder Streitaxt) | Name und Verb (offen) |
-| Schneider | `schneider` | Rüstung aus Stoff und Leder, Kleidung; wozu Kleidung dient (offen) | Fasern für Stoff: Pflanze und Verb (offen) | Name und Verb (offen) |
-| Schmiede | `schmiede` | Waffen und Rüstungen: alles aus Metall, Nahkampfwaffen aus Holz, Schilde | Bergbau: `schürfe` → Eisenerz, Salz (Werkzeug: Spitzhacke) | Schmieden: `schmiede` (Vorschlag) |
-| Köche | `köche` | Speisen und Getränke gegen Hunger und Durst | Ernten: `ernte` Gemüse, Beeren, einige Kräuter | Kochen: `koche` (Vorschlag) |
-| Alchemisten | `alchemisten` | Heil- und Magietränke, Buffs und Boosts | Kräuterkunde: `pflücke` Kräuter, etwa Sanguon, Winterreu, Dost | Alchemie: `braue` (Vorschlag) |
+| Jägergilde | `jäger` | Leder, Fernwaffen (Kurzbogen, Langbogen, Schleuder) | Jagen: `verwerte` Leichen → Fell, Chitin, Seide (Werkzeug: Jagdmesser oder Dolch); Holzfällen: `hacke` → Holz (Werkzeug: Axt oder Streitaxt) | Jagdhandwerk: `gerbe` (Leder), `fertige` (Bögen, Schleuder) |
+| Schneider | `schneider` | Rüstung aus Stoff und Leder, Kleidung; wozu Kleidung dient (offen) | Fasern für Stoff: Pflanze und Verb (offen) | Schneidern: `nähe` |
+| Schmiede | `schmiede` | Waffen und Rüstungen: alles aus Metall, Nahkampfwaffen aus Holz, Schilde | Bergbau: `schürfe` → Eisenerz, Salz (Werkzeug: Spitzhacke) | Schmieden: `schmelze` (Eisen), `schmiede` |
+| Köche | `köche` | Speisen und Getränke gegen Hunger und Durst | Ernten: `ernte` Gemüse, Beeren, einige Kräuter | Kochen: `koche` |
+| Alchemisten | `alchemisten` | Heil- und Magietränke, Buffs und Boosts | Kräuterkunde: `pflücke` Kräuter, etwa Sanguon, Winterreu, Dost | Alchemie: `braue` |
 
 Sammelverben, Namen der Sammelhandwerke und Werkzeug sind entschieden.
 Ein Vorkommen kann mehreren Gilden gehören, etwa ein Kraut, das Köche und
@@ -74,12 +75,12 @@ Vorkommen in Schritt 2.
 
 | Rohstoff | Quelle heute | Quelle geplant | verarbeitet |
 |---|---|---|---|
-| Fell | Ratte, Riesenratte, Rattensoldat (`verwerte`) | dazu Fledermaus, statt heute Leder (Vorschlag) | Jägergilde, gerbt es zu Leder |
+| Fell | Ratte, Riesenratte, Rattensoldat (`verwerte`) | dazu Fledermaus, statt heute Leder (entschieden, noch nicht gebaut) | Jägergilde, gerbt es zu Leder |
 | Leder | Fledermausflügel (`verwerte`); zerlegte Lederrüstung | durch Gerben, besser mit Gerbstoff; dazu `zerlege` | Schneider; Jägergilde für die Schleuder |
 | Seide | Riesenspinne (`verwerte`) | unverändert | Schneider, auch Bogensehnen |
 | Chitin | Riesenassel, Riesentausendfüßler (`verwerte`) | unverändert | wer? (offen) |
 | Holz | zerlegter Langspeer des Rattensoldaten | Holzvorkommen, `hacke` | Jägergilde (Bögen), Schmiede (Nahkampfwaffen, Schilde) |
-| Eisenerz | keine | Erzvorkommen, `schürfe` | Schmiede, schmilzt es zu Eisen (Vorschlag) |
+| Eisenerz | keine | Erzvorkommen, `schürfe` | Schmiede, schmilzt es mit `schmelze` zu Eisen (entschieden, noch nicht gebaut) |
 | Eisen | zerlegte Metallausrüstung | aus Eisenerz; `zerlege` bleibt die Abkürzung | Schmiede |
 | Salz | keine | Vorkommen, `schürfe` | Köche |
 | Stoff | keine | Fasern als Vorkommen (offen) | Schneider |
@@ -145,11 +146,6 @@ ohne Durst nicht zu trinken ist), legt jeder Trank selbst fest
 
 ## Noch zu klären
 
-- Namen und Verben der Herstellung für Jägergilde und Schneider; `koche`,
-  `braue`, `schmiede` sind Vorschläge.
-- Fell und Leder trennen: `verwerte` liefert nur Rohes, Leder entsteht
-  durch Gerben (Vorschlag).
-- Erz und Eisen trennen: `schürfe` liefert Eisenerz (Vorschlag).
 - Werkzeug (Messer, Axt, Spitzhacke) stellen später die Schmiede her
   (Vorschlag).
 - Wozu dient Kleidung?
