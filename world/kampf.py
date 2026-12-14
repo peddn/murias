@@ -25,7 +25,7 @@ from evennia.contrib.rpg.dice import roll
 
 from typeclasses.scripts import Script
 
-from . import regeln
+from . import npcs, regeln
 
 MANAGER_KEY = "combat_manager"
 
@@ -110,6 +110,9 @@ def start_attack(attacker, victim):
     )
     if not victim.db.combat_target:
         victim.db.combat_target = attacker
+    # ein NPC kann auf den Angriff mit einem Ablauf antworten
+    if hasattr(victim, "react"):
+        victim.react(npcs.ATTACKED, attacker)
     _rally(victim, attacker, room)
     if not room.scripts.get(MANAGER_KEY):
         room.scripts.add(CombatManager)

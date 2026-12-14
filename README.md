@@ -63,6 +63,11 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   und läuft in Schritten ab; Mitglieder der Gilde sehen genau, was
   geschieht, andere nur Ungefähres. `abbrechen` hört auf. Die Güte folgt
   der Probe auf das Herstellungshandwerk der Gilde.
+- `typeclasses/npcs.py` und `world/npcs.py` – NPCs: Personen, mit denen
+  man über `sag zu <wen> <text>` spricht. Was sie tun, steht als Liste
+  von Auslösern (angesprochen, gesagt, betritt, bekommt, angegriffen) mit
+  einfachen Abläufen (sagt, tut, pause, gibt, greift_an) in ihrer Klasse
+  unter `world/nereid/npcs/`; die Anleitung steht in `world/npcs.py`.
 - Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
   jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
   (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.

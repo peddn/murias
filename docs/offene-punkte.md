@@ -11,13 +11,13 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
-**Stand:** Das Herstellen (Paket 4, Schritt 3) ist gemergt
-(peddn/murias#66), ebenso der Ablauf mit Dauer und Meldungen
-(peddn/murias#67); die Erfahrung fürs Herstellen liegt als Pull Request
-vor. Damit hat *murias* 430 Tests (etwa 150 s), dazu 117 im
+**Stand:** Das Herstellen ist ganz gemergt (peddn/murias#66 bis #68).
+Die NPCs mit Auslösern (Schritt A, unten) liegen als zwei Pull Requests
+vor: `sag zu` im Fork gegen `feature/german`, die NPC-Klasse in *murias*.
+**Erst den im Fork mergen**, sonst schlagen in *murias* die Tests der
+NPCs fehl. Damit hat *murias* 450 Tests (etwa 160 s), dazu 117 im
 Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
-`feature/german` 94 Tests im Contrib (zuletzt peddn/evennia#17 am
-10.12.2026). Seine Karten der Baumbar hat der Besitzer am 14.12.2026
+`feature/german` 97 Tests im Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
 
 **Am 12. bis 14.12.2026 dazugekommen** (Einzelheiten weiter unten, unter
@@ -63,6 +63,75 @@ Beides auf Wunsch durch einfache, sachliche Texte ersetzen (vorher `main`
 holen; die Karten sind seit dem 14.12. committet). Offen in
 `docs/welt.md`: was dort als offen markiert ist.
 
+### NPCs und Wirtschaft (Plan vom 14.12.2026)
+
+Idee des Besitzers: eine NPC-Klasse, die spricht und sich „programmieren“
+lässt; auf ihr baut der Wirt auf, und der Wirt steht für ein
+Wirtschaftssystem. Geplant in zwei Schritten, danach der Auftrag des
+Wirts.
+
+**Schritt A: NPCs mit Auslösern – gebaut am 14.12.2026.** Geprüft durch
+die Tests (`world/test_npcs.py`, im Contrib `test_sag_zu…`), nicht am
+laufenden Server.
+
+- **Sprechen statt fragen** (Entscheidung des Besitzers): Mit NPCs redet
+  man über `sag` und `sag zu <wen> <text>`, etwa `sag zu wirt was ist das
+  problem im keller`. `sag zu` ist neu im Contrib `german`: Der Name endet
+  dort, wo die Wörter nach „zu“ genau eine Person am Ort nennen (längste
+  Folge zuerst, nur volle Namen, auch „zum“ und „zur“); sonst ist es
+  gewöhnliches Sprechen. Alle im Raum hören es („Char sagt zum Wirt: …“).
+- **Auslöser und Abläufe** (`world/npcs.py`; dort steht die Anleitung):
+  Ein NPC hat eine Liste von Auslösern, jeder mit Ereignis, Stichwörtern
+  und Ablauf. Ereignisse: `angesprochen`, `gesagt` (alles im Raum),
+  `betritt`, `bekommt`, `angegriffen`. Schritte: `sagt`, `tut`, `pause`,
+  `gibt`, `greift_an`, `ruft` (eigene Funktion). Beides, auf alles
+  Gesagte hören und auf Ansprache, steht jedem NPC offen (Entscheidung
+  des Besitzers). Es gilt der erste passende Auslöser; einer ohne
+  Stichwörter am Ende ist die Ausweichantwort. Nur ganze Wörter zählen,
+  Varianten („keller“, „kellers“) schreibt man einzeln hin.
+- **Die Klasse `Npc`** (`typeclasses/npcs.py`) steht auf `Mob`: Werte,
+  Ausrüstung, Kampf. Friedlich und nicht angreifbar, bis `greift_an` sie
+  umschaltet oder die Klasse `attackable = True` setzt. Beschreibung
+  (`desc`) und gelegentliche Sätze (`ambient`, über das Skript der
+  Raummeldungen) stehen in der Klasse. Ein besiegter NPC stirbt wie ein
+  Gegner; als festes Wesen im Karteneditor wächst er nach.
+- **Eigene NPCs** sind Unterklassen in `world/nereid/npcs/<ort>.py` mit
+  einem Prototyp in `world/prototypes.py`; im Karteneditor stehen sie in
+  der Liste der Gegner. Als Gerüst gibt es `Wirt` (`spawn WIRT`) mit drei
+  einfachen Auslösern; Texte und Auslöser schreibt der Besitzer.
+- **Regeln der Abläufe:** einer zur Zeit je NPC, was währenddessen
+  auslöst, verfällt; nur ein Angriff unterbricht. Geht das Gegenüber aus
+  dem Raum, bricht der Ablauf ab. NPCs reagieren nicht auf andere NPCs
+  und Gegner. Abläufe liegen im Speicher (`delay`); ein Neustart beendet
+  sie.
+- **Offen:** ein Gedächtnis je Spieler (wem der Wirt den Auftrag schon
+  gab); ein Auslöser, der von Zeit zu Zeit einen ganzen Ablauf startet
+  (bisher nur einzelne Sätze über `ambient`); `greift_an` gilt nur dem
+  Auslöser, der NPC wird nicht dauerhaft angriffslustig; was ein NPC
+  bekommt, behält er (es läge in seiner Leiche).
+
+**Schritt B: Geld und der Wirt als Händler – geplant, noch nicht
+gebaut.** Entschieden vom Besitzer am 14.12.2026:
+
+- **Geld ist ein Ding mit Betrag**, nicht eine Zahl an der Figur: ein
+  Haufen „300 Lapis“. Kommt ein Haufen an einen Ort, an dem schon einer
+  ist, verschmelzen sie; `gib`, `nimm` und `leg` mit einer Zahl spalten
+  einen Teil ab (`gib wirt 250 lapis` lässt von 1000 noch 750). Dafür
+  müssen die drei Befehle im Contrib dazulernen; `gib <wem> <was>` ohne
+  „an“ wäre eine neue Form.
+- **Die Währung heißt vorerst „Lapis“.** Größere Münzen gibt es nicht.
+- **Kaufen ist ein Gespräch**, kein Befehl: `sag zu wirt angebot` zeigt
+  das Angebot; wie Bestellen und Bezahlen im Gespräch ablaufen, ist noch
+  zu entwerfen (naheliegend: sagen, was man will, dann das Geld geben).
+- **Beim Tod** wird Geld behandelt wie der übrige Besitz.
+- Vorschläge von Claude, noch nicht bestätigt: jedes Ding hat einen Wert
+  im Prototyp, die Güte ändert ihn; Händler verkaufen mit Aufschlag und
+  kaufen mit Abschlag; der Ankauf ist durch eine eigene Kasse begrenzt,
+  die sich mit der Zeit füllt.
+
+**Danach:** der Auftrag des Wirts (Keller, Lohn, Schlüssel;
+`docs/welt.md`).
+
 ### Fahrplan
 
 Immer nur eine Baustelle, jede erst auf sein Wort, die nächste erst, wenn
@@ -82,7 +151,8 @@ die vorige gemergt ist (Vorschlag von Claude vom 12.12.2026).
    überschreibt.
 6. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
-   Noch nicht geplant.
+   Plan oben unter „NPCs und Wirtschaft“: Schritt A (NPCs) gebaut,
+   Schritt B (Geld, Händler) geplant.
 
 **Herstellen (Paket 4, Schritt 3, gebaut am 14.12.2026).** Geplant und
 entschieden am selben Tag. Geprüft durch die Tests
@@ -1540,6 +1610,9 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **NPCs mit Auslösern (14.12.2026):** `sag zu` im Contrib `german`;
+  `typeclasses/npcs.py`, `world/npcs.py`, Gerüst `Wirt`. Beschreibung in
+  Abschnitt 0. Nur durch Tests geprüft.
 - **Erfahrung fürs Herstellen (14.12.2026):** Ein gelungenes Stück
   bringt Erfahrung für die Stufe, nach Wert und Stufe des Rezepts;
   Sammeln und Verwerten bringen keine. Beschreibung in Abschnitt 0. Nur
@@ -1713,6 +1786,15 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **NPCs und Geld** (14.12.2026): Mit NPCs spricht man über `sag` und
+  `sag zu`, nicht über ein `frage`. Jeder NPC kann sowohl auf alles
+  Gesagte als auch auf Ansprache hören, über Auslöser mit einfachen
+  Abläufen, geschrieben als Liste in seiner Python-Klasse. Geld ist ein
+  Ding mit Betrag, das verschmilzt und sich teilen lässt; die Währung
+  heißt vorerst „Lapis“, größere Münzen gibt es nicht. Kaufen ist ein
+  Gespräch, kein Befehl. Beim Tod wird Geld behandelt wie der übrige
+  Besitz.
 
 - **Erfahrung für die Stufe gibt das Herstellen, nicht das Sammeln**
   (14.12.2026). Stufen machen damit auch ohne Kampf stärker; die Werte

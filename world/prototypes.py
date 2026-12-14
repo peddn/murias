@@ -769,6 +769,13 @@ def _schluessel(
 KELLERSCHLUESSEL = _schluessel("kellertuer")
 
 # ----------------------------------------------------------------------
+# NPCs. Was sie sagen und tun, steht in ihren Klassen unter
+# `world/nereid/npcs/` (Auslöser und Abläufe, siehe `world/npcs.py`).
+# ----------------------------------------------------------------------
+
+WIRT = {"typeclass": "world.nereid.npcs.baumbar.Wirt", "key": "Wirt"}
+
+# ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
 # ----------------------------------------------------------------------
 

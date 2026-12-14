@@ -16,8 +16,9 @@ from evennia.contrib.rpg.dice import roll
 from evennia.contrib.rpg.traits import TraitHandler
 from evennia.objects.objects import DefaultCharacter
 from evennia.utils import lazy_property
+from evennia.utils.utils import make_iter
 
-from world import kampf, regeln
+from world import kampf, npcs, regeln
 
 from .corpse import create_corpse
 from .gear import Armour, Shield, Weapon
@@ -940,6 +941,48 @@ class Character(ObjectParent, DefaultCharacter):
         except KeyError:
             pass
 
+    def at_say(
+        self,
+        message,
+        msg_self=None,
+        msg_location=None,
+        receivers=None,
+        msg_receivers=None,
+        **kwargs,
+    ):
+        """
+        Evennia ruft das für alles, was die Figur sagt oder flüstert. Danach
+        erfahren es die NPCs im Raum (`Npc.at_heard`): Geflüstertes nur die,
+        denen es galt; wer mit `sag zu` angesprochen ist, weiß es.
+
+        Args:
+            message (str): Das Gesagte.
+            msg_self (bool or str, optional): Der Satz für die Figur selbst.
+            msg_location (str, optional): Der Satz für den Raum.
+            receivers (Object or iterable, optional): Wem es gilt.
+            msg_receivers (str, optional): Der Satz für die, denen es gilt.
+            **kwargs: Was Evennia durchreicht, etwa `whisper`.
+
+        """
+        super().at_say(
+            message,
+            msg_self=msg_self,
+            msg_location=msg_location,
+            receivers=receivers,
+            msg_receivers=msg_receivers,
+            **kwargs,
+        )
+        room = self.location
+        if not room or self.is_mob:
+            return
+        spoken_to = make_iter(receivers) if receivers else []
+        for obj in list(room.contents):
+            if obj is self or not hasattr(obj, "at_heard"):
+                continue
+            if kwargs.get("whisper") and obj not in spoken_to:
+                continue
+            obj.at_heard(self, message, addressed=obj in spoken_to)
+
     def at_post_move(self, source_location, move_type="move", **kwargs):
         """
         Evennia ruft das, nachdem die Figur einen Raum betreten und ihn
@@ -962,6 +1005,10 @@ class Character(ObjectParent, DefaultCharacter):
                 self.spend("walk")
             if self.sessions.count():
                 self.pace_needs(True)
+            # NPCs im neuen Raum bemerken, wer kommt
+            for obj in list(self.location.contents) if self.location else ():
+                if hasattr(obj, "react"):
+                    obj.react(npcs.ENTERS, self)
         kampf.provoke(self)
 
     def at_object_delete(self):
