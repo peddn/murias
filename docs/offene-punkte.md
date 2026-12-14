@@ -120,9 +120,18 @@ gebaut.** Entschieden vom Besitzer am 14.12.2026:
   müssen die drei Befehle im Contrib dazulernen; `gib <wem> <was>` ohne
   „an“ wäre eine neue Form.
 - **Die Währung heißt vorerst „Lapis“.** Größere Münzen gibt es nicht.
-- **Kaufen ist ein Gespräch**, kein Befehl: `sag zu wirt angebot` zeigt
-  das Angebot; wie Bestellen und Bezahlen im Gespräch ablaufen, ist noch
-  zu entwerfen (naheliegend: sagen, was man will, dann das Geld geben).
+- **Kaufen ist ein Gespräch**, kein Befehl. Der Ablauf, wie der Besitzer
+  ihn am 14.12.2026 vorgegeben hat:
+  1. `sag zu wirt zeig mir dein angebot`: Das Stichwort „angebot“ löst
+     aus; der Wirt nennt seine Waren.
+  2. `sag zu wirt will 3` oder `sag zu wirt will eintopf`: bestellen, nach
+     Nummer im Angebot oder nach Namen.
+  3. Der Wirt stellt die Ware her, angezeigt wie ein
+     Herstellungshandwerk (die Schritte des Rezepts).
+  4. Der Wirt nennt den Preis („200 Lapis bitte“).
+  5. Der Wirt wartet auf die Zahlung.
+  6. Ist gezahlt: Der Wirt sagt etwas und gibt die Ware.
+  7. Bleibt die Zahlung aus: Der Wirt legt die Ware beiseite.
 - **Beim Tod** wird Geld behandelt wie der übrige Besitz.
 - Vorschläge von Claude, noch nicht bestätigt: jedes Ding hat einen Wert
   im Prototyp, die Güte ändert ihn; Händler verkaufen mit Aufschlag und
