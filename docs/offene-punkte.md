@@ -11,13 +11,12 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
-**Stand:** Das Herstellen (peddn/murias#66 bis #68) und die NPCs mit
-Auslösern (peddn/evennia#18, peddn/murias#69) sind gemergt. Das Geld
-(Schritt B1, unten) liegt als zwei Pull Requests vor: Haufen teilen im
-Fork gegen `feature/german`, der Geldhaufen in *murias*. **Erst den im
-Fork mergen**, sonst schlagen in *murias* die Tests des Gelds fehl. Damit
-hat *murias* 457 Tests (etwa 170 s), dazu 117 im Karteneditor (`npm test`
-in `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
+**Stand:** Das Herstellen (peddn/murias#66 bis #68), die NPCs mit
+Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
+(peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
+(Schritt B2, unten) liegt als Pull Request vor. Damit hat *murias* 474
+Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+`tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
 
@@ -138,42 +137,55 @@ am laufenden Server.
 - **Offen:** Geld im Karteneditor als festes Ding hat immer den Betrag 1
   (kein Feld für den Betrag); `plündere` nimmt immer alles.
 
-**Schritt B2: der Wirt als Händler – geplant, noch nicht gebaut.**
-Entschieden vom Besitzer am 14.12.2026:
+**Schritt B2: der Wirt als Händler – gebaut am 15.12.2026.** Geprüft
+durch die Tests (`world/test_handel.py`), nicht am laufenden Server.
+Vorgegeben vom Besitzer am 14.12.2026:
 
-- **Kaufen ist ein Gespräch**, kein Befehl. Der Ablauf, wie der Besitzer
-  ihn am 14.12.2026 vorgegeben hat:
+- **Kaufen ist ein Gespräch**, kein Befehl (`Merchant` in
+  `typeclasses/npcs.py`, Angebot in `world/handel.py`; dort steht die
+  Anleitung):
   1. `sag zu wirt zeig mir dein angebot`: Das Stichwort „angebot“ löst
-     aus; der Wirt nennt seine Waren.
+     aus; der Wirt nennt seine Waren mit Nummer und Preis.
   2. `sag zu wirt will 3` oder `sag zu wirt will eintopf`: bestellen, nach
-     Nummer im Angebot oder nach Namen.
-  3. Der Wirt stellt die Ware her, angezeigt wie ein
-     Herstellungshandwerk (die Schritte des Rezepts).
-  4. Der Wirt nennt den Preis („200 Lapis bitte“).
-  5. Der Wirt wartet auf die Zahlung.
-  6. Ist gezahlt: Der Wirt sagt etwas und gibt die Ware.
-  7. Bleibt die Zahlung aus: Der Wirt legt die Ware beiseite.
-
-  Einzelheiten dazu (Besitzer, 14.12.2026):
-  - Die Schritte beim Herstellen sind **eigene des Wirts**; die des
-    Rezepts gelten nur, wenn er keine eigenen hat.
-  - Der Wirt **wartet 10 Sekunden** auf die Zahlung.
-  - Wer bestellt und nicht zahlt: Ein Satz wie „Der Wirt packt den Eintopf
-    für später beiseite.“, die Ware wird vernichtet, und der Wirt ist
-    **3 Minuten beleidigt** und reagiert auf diesen Gast nicht.
-  - Die Ware liegt bis zur Übergabe **im Inventar des Wirts**, nicht im
-    Raum.
-  - **Nur der Besteller darf zahlen.** Der Wirt gibt alles zurück, was man
-    ihm sonst gibt; zu viel Gezahltes auch, und bei zu wenig das Geld,
-    mit dem Preis noch einmal (Vorschlag von Claude, angenommen).
-  - Er bedient einen Gast zur Zeit; eine Ware ohne Rezept holt er einfach
-    hervor; was er macht, hat normale Güte (Vorschlag von Claude,
-    angenommen).
-- Vorschläge von Claude, noch nicht bestätigt (für den Ankauf, nach
-  B2): jedes Ding hat einen Wert
-  im Prototyp, die Güte ändert ihn; Händler verkaufen mit Aufschlag und
-  kaufen mit Abschlag; der Ankauf ist durch eine eigene Kasse begrenzt,
-  die sich mit der Zeit füllt.
+     Nummer im Angebot oder nach Namen (auch ein Teil davon).
+  3. Der Wirt stellt die Ware her, angezeigt in Schritten über die Dauer.
+     Eine Ware kann **eigene Schritte** haben; sonst gelten die ihres
+     Rezepts, und ohne beides holt er sie hervor. Mitglieder seiner Gilde
+     (`guild`, beim Wirt die Köche) sehen die genaue Fassung.
+  4. Der Wirt nennt den Preis („200 Lapis bitte.“). Die Ware liegt bis
+     zur Übergabe in seinem Inventar, nicht im Raum.
+  5. Er **wartet 10 Sekunden** (`handel.PAYMENT_WAIT`) auf
+     `gib wirt 200 lapis`.
+  6. Gezahlt: Er gibt zu viel Gezahltes zurück, sagt seinen Satz und gibt
+     die Ware. Bei zu wenig gibt er das Geld zurück, nennt den Preis noch
+     einmal und wartet weiter.
+  7. Nicht gezahlt, oder der Gast geht: „Der Wirt packt den
+     Gemüseeintopf für später beiseite.“, die Ware wird vernichtet, und
+     er ist **3 Minuten beleidigt** (`handel.OFFENDED_TIME`): Auf diesen
+     einen Gast reagiert er nicht, weder auf Bestellungen noch auf seine
+     Auslöser; andere bedient er.
+- **Nur der Besteller zahlt.** Alles andere, was man ihm gibt, gibt er
+  zurück (Geld wie Dinge), außer ein Auslöser `bekommt` will es haben.
+- Er bedient **einen Gast zur Zeit**; wer währenddessen bestellt oder
+  nach dem Angebot fragt, hört „Einen Moment.“, und seine Auslöser ruhen.
+  Ein Angriff beendet die Bestellung.
+- „will“ ohne passende Ware („ich will wissen, was im Keller ist“) geht
+  erst an die Auslöser; greift keiner, sagt er „Das habe ich nicht.“
+- **Was der Besitzer schreibt:** das Angebot mit Preisen, Schritten und
+  Dauern (`wares` in der Klasse des Händlers) und seine Sätze beim
+  Handeln (`trade_texts`; die Vorlagen stehen in `Merchant.TRADE_TEXTS`).
+  Der Wirt bietet als Vorlage Getränk 30, Nahrung 50 und Gemüseeintopf
+  200 Lapis an. Ein Rattensoldat trägt 20 bis 60: Das Verhältnis ist
+  noch abzustimmen.
+- **Offen:** Das eingenommene Geld sammelt sich beim Händler (in seiner
+  Leiche, wenn er stirbt); eine Kasse mit Zweck gibt es noch nicht. Das
+  Beleidigtsein und eine laufende Bestellung liegen im Speicher, ein
+  Neustart des Servers löscht sie. Mehrere Stück auf einmal lassen sich
+  nicht bestellen.
+- **Noch nicht gebaut: der Ankauf.** Vorschläge von Claude, noch nicht
+  bestätigt: jedes Ding hat einen Wert im Prototyp, die Güte ändert ihn;
+  Händler kaufen mit Abschlag; der Ankauf ist durch eine eigene Kasse
+  begrenzt, die sich mit der Zeit füllt.
 
 **Danach:** der Auftrag des Wirts (Keller, Lohn, Schlüssel;
 `docs/welt.md`).
@@ -197,8 +209,8 @@ die vorige gemergt ist (Vorschlag von Claude vom 12.12.2026).
    überschreibt.
 6. **Händler und Wirt:** einfache Nahrung, einfache Rohstoffe und
    Werkzeug, teuer; die Grundstufe für alle, die nicht handeln können.
-   Plan oben unter „NPCs und Wirtschaft“: Schritt A (NPCs) gebaut,
-   Schritt B (Geld, Händler) geplant.
+   Plan oben unter „NPCs und Wirtschaft“: NPCs, Geld und der Wirt als
+   Verkäufer sind gebaut; der Ankauf und weitere Händler fehlen.
 
 **Herstellen (Paket 4, Schritt 3, gebaut am 14.12.2026).** Geplant und
 entschieden am selben Tag. Geprüft durch die Tests
@@ -1665,6 +1677,10 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Der Wirt als Händler (15.12.2026):** `Merchant` in
+  `typeclasses/npcs.py`, `world/handel.py`; Kaufen im Gespräch mit
+  Angebot, Bestellung, Herstellen, Zahlung und Beleidigtsein.
+  Beschreibung in Abschnitt 0. Nur durch Tests geprüft.
 - **Geld als Ding (14.12.2026):** `typeclasses/money.py`, Prototyp
   `LAPIS`; im Contrib `german` teilen `nimm`, `leg` und `gib` Haufen, dazu
   `gib <wem> <was>`. Rattensoldaten tragen Lapis. Beschreibung in

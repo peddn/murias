@@ -68,6 +68,11 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   von Auslösern (angesprochen, gesagt, betritt, bekommt, angegriffen) mit
   einfachen Abläufen (sagt, tut, pause, gibt, greift_an) in ihrer Klasse
   unter `world/nereid/npcs/`; die Anleitung steht in `world/npcs.py`.
+- Händler (`Merchant` in `typeclasses/npcs.py`, `world/handel.py`):
+  Gekauft wird im Gespräch. `sag zu wirt angebot` nennt die Waren,
+  `sag zu wirt will eintopf` bestellt, der Wirt stellt her, nennt den
+  Preis und wartet kurz auf `gib wirt 200 lapis`. Wer nicht zahlt, hat
+  ihn eine Weile gegen sich.
 - `typeclasses/money.py` – Geld als Ding: ein Haufen mit Betrag („300
   Lapis“), der mit anderem Geld am selben Ort verschmilzt und sich mit
   einer Zahl teilen lässt (`gib wirt 250 lapis`).
