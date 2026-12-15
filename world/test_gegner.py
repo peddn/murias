@@ -125,7 +125,8 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         # der Speer blieb heil, die vier Teile aus Leder sind zerfetzt
         self.assertEqual(
             sorted(obj.adjective or obj.key for obj in corpse.contents),
-            ["Langspeer", "zerfetzt", "zerfetzt", "zerfetzt", "zerfetzt"],
+            # dazu etwas Geld
+            ["Langspeer", "Lapis", "zerfetzt", "zerfetzt", "zerfetzt", "zerfetzt"],
         )
 
     def test_names(self):

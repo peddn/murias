@@ -11,13 +11,14 @@ ausprobiert.
 
 ## 0. Als Nächstes (Übergabe vom 14.12.2026)
 
-**Stand:** Das Herstellen ist ganz gemergt (peddn/murias#66 bis #68).
-Die NPCs mit Auslösern (Schritt A, unten) liegen als zwei Pull Requests
-vor: `sag zu` im Fork gegen `feature/german`, die NPC-Klasse in *murias*.
-**Erst den im Fork mergen**, sonst schlagen in *murias* die Tests der
-NPCs fehl. Damit hat *murias* 450 Tests (etwa 160 s), dazu 117 im
-Karteneditor (`npm test` in `tools/karteneditor`); im Fork hat
-`feature/german` 97 Tests im Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
+**Stand:** Das Herstellen (peddn/murias#66 bis #68) und die NPCs mit
+Auslösern (peddn/evennia#18, peddn/murias#69) sind gemergt. Das Geld
+(Schritt B1, unten) liegt als zwei Pull Requests vor: Haufen teilen im
+Fork gegen `feature/german`, der Geldhaufen in *murias*. **Erst den im
+Fork mergen**, sonst schlagen in *murias* die Tests des Gelds fehl. Damit
+hat *murias* 457 Tests (etwa 170 s), dazu 117 im Karteneditor (`npm test`
+in `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
+Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
 
 **Am 12. bis 14.12.2026 dazugekommen** (Einzelheiten weiter unten, unter
@@ -110,16 +111,36 @@ laufenden Server.
   Auslöser, der NPC wird nicht dauerhaft angriffslustig; was ein NPC
   bekommt, behält er (es läge in seiner Leiche).
 
-**Schritt B: Geld und der Wirt als Händler – geplant, noch nicht
-gebaut.** Entschieden vom Besitzer am 14.12.2026:
+**Schritt B1: Geld als Ding – gebaut am 14.12.2026.** Geprüft durch die
+Tests (`world/test_geld.py`, im Contrib `test_piles…`, `test_gib…`), nicht
+am laufenden Server.
 
-- **Geld ist ein Ding mit Betrag**, nicht eine Zahl an der Figur: ein
-  Haufen „300 Lapis“. Kommt ein Haufen an einen Ort, an dem schon einer
-  ist, verschmelzen sie; `gib`, `nimm` und `leg` mit einer Zahl spalten
-  einen Teil ab (`gib wirt 250 lapis` lässt von 1000 noch 750). Dafür
-  müssen die drei Befehle im Contrib dazulernen; `gib <wem> <was>` ohne
-  „an“ wäre eine neue Form.
-- **Die Währung heißt vorerst „Lapis“.** Größere Münzen gibt es nicht.
+- **Geld ist ein Ding mit Betrag** (Entscheidung des Besitzers), nicht
+  eine Zahl an der Figur: ein Haufen „300 Lapis“
+  (`typeclasses/money.py`, Prototyp `LAPIS`). Kommt ein Haufen an einen
+  Ort, an dem schon einer liegt (Inventar, Boden, Leiche), verschmelzen
+  sie. `nimm`, `leg` und `gib` mit einer Zahl spalten einen Teil ab:
+  `gib wirt 250 lapis` lässt von 1000 noch 750.
+- **Die Währung heißt vorerst „Lapis“**; größere Münzen gibt es nicht
+  (Entscheidung des Besitzers).
+- **Im Contrib `german`:** Die drei Befehle kennen „Haufen“, ein Ding mit
+  der Methode `split_off(zahl)`, und benennen, was sie bewegen, vor der
+  Bewegung (sonst nennte die Meldung nach dem Verschmelzen die Summe).
+  Neu ist `gib <wem> <was>`, der Empfänger zuerst und ohne „an“.
+- **Beim Tod** bleibt Geld wie der übrige Besitz in der Leiche
+  (Entscheidung des Besitzers); dafür war nichts zu bauen.
+- **Erste Quelle** (Entscheidung des Besitzers): Rattensoldaten lassen
+  Geld fallen, als Vorlage immer 20 bis 60 Lapis. Beute kann dafür einen
+  Betrag von–bis nennen (`Mob.loot`).
+- Für Code: `create_money(betrag, ort)` legt Geld hin, `money_of(wer)`
+  zählt es. Ein Builder bekommt Geld mit `spawn LAPIS` und
+  `set lapis/amount = 500`.
+- **Offen:** Geld im Karteneditor als festes Ding hat immer den Betrag 1
+  (kein Feld für den Betrag); `plündere` nimmt immer alles.
+
+**Schritt B2: der Wirt als Händler – geplant, noch nicht gebaut.**
+Entschieden vom Besitzer am 14.12.2026:
+
 - **Kaufen ist ein Gespräch**, kein Befehl. Der Ablauf, wie der Besitzer
   ihn am 14.12.2026 vorgegeben hat:
   1. `sag zu wirt zeig mir dein angebot`: Das Stichwort „angebot“ löst
@@ -132,8 +153,24 @@ gebaut.** Entschieden vom Besitzer am 14.12.2026:
   5. Der Wirt wartet auf die Zahlung.
   6. Ist gezahlt: Der Wirt sagt etwas und gibt die Ware.
   7. Bleibt die Zahlung aus: Der Wirt legt die Ware beiseite.
-- **Beim Tod** wird Geld behandelt wie der übrige Besitz.
-- Vorschläge von Claude, noch nicht bestätigt: jedes Ding hat einen Wert
+
+  Einzelheiten dazu (Besitzer, 14.12.2026):
+  - Die Schritte beim Herstellen sind **eigene des Wirts**; die des
+    Rezepts gelten nur, wenn er keine eigenen hat.
+  - Der Wirt **wartet 10 Sekunden** auf die Zahlung.
+  - Wer bestellt und nicht zahlt: Ein Satz wie „Der Wirt packt den Eintopf
+    für später beiseite.“, die Ware wird vernichtet, und der Wirt ist
+    **3 Minuten beleidigt** und reagiert auf diesen Gast nicht.
+  - Die Ware liegt bis zur Übergabe **im Inventar des Wirts**, nicht im
+    Raum.
+  - **Nur der Besteller darf zahlen.** Der Wirt gibt alles zurück, was man
+    ihm sonst gibt; zu viel Gezahltes auch, und bei zu wenig das Geld,
+    mit dem Preis noch einmal (Vorschlag von Claude, angenommen).
+  - Er bedient einen Gast zur Zeit; eine Ware ohne Rezept holt er einfach
+    hervor; was er macht, hat normale Güte (Vorschlag von Claude,
+    angenommen).
+- Vorschläge von Claude, noch nicht bestätigt (für den Ankauf, nach
+  B2): jedes Ding hat einen Wert
   im Prototyp, die Güte ändert ihn; Händler verkaufen mit Aufschlag und
   kaufen mit Abschlag; der Ankauf ist durch eine eigene Kasse begrenzt,
   die sich mit der Zeit füllt.
@@ -1563,6 +1600,15 @@ Nicht über diese Datei lösbar: Die Texte der Standardbefehle (`get`, `drop`,
 
 ## 4. Beiträge an Evennia
 
+**Für den Beitrag des Contribs `german` gesondert zu entscheiden**
+(14.12.2026): `nimm`, `leg` und `gib` kennen „Haufen“ (ein Ding mit
+`split_off(zahl)`, in *murias* das Geld). Das ist nichts Sprachliches,
+und Evennias eigene `get`, `drop` und `give` kennen es nicht; ein Prüfer
+dort könnte danach fragen. Die Änderung ist ein eigener Commit
+(peddn/evennia#19) und lässt sich für den Beitrag herauslassen oder
+getrennt begründen. Nebenwirkung im Spiel: Die englischen Befehle teilen
+nicht, `get 50 lapis` nimmt den ganzen Haufen.
+
 Zwei weitere Fehler in Evennia, beim Bauen von `kürzel` gesehen, nicht
 behoben und nicht gemeldet (07.12.2026, Stand `98b9df2`):
 
@@ -1619,6 +1665,10 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Geld als Ding (14.12.2026):** `typeclasses/money.py`, Prototyp
+  `LAPIS`; im Contrib `german` teilen `nimm`, `leg` und `gib` Haufen, dazu
+  `gib <wem> <was>`. Rattensoldaten tragen Lapis. Beschreibung in
+  Abschnitt 0. Nur durch Tests geprüft.
 - **NPCs mit Auslösern (14.12.2026):** `sag zu` im Contrib `german`;
   `typeclasses/npcs.py`, `world/npcs.py`, Gerüst `Wirt`. Beschreibung in
   Abschnitt 0. Nur durch Tests geprüft.
@@ -1795,6 +1845,11 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Das Teilen von Haufen bleibt im Contrib `german`** (14.12.2026), als
+  Haken in `nimm`, `leg` und `gib`, und wird nicht in *murias* durch
+  eigene Fassungen der drei Befehle ersetzt. Das Contrib weiß dabei nichts
+  von *murias* oder Geld; der Geldhaufen selbst steht in *murias*.
 
 - **NPCs und Geld** (14.12.2026): Mit NPCs spricht man über `sag` und
   `sag zu`, nicht über ein `frage`. Jeder NPC kann sowohl auf alles

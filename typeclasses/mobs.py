@@ -45,7 +45,8 @@ class Mob(Character):
             der Leiche liegt es so oder so, heil oder als Rest.
         loot (tuple): Was erst in seiner Leiche entsteht (ein Edelstein
             etwa): Paare aus dem Namen eines Prototyps und der
-            Wahrscheinlichkeit in Prozent.
+            Wahrscheinlichkeit in Prozent. Bei Geld folgt als Drittes der
+            Betrag, von und bis: `("LAPIS", 100, (20, 60))`.
         kind (str): Die Art des Wesens, "tier" oder "humanoid". Gegner und
             Leiche tragen sie als Marke in der Gruppe "art".
         harvest (tuple): Was sich mit `verwerte` aus der Leiche gewinnen
@@ -213,9 +214,12 @@ class Mob(Character):
             item.move_to(corpse, quiet=True, move_type="drop")
             if ruined and hasattr(item, "ruin"):
                 item.ruin()
-        for prototype_key, chance in self.loot:
+        for prototype_key, chance, *amount in self.loot:
             if roll(1, 100) <= chance:
-                spawn(prototype_key)[0].location = corpse
+                thing = spawn(prototype_key)[0]
+                if amount:
+                    thing.amount = random.randint(*amount[0])
+                thing.location = corpse
         # gehört er zu einem Bestand, wächst er nach (world/bestaende.py)
         bestaende.note_death(self)
         self.delete()
@@ -315,6 +319,8 @@ class Rattensoldat(Mob):
     mob_level = 3
     xp_value = 30
     harvest = ("RATTENFELL", "abgezogen")
+    # etwas Geld; der Betrag ist eine Vorlage
+    loot = (("LAPIS", 100, (20, 60)),)
 
 
 class Riesenspinne(Mob):
