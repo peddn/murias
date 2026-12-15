@@ -1,0 +1,298 @@
+"""
+Tests für den Handel: das Angebot (`world/handel.py`) und die Klasse
+`Merchant` (`typeclasses/npcs.py`).
+
+    evennia test --settings settings.py world
+
+"""
+
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+from evennia.utils import create
+from evennia.utils.test_resources import EvenniaCommandTest
+
+from typeclasses.money import create_money, money_of
+from typeclasses.npcs import Merchant
+
+from . import handel, regeln
+from .handel import ware
+from .npcs import angesprochen, sagt
+from .testhilfe import spawn_at
+
+
+class TestWares(SimpleTestCase):
+    """Angebot und Bestellung als Daten, ohne Datenbank."""
+
+    wares = [
+        ware("GETRAENK", 30),
+        ware("GEMUESEEINTOPF", 200, rezept="gemüseeintopf"),
+        ware("KRAEUTERSUPPE", 250, rezept="kräutersuppe"),
+    ]
+
+    def test_wanted(self):
+        self.assertEqual(handel.wanted("will 3"), "3")
+        self.assertEqual(handel.wanted("Ich will den Eintopf!"), "Eintopf")
+        self.assertEqual(handel.wanted("ich will eine Kräutersuppe, bitte"), "Kräutersuppe, bitte")
+        self.assertIsNone(handel.wanted("zeig mir dein angebot"))
+        self.assertIsNone(handel.wanted("ich will"))
+        self.assertIsNone(handel.wanted("willkommen"))
+
+    def test_find(self):
+        find = handel.find
+        self.assertEqual(find(self.wares, "2").prototype, "GEMUESEEINTOPF")
+        self.assertIsNone(find(self.wares, "0"))
+        self.assertIsNone(find(self.wares, "4"))
+        self.assertEqual(find(self.wares, "Getränk").prototype, "GETRAENK")
+        self.assertEqual(find(self.wares, "gemüse").prototype, "GEMUESEEINTOPF")
+        self.assertEqual(find(self.wares, "eintopf").prototype, "GEMUESEEINTOPF")
+        # nicht eindeutig oder nicht im Angebot
+        self.assertIsNone(find(self.wares, "e"))
+        self.assertIsNone(find(self.wares, "dolch"))
+
+    def test_making(self):
+        # ohne Rezept und Schritte wird die Ware hervorgeholt
+        self.assertEqual(handel.making(ware("GETRAENK", 30)), ([], 0))
+        # die Schritte des Rezepts, ohne die Fassung für den Hersteller
+        steps, duration = handel.making(self.wares[1])
+        self.assertEqual(duration, regeln.CRAFT_DURATION)
+        self.assertEqual(steps[1], ("gibt Gemüse in den Topf.", "gibt etwas in einen Topf."))
+        # eigene Schritte gehen vor; ein einzelner Satz gilt für alle
+        own = ware(
+            "GEMUESEEINTOPF",
+            200,
+            rezept="gemüseeintopf",
+            schritte=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
+            dauer=4,
+        )
+        self.assertEqual(
+            handel.making(own),
+            ([("rührt.", "rührt."), ("würzt mit Dost.", "streut etwas hinein.")], 4),
+        )
+        self.assertEqual(handel.making(own._replace(duration=None))[1], regeln.CRAFT_DURATION)
+        self.assertEqual(handel.making(ware("NAHRUNG", 5, schritte=["a."]))[1], 10)
+
+    def test_label(self):
+        self.assertEqual(handel.label(self.wares[1]), "Gemüseeintopf")
+
+
+class Kraemer(Merchant):
+    """Ein Händler für die Tests."""
+
+    grammar = {"gender": "m", "plural": "Krämer"}
+    guild = "köche"
+    wares = [
+        ware("GETRAENK", 30),
+        ware(
+            "GEMUESEEINTOPF",
+            200,
+            dauer=4,
+            schritte=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
+        ),
+    ]
+    triggers = [
+        angesprochen("keller", ablauf=[sagt("Unten.")]),
+        angesprochen(ablauf=[sagt("Dazu weiß ich nichts.")]),
+    ]
+
+
+class TestMerchant(EvenniaCommandTest):
+    """Kaufen im Gespräch, mit Datenbank."""
+
+    def setUp(self):
+        super().setUp()
+        # die Zeitgeber sammeln statt warten; `tick` löst den nächsten aus
+        self.pending = []
+        collect = lambda time, func, *a, **kw: self.pending.append((time, func, a)) or Task()
+        for target in ("typeclasses.npcs.delay", "world.npcs.delay"):
+            patcher = patch(target, side_effect=collect)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.shop = create.create_object(Kraemer, key="Krämer", location=self.room1)
+        self.seen, self.seen2 = [], []
+        for char, seen in ((self.char1, self.seen), (self.char2, self.seen2)):
+            char.msg = lambda text=None, seen=seen, **kwargs: seen.append(
+                str(text[0] if isinstance(text, tuple) else text)
+            )
+        create_money(1000, self.char1)
+
+    def tick(self, count=1):
+        """Löst die nächsten wartenden Zeitgeber aus, den kürzesten zuerst."""
+        for _ in range(count):
+            first = min(self.pending, key=lambda entry: entry[0])
+            self.pending.remove(first)
+            _time, func, args = first
+            func(*args)
+
+    def order_stew(self):
+        """Bestellt den Eintopf und wartet, bis er fertig ist."""
+        self.char1.execute_cmd("sag zu krämer will 2")
+        self.tick(2)
+
+    def test_offer(self):
+        self.char1.execute_cmd("sag zu krämer Zeig mir dein Angebot")
+        self.assertEqual(
+            self.seen[1:],
+            [
+                'Der Krämer sagt: "Ich biete an:"',
+                "  1. Getränk, 30 Lapis\n  2. Gemüseeintopf, 200 Lapis",
+            ],
+        )
+        self.assertEqual(self.seen2[1:], self.seen[1:])
+
+    def test_order_by_number_or_name(self):
+        self.char1.execute_cmd("sag zu krämer will 2")
+        self.assertEqual(self.shop.ndb.order["item"].prototype, "GEMUESEEINTOPF")
+        self.shop.drop_order()
+        self.char1.execute_cmd("sag zu krämer ich will den eintopf")
+        self.assertEqual(self.shop.ndb.order["item"].prototype, "GEMUESEEINTOPF")
+
+    def test_making_is_shown_then_the_price(self):
+        self.char2.tags.add("köche", category="gilde")
+        self.char1.execute_cmd("sag zu krämer will 2")
+        # die Schritte über die Dauer verteilt; Köche sehen die genaue Fassung
+        self.assertEqual(self.seen[-1], "Der Krämer rührt.")
+        self.assertEqual(self.pending[0][0], 2)
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Krämer streut etwas hinein.")
+        self.assertEqual(self.seen2[-1], "Der Krämer würzt mit Dost.")
+        self.tick()
+        self.assertEqual(self.seen[-1], 'Der Krämer sagt: "200 Lapis bitte."')
+        # die Ware liegt beim Händler, nicht im Raum; er wartet auf das Geld
+        self.assertEqual([obj.key for obj in self.shop.contents], ["Gemüseeintopf"])
+        self.assertEqual(self.pending[0][0], handel.PAYMENT_WAIT)
+
+    def test_a_ware_without_steps_is_fetched(self):
+        self.char1.execute_cmd("sag zu krämer will getränk")
+        self.assertEqual(
+            self.seen[-2:],
+            ["Der Krämer holt Getränk hervor.", 'Der Krämer sagt: "30 Lapis bitte."'],
+        )
+
+    def test_paying_gets_the_ware_and_the_change(self):
+        self.order_stew()
+        self.char1.execute_cmd("gib krämer 250 lapis")
+        self.assertEqual(self.seen[-1], "Du gibst dem Krämer 250 Lapis.")
+        self.tick()
+        self.assertEqual(
+            self.seen[-3:],
+            [
+                "Der Krämer gibt dir 50 Lapis zurück.",
+                'Der Krämer sagt: "Den Gemüseeintopf, bitte sehr."',
+                "Der Krämer gibt dir einen Gemüseeintopf.",
+            ],
+        )
+        self.assertEqual(self.seen2[-1], "Der Krämer gibt Char einen Gemüseeintopf.")
+        self.assertEqual(money_of(self.char1), 800)
+        self.assertEqual(money_of(self.shop), 200)
+        self.assertIn("Gemüseeintopf", [obj.key for obj in self.char1.contents])
+        self.assertIsNone(self.shop.ndb.order)
+        # die Frist ist erledigt: Feuert der Zeitgeber doch, geschieht nichts
+        self.assertFalse(self.shop.is_offended_by(self.char1))
+
+    def test_too_little_comes_back(self):
+        self.order_stew()
+        self.char1.execute_cmd("gib krämer 150 lapis")
+        self.tick()
+        self.assertEqual(
+            self.seen[-2:],
+            [
+                'Der Krämer sagt: "Das reicht nicht. 200 Lapis bitte."',
+                "Der Krämer gibt dir 150 Lapis zurück.",
+            ],
+        )
+        self.assertEqual((money_of(self.char1), money_of(self.shop)), (1000, 0))
+        self.assertTrue(self.shop.ndb.order)
+
+    def test_only_the_customer_pays(self):
+        create_money(500, self.char2)
+        self.order_stew()
+        self.char2.execute_cmd("gib krämer 200 lapis")
+        self.tick()
+        self.assertEqual(self.seen2[-1], "Der Krämer gibt dir 200 Lapis zurück.")
+        self.assertEqual(money_of(self.char2), 500)
+        self.assertTrue(self.shop.ndb.order)
+
+    def test_he_gives_back_whatever_he_is_given(self):
+        dagger = spawn_at("DOLCH", self.char1)
+        self.char1.execute_cmd("gib krämer dolch")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Krämer gibt dir den Dolch zurück.")
+        self.assertEqual(dagger.location, self.char1)
+        # auch Geld ohne Bestellung
+        self.char1.execute_cmd("gib krämer 100 lapis")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Krämer gibt dir 100 Lapis zurück.")
+        self.assertEqual((money_of(self.char1), money_of(self.shop)), (1000, 0))
+
+    def test_not_paying_offends_him(self):
+        self.order_stew()
+        # zehn Sekunden ohne Zahlung
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Krämer packt den Gemüseeintopf für später beiseite.")
+        self.assertEqual(list(self.shop.contents), [])
+        self.assertIsNone(self.shop.ndb.order)
+        self.assertTrue(self.shop.is_offended_by(self.char1))
+        self.assertFalse(self.shop.is_offended_by(self.char2))
+        # auf diesen Gast reagiert er nicht, auf andere schon
+        count = len(self.seen)
+        self.char1.execute_cmd("sag zu krämer angebot")
+        self.char1.execute_cmd("sag zu krämer keller")
+        self.assertEqual(len(self.seen), count + 2)
+        self.char2.execute_cmd("sag zu krämer keller")
+        self.assertEqual(self.seen[-1], 'Der Krämer sagt: "Unten."')
+        # nach drei Minuten ist es vergessen
+        with patch("typeclasses.npcs.time", return_value=10**10):
+            self.assertFalse(self.shop.is_offended_by(self.char1))
+
+    def test_leaving_counts_as_not_paying(self):
+        self.char1.execute_cmd("sag zu krämer will 2")
+        self.char1.location = self.room2
+        self.tick()
+        self.assertIsNone(self.shop.ndb.order)
+        self.assertTrue(self.shop.is_offended_by(self.char1))
+
+    def test_one_customer_at_a_time(self):
+        self.order_stew()
+        self.char2.execute_cmd("sag zu krämer will 1")
+        self.assertEqual(self.seen2[-1], 'Der Krämer sagt: "Einen Moment."')
+        self.char2.execute_cmd("sag zu krämer angebot")
+        self.assertEqual(self.seen2[-1], 'Der Krämer sagt: "Einen Moment."')
+        self.assertEqual(self.shop.ndb.order["customer"], self.char1)
+        # auch die Auslöser ruhen so lange
+        count = len(self.seen2)
+        self.char2.execute_cmd("sag zu krämer keller")
+        self.assertEqual(len(self.seen2), count + 1)
+
+    def test_unknown_ware_and_other_wishes(self):
+        self.shop.triggers = [angesprochen("keller", ablauf=[sagt("Unten.")])]
+        self.char1.execute_cmd("sag zu krämer will einen dolch")
+        self.assertEqual(self.seen[-1], 'Der Krämer sagt: "Das habe ich nicht."')
+        # "will" ohne Ware geht erst an die Auslöser
+        self.char1.execute_cmd("sag zu krämer ich will wissen was im keller ist")
+        self.assertEqual(self.seen[-1], 'Der Krämer sagt: "Unten."')
+        # nicht angesprochen: keine Bestellung
+        self.char1.execute_cmd("sag ich will 2")
+        self.assertIsNone(self.shop.ndb.order)
+
+    def test_the_wirt_sells(self):
+        self.shop.delete()
+        wirt = spawn_at("WIRT", self.room1)
+        self.char1.execute_cmd("sag zu wirt zeig mir dein angebot")
+        self.assertIn("Gemüseeintopf, 200 Lapis", self.seen[-1])
+        self.char1.execute_cmd("sag zu wirt will eintopf")
+        # die Schritte des Rezepts der Köche, für Nichtköche ungefähr
+        self.assertEqual(self.seen[-1], "Der Wirt hantiert an der Feuerstelle.")
+        self.tick(3)
+        self.assertEqual(self.seen[-1], 'Der Wirt sagt: "200 Lapis bitte."')
+        self.char1.execute_cmd("gib wirt 200 lapis")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Wirt gibt dir einen Gemüseeintopf.")
+        self.assertEqual(money_of(wirt), 200)
+
+
+class Task:
+    """Ein Zeitgeber, wie `delay` ihn liefert, nur zum Abbestellen."""
+
+    def cancel(self):
+        """Tut nichts; die Tests lösen Zeitgeber von Hand aus."""

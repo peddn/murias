@@ -12,11 +12,21 @@ schreibt, steht in `world/npcs.py`. Ein eigener NPC ist eine Unterklasse
 von `Npc`, etwa in `world/nereid/npcs/`, mit einem Prototyp in
 `world/prototypes.py`.
 
+Ein **Händler** (`Merchant`) ist ein NPC mit einem Angebot; gekauft wird
+im Gespräch. Wie man ein Angebot schreibt, steht in `world/handel.py`.
+
 """
 
-from world import npcs
+from time import time
+
+from evennia.contrib.base_systems.german.german import named
+from evennia.prototypes.spawner import spawn
+from evennia.utils.utils import delay
+
+from world import handel, npcs, prototypes
 
 from .mobs import Mob
+from .money import Money, create_money
 
 
 class Npc(Mob):
@@ -132,3 +142,355 @@ class Npc(Mob):
             keys = moved_obj.tags.get(category="from_prototype", return_list=True)
             # `gib` meldet die Gabe erst nach diesem Aufruf
             self.react(npcs.RECEIVES, source_location, keys, later=True)
+
+
+class Merchant(Npc):
+    """
+    Ein Händler: ein NPC mit einem Angebot. Gekauft wird im Gespräch
+    (`world/handel.py`): Auf das Stichwort "angebot" nennt er seine Waren,
+    auf "will <Nummer oder Name>" stellt er die Ware her, nennt den Preis
+    und wartet auf das Geld. Er bedient einen Gast zur Zeit. Was man ihm
+    sonst gibt, gibt er zurück. Daneben gelten seine Auslöser wie bei jedem
+    NPC.
+
+    Unterklassen setzen zusätzlich:
+
+    Attribute:
+        wares (list): Das Angebot, siehe `world/handel.py`.
+        guild (str): Die Gilde, deren Mitglieder beim Herstellen die genaue
+            Fassung der Schritte sehen; ohne Angabe sehen sie alle.
+        trade_texts (dict): Eigene Sätze statt derer in `TRADE_TEXTS`.
+
+    """
+
+    wares = ()
+    guild = None
+    trade_texts = {}
+
+    # Was der Händler beim Handeln sagt und tut; einfache Vorlagen, die
+    # der Besitzer in `trade_texts` der Unterklasse überschreibt. `{ware}`
+    # wird zum Namen der Ware, `{preis}` zum Preis mit Währung.
+    TRADE_TEXTS = {
+        # sagt er vor der Liste seiner Waren
+        "offer": "Ich biete an:",
+        # sagt er, wenn er nichts anbietet
+        "nothing": "Ich habe nichts anzubieten.",
+        # sagt er, wenn er nicht versteht, was bestellt wurde
+        "unknown": "Das habe ich nicht.",
+        # sagt er, wenn er gerade jemanden bedient
+        "busy": "Einen Moment.",
+        # tut er bei einer Ware ohne Schritte
+        "fetch": "holt {ware} hervor.",
+        # sagt er, wenn die Ware fertig ist
+        "price": "{preis} bitte.",
+        # sagt er, wenn das Geld nicht reicht
+        "short": "Das reicht nicht. {preis} bitte.",
+        # sagt er bei der Übergabe
+        "handover": "{ware}, bitte sehr.",
+        # tut er, wenn niemand zahlt
+        "aside": "packt {ware} für später beiseite.",
+    }
+
+    def trade_text(self, key, item=None, thing=None):
+        """
+        Ein Satz des Händlers mit eingesetzten Namen.
+
+        Args:
+            key (str): Ein Schlüssel von `TRADE_TEXTS`.
+            item (Ware, optional): Die Ware, um die es geht.
+            thing (Object, optional): Das hergestellte Ding, für seinen
+                Namen mit Artikel.
+
+        Returns:
+            str: Der Satz.
+
+        """
+        text = self.trade_texts.get(key) or self.TRADE_TEXTS[key]
+        if item:
+            name = named(thing, None, case="akk") if thing else handel.label(item)
+            if text.startswith("{ware}"):
+                name = name[:1].upper() + name[1:]
+            text = text.replace("{ware}", name).replace("{preis}", self.price_text(item.price))
+        return text
+
+    @staticmethod
+    def price_text(amount):
+        """Ein Betrag mit dem Namen der Währung, etwa "200 Lapis"."""
+        return f"{amount} {prototypes.LAPIS['key']}"
+
+    def say(self, text):
+        """Der Händler sagt etwas."""
+        npcs.perform(self, npcs.sagt(text), None)
+
+    def do(self, text):
+        """Der Händler tut etwas, das der Raum liest."""
+        npcs.perform(self, npcs.tut(text), None)
+
+    def is_offended_by(self, who):
+        """
+        Sagt, ob der Händler auf jemanden gerade nicht reagiert, weil der
+        bestellt und nicht gezahlt hat.
+
+        Args:
+            who (Object): Der Gast.
+
+        Returns:
+            bool: Ob die Frist noch läuft.
+
+        """
+        until = (self.ndb.offended or {}).get(getattr(who, "id", None), 0)
+        return time() < until
+
+    def react(self, event, actor=None, words=(), later=False):
+        """
+        Wie bei jedem NPC, aber nicht für einen Gast, der ihn verärgert hat,
+        und nicht, solange er jemanden bedient. Ein Angriff beendet die
+        Bestellung.
+
+        Args:
+            event (str): Das Ereignis.
+            actor (Object, optional): Wer es ausgelöst hat.
+            words (iterable, optional): Die Wörter dazu.
+            later (bool, optional): Erst nach den Meldungen des Befehls.
+
+        Returns:
+            bool: Ob ein Ablauf begonnen hat.
+
+        """
+        if event == npcs.ATTACKED:
+            self.drop_order()
+        elif self.ndb.order or (actor and self.is_offended_by(actor)):
+            return False
+        return super().react(event, actor, words, later=later)
+
+    def at_heard(self, speaker, text, addressed=False):
+        """
+        Wer den Händler anspricht, kann nach dem Angebot fragen oder
+        bestellen; alles andere geht an die Auslöser.
+
+        Args:
+            speaker (Object): Wer spricht.
+            text (str): Was er sagt.
+            addressed (bool, optional): Ob der Händler angesprochen ist.
+
+        """
+        if getattr(speaker, "is_mob", False) or self.is_offended_by(speaker):
+            return
+        if addressed and not self.in_combat():
+            words = npcs.words_of(text)
+            wish = handel.wanted(text)
+            item = handel.find(list(self.wares), wish) if wish else None
+            if item or handel.OFFER_WORD in words:
+                if self.ndb.order or self.ndb.routine:
+                    self.say(self.trade_text("busy"))
+                elif item:
+                    self.take_order(speaker, item)
+                else:
+                    self.show_offer()
+                return
+            if wish:
+                # "will" ohne passende Ware: erst die Auslöser ("ich will
+                # wissen, was im Keller ist"), sonst hat er es nicht
+                busy = self.ndb.order or self.ndb.routine
+                heard = self.react(npcs.ADDRESSED, speaker, words) or self.react(
+                    npcs.SAID, speaker, words
+                )
+                if not heard and not busy:
+                    self.say(self.trade_text("unknown"))
+                return
+        super().at_heard(speaker, text, addressed=addressed)
+
+    def show_offer(self):
+        """Nennt die Waren mit Nummer und Preis."""
+        if not self.wares:
+            self.say(self.trade_text("nothing"))
+            return
+        self.say(self.trade_text("offer"))
+        lines = "\n".join(
+            f"  {number}. {handel.label(item)}, {self.price_text(item.price)}"
+            for number, item in enumerate(self.wares, start=1)
+        )
+        self.location.msg_contents(lines)
+
+    def take_order(self, customer, item):
+        """
+        Nimmt eine Bestellung an und beginnt mit der Ware.
+
+        Args:
+            customer (Object): Der Gast.
+            item (Ware): Die bestellte Ware aus dem Angebot.
+
+        """
+        steps, duration = handel.making(item)
+        self.ndb.order = {
+            "customer": customer,
+            "item": item,
+            "thing": None,
+            "steps": steps,
+            "index": 0,
+            "interval": duration / max(len(steps), 1),
+            "paid": False,
+        }
+        if not steps:
+            self.do(self.trade_text("fetch", item))
+        self._work()
+
+    def _later(self, seconds, func, *args):
+        """Ruft etwas später; die Bestellung merkt sich den Zeitgeber."""
+        task = delay(seconds, func, *args)
+        if order := self.ndb.order:
+            order["task"] = task
+        return task
+
+    def _customer_gone(self, order):
+        """Ob der Gast der Bestellung nicht mehr im Raum ist."""
+        customer = order["customer"]
+        return not customer.pk or customer.location != self.location
+
+    def _work(self):
+        """Der nächste Schritt beim Herstellen, danach der Preis."""
+        order = self.ndb.order
+        if not self.pk or not order:
+            return
+        if self._customer_gone(order):
+            self._unpaid()
+            return
+        if order["index"] < len(order["steps"]):
+            member, other = order["steps"][order["index"]]
+            order["index"] += 1
+            name = named(self, None)
+            name = name[:1].upper() + name[1:]
+            for watcher in self.location.contents:
+                if watcher is self or not hasattr(watcher, "in_guild"):
+                    continue
+                exact = not self.guild or watcher.in_guild(self.guild)
+                watcher.msg(f"{name} {member if exact else other}")
+            self._later(order["interval"], self._work)
+            return
+        item = order["item"]
+        # die Ware liegt bis zur Übergabe beim Händler, nicht im Raum
+        thing = spawn(item.prototype)[0]
+        thing.location = self
+        order["thing"] = thing
+        self.say(self.trade_text("price", item))
+        self._later(handel.PAYMENT_WAIT, self._unpaid)
+
+    def _unpaid(self):
+        """
+        Niemand hat gezahlt: Die Ware verschwindet, und der Händler
+        reagiert eine Weile nicht mehr auf diesen Gast.
+        """
+        order = self.ndb.order
+        if not self.pk or not order or order["paid"]:
+            return
+        customer = order["customer"]
+        if order["thing"]:
+            self.do(self.trade_text("aside", order["item"], order["thing"]))
+        self.drop_order()
+        offended = dict(self.ndb.offended or {})
+        offended[customer.id] = time() + handel.OFFENDED_TIME
+        self.ndb.offended = offended
+
+    def drop_order(self):
+        """Beendet die Bestellung; eine Ware, die noch da ist, verschwindet."""
+        order = self.ndb.order
+        if not order:
+            return
+        if task := order.get("task"):
+            task.cancel()
+        thing = order["thing"]
+        if thing and thing.pk and thing.location == self:
+            thing.delete()
+        del self.ndb.order
+
+    def at_object_receive(self, moved_obj, source_location, move_type="move", **kwargs):
+        """
+        Evennia ruft das, wenn der Händler etwas bekommt. Geld vom Gast, den
+        er gerade bedient, ist die Zahlung; alles andere gibt er zurück,
+        wenn kein Auslöser es haben will. Das geschieht erst, nachdem `gib`
+        seine Meldung gezeigt hat.
+
+        Args:
+            moved_obj (Object): Das Ding.
+            source_location (Object): Woher es kommt.
+            move_type (str): Die Art der Bewegung.
+            **kwargs: Was Evennia durchreicht.
+
+        """
+        if move_type != "give":
+            super().at_object_receive(moved_obj, source_location, move_type=move_type, **kwargs)
+            return
+        if isinstance(moved_obj, Money):
+            # der Betrag jetzt: gleich verschmilzt das Geld mit der Kasse
+            delay(0, self._paid, source_location, moved_obj.key, moved_obj.amount)
+            return
+        keys = moved_obj.tags.get(category="from_prototype", return_list=True)
+        if not self.react(npcs.RECEIVES, source_location, keys, later=True):
+            delay(0, self._give_back, source_location, moved_obj)
+
+    def _give_back(self, giver, thing):
+        """Gibt ein Ding zurück."""
+        if not self.pk or not thing.pk or thing.location != self or not giver.pk:
+            return
+        name = named(self, None)
+        thing.move_to(giver, quiet=True, move_type="give")
+        giver.msg(
+            f"{name[:1].upper()}{name[1:]} gibt dir {named(thing, giver, case='akk')} zurück."
+        )
+
+    def _refund(self, giver, currency, amount):
+        """Gibt einen Betrag aus der Kasse zurück."""
+        if amount < 1 or not giver.pk:
+            return
+        for pile in self.contents:
+            if isinstance(pile, Money) and pile.key == currency:
+                part = pile.split_off(min(amount, pile.amount))
+                text = named(part, giver, case="akk")
+                part.move_to(giver, quiet=True, move_type="give")
+                name = named(self, None)
+                giver.msg(f"{name[:1].upper()}{name[1:]} gibt dir {text} zurück.")
+                return
+
+    def _paid(self, giver, currency, amount):
+        """
+        Jemand hat dem Händler Geld gegeben.
+
+        Args:
+            giver (Object): Wer.
+            currency (str): Der Name der Währung.
+            amount (int): Der Betrag.
+
+        """
+        if not self.pk:
+            return
+        order = self.ndb.order
+        if (
+            not order
+            or order["customer"] != giver
+            or not order["thing"]
+            or currency != prototypes.LAPIS["key"]
+        ):
+            # kein Geld ohne Ware: alles zurück
+            self._refund(giver, currency, amount)
+            return
+        item, thing = order["item"], order["thing"]
+        if amount < item.price:
+            self.say(self.trade_text("short", item))
+            self._refund(giver, currency, amount)
+            return
+        order["paid"] = True
+        if task := order.get("task"):
+            task.cancel()
+        del self.ndb.order
+        self._refund(giver, currency, amount - item.price)
+        self.say(self.trade_text("handover", item, thing))
+        thing.move_to(giver, quiet=True, move_type="give")
+        name = named(self, None)
+        name = name[:1].upper() + name[1:]
+        won = named(thing, giver, case="akk", definite=False)
+        giver.msg(f"{name} gibt dir {won}.")
+        self.location.msg_contents(
+            f"{name} gibt {named(giver, None, case='dat')}"
+            f" {named(thing, None, case='akk', definite=False)}.",
+            exclude=[giver],
+        )
