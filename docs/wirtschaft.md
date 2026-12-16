@@ -2,8 +2,9 @@
 
 Plan für Geld, Handel und Händler, besprochen am 16.12.2026. Gebaut sind
 bisher das Geld als Ding (`typeclasses/money.py`) und der Wirt als
-Verkäufer (`Merchant` in `typeclasses/npcs.py`, `world/handel.py`); alles
-Weitere hier ist **geplant, nicht gebaut**. Stand und Reihenfolge stehen
+Verkäufer, der nach der Zahlung herstellt (`Merchant` in
+`typeclasses/npcs.py`, `world/handel.py`); alles Weitere hier ist
+**geplant, nicht gebaut**. Stand und Reihenfolge stehen
 am Ende.
 
 Markierungen: **(entschieden)** vom Besitzer festgelegt, **(Vorschlag)**
@@ -16,11 +17,11 @@ Zahlen sind Vorlagen und Überschläge, keine Messungen.
 Lapis. Alle NPCs teilen sich eine **Weltkasse**:
 
 - Was Spieler bei NPCs ausgeben, fließt hinein.
-- Was Ankäufer zahlen, kommt heraus.
+- Was Trader für Ware zahlen, kommt heraus.
 - Auch das Geld in der Beute der Gegner kommt heraus (Vorschlag).
 
 Spielergeld und Weltkasse zusammen bleiben immer gleich. Ist die
-Weltkasse leer, zahlen Ankäufer nichts und Gegner tragen kein Geld, bis
+Weltkasse leer, zahlen Trader nichts und Gegner tragen kein Geld, bis
 Spieler wieder etwas ausgeben. Neues Geld gibt es nur mit Absicht, etwa
 als Startbetrag je neuer Figur (Vorschlag).
 
@@ -30,51 +31,72 @@ lenken nur und bestimmen, wie schnell Geld zurückfließt.
 **Herrenloses Geld** (am Boden, in Leichen) fällt nach einer Frist an die
 Weltkasse zurück (entschieden; die Frist ist offen).
 
-## Händler: drei Fähigkeiten
+## Händler: zwei Typen
 
-Ein Händler kann eines oder mehreres davon (Vorschlag: Angaben je Ware,
-keine getrennten Klassen):
+Besprochen am 16.12.2026; die Typen hat der Besitzer vorgegeben.
 
-| Fähigkeit | Was sie tut | Beispiel |
-|---|---|---|
-| stellt her (Crafter) | macht Ware auf Bestellung, mit Schritten und Dauer | Wirt |
-| hat Bestand (Trader) | verkauft fertige Ware aus einem Vorrat | Krämer mit Werkzeug |
-| kauft an (Ankäufer) | nimmt Rohstoffe gegen Geld | Gerber, der Felle kauft |
+| Typ | kauft von Spielern | verkauft | Lager |
+|---|---|---|---|
+| **Crafter** (der Wirt) | nichts | was er herstellt | eigenes Regal je Produkt |
+| **Trader** | fertige Produkte und Rohstoffe | dieselben Produkte und Rohstoffe | eigenes Regal für Produkte, das Weltlager für Rohstoffe |
 
-- **Trader:** Jeder Artikel hat einen Bestand mit Höchstzahl, der in
-  einem Takt nachwächst (Vorschlag; ein Cooldown je Artikel wäre der
-  Sonderfall Höchstzahl 1).
-- **Crafter** stellen erst nach der Zahlung her (entschieden, gebaut).
+**Crafter** (entschieden):
+
+- Er hat je Produkt ein Regal mit Höchstzahl und **füllt es immer, wenn
+  möglich**: Ist Platz und liegen die Rohstoffe im Weltlager, stellt er
+  eines her und verbraucht sie, in einem Takt, bis das Regal voll oder
+  das Weltlager leer ist. Verkauft wird aus dem Regal; ist es leer, gibt
+  es nichts. (Das ersetzt das Herstellen nach der Zahlung, das heute
+  gebaut ist; die Schritte sieht man dann, wenn er von sich aus
+  herstellt.)
+- Er zahlt für die Rohstoffe nichts (alle NPCs teilen die Weltkasse), er
+  verbraucht sie nur.
+- Brauchen mehrere Produkte denselben Rohstoff, stellt er reihum her
+  (Vorschlag).
 - NPCs stellen nichts her, was Spieler nicht auch lernen können, und
   immer in normaler Güte. Selbst herstellen ist deshalb günstiger; der
-  NPC verkauft Bequemlichkeit und Zugang zu Waren fremder Gilden. Der
-  NPC-Preis ist die Obergrenze, der Ankaufspreis der Rohstoffe die
-  Untergrenze; dazwischen liegt der Handel unter Spielern.
+  NPC verkauft Bequemlichkeit und Zugang zu Waren fremder Gilden.
+
+**Trader** (entschieden):
+
+- Er kauft **Produkte** von Spielern und verkauft genau diese; im Regal
+  liegen die echten Dinge, mit ihrer Güte. So kommt Spielerware, auch
+  erstklassige, an andere Spieler, ohne dass beide zugleich da sind.
+- Er handelt auch mit **Rohstoffen**, in beide Richtungen, über das
+  Weltlager. Einen eigenen Typ „Ankäufer“ gibt es damit nicht mehr.
+- Was er annimmt, steht in einer Liste je Trader; alles andere gibt er
+  zurück.
+- **Ist sein Regal voll, zerlegt er das Produkt:** Eine Einheit seines
+  Rohstoffs landet im Weltlager (dieselbe Regel wie `zerlege`), und er
+  zahlt nur den Rohstoffwert. Was keinen Rohstoff hat (Speisen, Tränke),
+  lehnt er dann ab.
+- **Beute** der Gegner darf verkauft werden. Ob sie immer zerlegt wird
+  und ob Gegner für ihre Ausrüstung Rohstoffe verbrauchen: siehe „Noch
+  festzulegen“.
+
+**Brot** ist das einzige Produkt, das einfach entsteht: ohne Rohstoffe,
+immer zu kaufen, fester Preis (entschieden). Es ist die Grundversorgung.
 
 ## Das Weltlager
 
-Ein Lager für alle NPCs (entschieden). Ankäufer legen hinein, was Spieler
-verkaufen; Crafter **verbrauchen** daraus, was ihre Ware braucht, ohne zu
-zahlen (sie teilen ja die Weltkasse). Ist ein Rohstoff nicht da, kann der
-Crafter die Ware nicht herstellen.
+Ein Lager für alle NPCs (entschieden). Trader legen hinein, was Spieler
+an Rohstoffen verkaufen und was beim Zerlegen anfällt; Crafter
+verbrauchen daraus. Je Rohstoff zwei Zahlen: **Grundpreis** und
+**Sollbestand**.
 
-Je Rohstoff drei Zahlen:
-
-- **Grundpreis**,
-- **Sollbestand**,
-- **Grundbestand**, bis zu dem das Weltlager von selbst nachwächst
-  (gedachte Lieferanten). Was Spieler liefern, kommt obendrauf.
-
-Waren entstehen so aus dem Nichts, Geld nicht.
+Das Weltlager wächst nicht von selbst (Vorschlag; es füllt sich nur
+durch Spieler). Die Vorkommen und Gegner in der Welt wachsen nach wie
+bisher. Offen ist, wie es am Anfang gefüllt ist, siehe „Noch
+festzulegen“.
 
 ## Preise
 
-**Ankauf nach Bestand** (entschieden): Der Ankäufer zahlt zwischen dem
+**Ankauf von Rohstoffen nach Bestand** (entschieden): Der Trader zahlt zwischen dem
 Doppelten (Weltlager leer) und der Hälfte (überfüllt) des Grundpreises;
 beim doppelten Soll nimmt er nichts mehr. Beispiel Leder, Grundpreis 10,
 Soll 20:
 
-| Bestand | Ankäufer zahlt |
+| Bestand im Weltlager | Trader zahlt |
 |---|---|
 | 0 | 20 |
 | 10 | 15 |
@@ -85,20 +107,28 @@ Soll 20:
 - **Güte** (entschieden): Erstklassiges bringt das Anderthalbfache,
   Minderwertiges die Hälfte. Im Weltlager zählt jedes Stück als eine
   Einheit.
-- **Reste aus `zerlege`** nimmt ein Ankäufer als ihren Rohstoff an
+- **Reste aus `zerlege`** nimmt ein Trader als ihren Rohstoff an
   (entschieden): ein zerbrochenes Schwert als Eisen.
 - Die Weltkasse begrenzt mit: Ist sie leer, zahlt niemand.
 
 **Verkauf gemischt** (entschieden):
 
-- **Grundversorgung fest:** „Nahrung“ und „Getränk“ haben kein Rezept,
-  verbrauchen nichts aus dem Weltlager und kosten immer dasselbe. Das ist
-  das Netz für Anfänger.
+- **Grundversorgung fest:** Brot verbraucht nichts aus dem Weltlager und
+  kostet immer dasselbe. Das ist das Netz für Anfänger.
 - **Alles aus Rohstoffen abgeleitet:** Preis = aktueller Wert der
   Rohstoffe mal Aufschlag, mit **gedämpfter Schwankung**: Der
   Verkaufspreis macht nur die halbe Bewegung des Rohstoffwerts mit.
   Beispiel Eintopf aus 2 Gemüse (Grundpreis 15), Aufschlag 3: 90 am
   Soll, etwa 67 bei überfülltem und 135 bei leerem Weltlager.
+
+**Produkte beim Trader** (Vorschlag): Der Wert eines Produkts ist der
+abgeleitete Preis (Rohstoffwert mal Aufschlag). Der Trader verkauft zu
+diesem Wert, mit der Güte verrechnet, und kauft für einen Teil davon, je
+nach Füllung seines Regals: drei Viertel bei leerem, ein Viertel bei
+fast vollem. Der Ankaufspreis muss über dem Wert der verbrauchten
+Rohstoffe liegen, sonst lohnt Herstellen für den Verkauf nicht. Beispiel
+Lederwams aus drei Leder zu je 10, Aufschlag 3: Wert 90, Ankauf 45 bei
+halb vollem Regal, gegenüber 30 für die rohen Leder.
 
 **Rohstoffe aus dem Weltlager an Spieler** (entschieden): Ein Trader
 verkauft sie zum Anderthalbfachen des aktuellen Ankaufspreises. Weil
@@ -107,7 +137,7 @@ und Zurückverkaufen immer. So handeln ein Jäger und ein Schneider über
 das Weltlager miteinander, ohne zur selben Zeit da zu sein.
 
 **Im Gespräch** (Vorschlag): Auf ein Stichwort wie „ankauf“ nennt ein
-Ankäufer, was er kauft und was er gerade zahlt. Verkauft wird, indem man
+Trader, was er kauft und was er gerade zahlt. Verkauft wird, indem man
 ihm die Ware gibt; er zahlt oder gibt sie zurück.
 
 ## Vermögenssteuer
@@ -164,12 +194,26 @@ Annahmen von Claude, nicht gemessen:
 
 ## Noch festzulegen
 
+- **Beute:** Soll sie beim Verkauf immer zerlegt werden, statt ins Regal
+  zu kommen (Frage des Besitzers; Rat von Claude: ja, sonst verdrängt
+  billige Beute die Ware der Spieler aus dem Regal)? Dafür bräuchte die
+  Ausrüstung der Gegner eine Marke.
+- **Verbrauchen Gegner Rohstoffe** aus dem Weltlager, wenn ihre
+  Ausrüstung entsteht (Frage des Besitzers; Rat von Claude: nein, Gegner
+  sind eine Quelle wie die Vorkommen, sonst hinge die Stärke der Gegner
+  am Stand des Weltlagers)?
+- **Durst:** Brot stillt nur Hunger. Was gibt es immer zu trinken?
+- **Der Anfang:** Ohne Nachwachsen braucht das Weltlager einen
+  Anfangsbestand, und einfaches Werkzeug muss zu haben sein, sonst kann
+  niemand mit dem Sammeln beginnen (der Schmied braucht Eisen für die
+  Spitzhacke, der Spieler die Spitzhacke für das Erz).
 - Wie groß die Weltkasse am Anfang ist und ob es einen Startbetrag je
-  neuer Figur gibt (Vorschlag: ja, als neues Geld).
-- Grundpreis, Soll- und Grundbestand je Rohstoff (Claude legt Vorlagen
-  an).
+  neuer Figur gibt (Vorschlag: 10 000 und 200, der Startbetrag als neues
+  Geld).
+- Grundpreis und Sollbestand je Rohstoff, Höchstzahl und Takt je Regal
+  (Claude legt Vorlagen an).
 - Die Frist für herrenloses Geld und die Uhrzeit der Steuer.
-- Wer was ankauft und anbietet: welche NPCs es außer dem Wirt gibt.
+- Welche Crafter und Trader es außer dem Wirt gibt und was sie führen.
 
 ## Reihenfolge beim Bauen (Vorschlag)
 
@@ -177,7 +221,9 @@ Je ein Pull Request, jeder erst auf das Wort des Besitzers:
 
 1. Weltkasse und Weltlager als Buchhaltung; Händler zahlen ein, Beute
    kommt heraus, herrenloses Geld fällt zurück.
-2. Der Ankäufer: Preis nach Bestand, Güte, Reste.
-3. Der Trader: Bestand, der nachwächst; Rohstoffe aus dem Weltlager.
-4. Crafter verbrauchen aus dem Weltlager; abgeleitete Preise.
+2. Der Trader für Rohstoffe: Ankauf und Verkauf über das Weltlager, Preis
+   nach Bestand, Güte, Reste.
+3. Der Trader für Produkte: Regal, Zerlegen bei vollem Regal.
+4. Der Crafter mit Regal, das er aus dem Weltlager füllt; abgeleitete
+   Preise; Brot.
 5. Die Vermögenssteuer.
