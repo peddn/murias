@@ -7,9 +7,11 @@ einem Befehl:
     sag zu wirt will 2            (oder: sag zu wirt will eintopf)
     gib wirt 200 lapis
 
-Der Händler stellt die Ware her oder holt sie hervor, nennt den Preis und
-wartet kurz auf das Geld. Wer zahlt, bekommt die Ware; zu viel Gezahltes
-kommt zurück. Wer nicht zahlt, hat den Händler eine Weile gegen sich.
+Der Händler nennt den Preis und wartet kurz auf das Geld. Erst nach der
+Zahlung stellt er die Ware her oder holt sie hervor und gibt sie; zu viel
+Gezahltes kommt zurück. Wer nicht zahlt, dessen Bestellung verfällt. Wer
+gezahlt hat und geht, bevor die Ware fertig ist, bekommt sie, wenn er
+zurückkommt und den Händler anspricht.
 
 Das Angebot ist eine Liste von Waren in der Klasse des Händlers:
 
@@ -44,10 +46,8 @@ Ware = namedtuple("Ware", "prototype price recipe steps duration")
 ORDER_WORD = "will"
 # Das Stichwort, auf das ein Händler sein Angebot nennt.
 OFFER_WORD = "angebot"
-# So viele Sekunden wartet ein Händler auf das Geld, und so lange reagiert
-# er auf einen Gast nicht, der bestellt und nicht gezahlt hat.
+# So viele Sekunden wartet ein Händler auf das Geld.
 PAYMENT_WAIT = 10
-OFFENDED_TIME = 180
 
 
 def ware(prototyp, preis, rezept=None, schritte=None, dauer=None):

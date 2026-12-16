@@ -17,8 +17,6 @@ im Gespräch. Wie man ein Angebot schreibt, steht in `world/handel.py`.
 
 """
 
-from time import time
-
 from evennia.contrib.base_systems.german.german import named
 from evennia.prototypes.spawner import spawn
 from evennia.utils.utils import delay
@@ -148,9 +146,9 @@ class Merchant(Npc):
     """
     Ein Händler: ein NPC mit einem Angebot. Gekauft wird im Gespräch
     (`world/handel.py`): Auf das Stichwort "angebot" nennt er seine Waren,
-    auf "will <Nummer oder Name>" stellt er die Ware her, nennt den Preis
-    und wartet auf das Geld. Er bedient einen Gast zur Zeit. Was man ihm
-    sonst gibt, gibt er zurück. Daneben gelten seine Auslöser wie bei jedem
+    auf "will <Nummer oder Name>" nennt er den Preis und wartet auf das
+    Geld; erst nach der Zahlung stellt er die Ware her und gibt sie. Er
+    bedient einen Gast zur Zeit. Was man ihm sonst gibt, gibt er zurück. Daneben gelten seine Auslöser wie bei jedem
     NPC.
 
     Unterklassen setzen zusätzlich:
@@ -181,14 +179,18 @@ class Merchant(Npc):
         "busy": "Einen Moment.",
         # tut er bei einer Ware ohne Schritte
         "fetch": "holt {ware} hervor.",
-        # sagt er, wenn die Ware fertig ist
-        "price": "{preis} bitte.",
+        # sagt er auf eine Bestellung
+        "price": "{ware}: {preis} bitte.",
+        # sagt er, wenn niemand zahlt
+        "lapsed": "Dann nicht.",
         # sagt er, wenn das Geld nicht reicht
         "short": "Das reicht nicht. {preis} bitte.",
         # sagt er bei der Übergabe
         "handover": "{ware}, bitte sehr.",
-        # tut er, wenn niemand zahlt
+        # tut er, wenn der Gast gezahlt hat und gegangen ist
         "aside": "packt {ware} für später beiseite.",
+        # sagt er, wenn der Gast zurückkommt und ihn anspricht
+        "kept": "{ware}, wie bestellt.",
     }
 
     def trade_text(self, key, item=None, thing=None):
@@ -226,26 +228,10 @@ class Merchant(Npc):
         """Der Händler tut etwas, das der Raum liest."""
         npcs.perform(self, npcs.tut(text), None)
 
-    def is_offended_by(self, who):
-        """
-        Sagt, ob der Händler auf jemanden gerade nicht reagiert, weil der
-        bestellt und nicht gezahlt hat.
-
-        Args:
-            who (Object): Der Gast.
-
-        Returns:
-            bool: Ob die Frist noch läuft.
-
-        """
-        until = (self.ndb.offended or {}).get(getattr(who, "id", None), 0)
-        return time() < until
-
     def react(self, event, actor=None, words=(), later=False):
         """
-        Wie bei jedem NPC, aber nicht für einen Gast, der ihn verärgert hat,
-        und nicht, solange er jemanden bedient. Ein Angriff beendet die
-        Bestellung.
+        Wie bei jedem NPC, aber nicht, solange er jemanden bedient. Ein
+        Angriff beendet die Bestellung.
 
         Args:
             event (str): Das Ereignis.
@@ -259,14 +245,15 @@ class Merchant(Npc):
         """
         if event == npcs.ATTACKED:
             self.drop_order()
-        elif self.ndb.order or (actor and self.is_offended_by(actor)):
+        elif self.ndb.order:
             return False
         return super().react(event, actor, words, later=later)
 
     def at_heard(self, speaker, text, addressed=False):
         """
         Wer den Händler anspricht, kann nach dem Angebot fragen oder
-        bestellen; alles andere geht an die Auslöser.
+        bestellen; alles andere geht an die Auslöser. Wer etwas bezahlt hat
+        und gegangen ist, bekommt es jetzt.
 
         Args:
             speaker (Object): Wer spricht.
@@ -274,7 +261,9 @@ class Merchant(Npc):
             addressed (bool, optional): Ob der Händler angesprochen ist.
 
         """
-        if getattr(speaker, "is_mob", False) or self.is_offended_by(speaker):
+        if getattr(speaker, "is_mob", False):
+            return
+        if addressed and not self.in_combat() and self._hand_over_kept(speaker):
             return
         if addressed and not self.in_combat():
             words = npcs.words_of(text)
@@ -314,7 +303,8 @@ class Merchant(Npc):
 
     def take_order(self, customer, item):
         """
-        Nimmt eine Bestellung an und beginnt mit der Ware.
+        Nimmt eine Bestellung an, nennt den Preis und wartet auf das Geld.
+        Hergestellt wird erst nach der Zahlung.
 
         Args:
             customer (Object): Der Gast.
@@ -325,15 +315,13 @@ class Merchant(Npc):
         self.ndb.order = {
             "customer": customer,
             "item": item,
-            "thing": None,
             "steps": steps,
             "index": 0,
             "interval": duration / max(len(steps), 1),
             "paid": False,
         }
-        if not steps:
-            self.do(self.trade_text("fetch", item))
-        self._work()
+        self.say(self.trade_text("price", item))
+        self._later(handel.PAYMENT_WAIT, self._unpaid)
 
     def _later(self, seconds, func, *args):
         """Ruft etwas später; die Bestellung merkt sich den Zeitgeber."""
@@ -342,18 +330,24 @@ class Merchant(Npc):
             order["task"] = task
         return task
 
-    def _customer_gone(self, order):
-        """Ob der Gast der Bestellung nicht mehr im Raum ist."""
+    def _unpaid(self):
+        """Niemand hat gezahlt: Die Bestellung verfällt."""
+        order = self.ndb.order
+        if not self.pk or not order or order["paid"]:
+            return
         customer = order["customer"]
-        return not customer.pk or customer.location != self.location
+        self.drop_order()
+        if customer.pk and customer.location == self.location:
+            self.say(self.trade_text("lapsed"))
 
     def _work(self):
-        """Der nächste Schritt beim Herstellen, danach der Preis."""
+        """
+        Der nächste Schritt beim Herstellen, danach die Übergabe. Die Ware
+        ist bezahlt: Geht der Gast inzwischen, macht der Händler sie fertig
+        und hebt sie für ihn auf.
+        """
         order = self.ndb.order
         if not self.pk or not order:
-            return
-        if self._customer_gone(order):
-            self._unpaid()
             return
         if order["index"] < len(order["steps"]):
             member, other = order["steps"][order["index"]]
@@ -367,41 +361,76 @@ class Merchant(Npc):
                 watcher.msg(f"{name} {member if exact else other}")
             self._later(order["interval"], self._work)
             return
-        item = order["item"]
+        customer, item = order["customer"], order["item"]
+        del self.ndb.order
         # die Ware liegt bis zur Übergabe beim Händler, nicht im Raum
         thing = spawn(item.prototype)[0]
         thing.location = self
-        order["thing"] = thing
-        self.say(self.trade_text("price", item))
-        self._later(handel.PAYMENT_WAIT, self._unpaid)
-
-    def _unpaid(self):
-        """
-        Niemand hat gezahlt: Die Ware verschwindet, und der Händler
-        reagiert eine Weile nicht mehr auf diesen Gast.
-        """
-        order = self.ndb.order
-        if not self.pk or not order or order["paid"]:
+        if customer.pk and customer.location == self.location:
+            self._hand_over(customer, thing, self.trade_text("handover", item, thing))
             return
-        customer = order["customer"]
-        if order["thing"]:
-            self.do(self.trade_text("aside", order["item"], order["thing"]))
-        self.drop_order()
-        offended = dict(self.ndb.offended or {})
-        offended[customer.id] = time() + handel.OFFENDED_TIME
-        self.ndb.offended = offended
+        self.do(self.trade_text("aside", item, thing))
+        kept = dict(self.db.kept or {})
+        kept[customer.id] = [*kept.get(customer.id, []), thing]
+        self.db.kept = kept
+
+    def _hand_over(self, customer, thing, words):
+        """
+        Gibt dem Gast seine Ware.
+
+        Args:
+            customer (Object): Der Gast.
+            thing (Object): Die Ware.
+            words (str): Was der Händler dazu sagt.
+
+        """
+        self.say(words)
+        thing.move_to(customer, quiet=True, move_type="give")
+        name = named(self, None)
+        name = name[:1].upper() + name[1:]
+        customer.msg(f"{name} gibt dir {named(thing, customer, case='akk', definite=False)}.")
+        self.location.msg_contents(
+            f"{name} gibt {named(customer, None, case='dat')}"
+            f" {named(thing, None, case='akk', definite=False)}.",
+            exclude=[customer],
+        )
+
+    def _hand_over_kept(self, customer):
+        """
+        Gibt einem Gast, was er bezahlt und nicht abgeholt hat.
+
+        Args:
+            customer (Object): Der Gast.
+
+        Returns:
+            bool: Ob es etwas zu geben gab.
+
+        """
+        kept = dict(self.db.kept or {})
+        things = [thing for thing in kept.pop(customer.id, []) if thing and thing.location == self]
+        if not things:
+            return False
+        self.db.kept = kept
+        for thing in things:
+            words = self.trade_texts.get("kept") or self.TRADE_TEXTS["kept"]
+            text = named(thing, None, case="akk")
+            self._hand_over(customer, thing, words.replace("{ware}", text[:1].upper() + text[1:]))
+        return True
 
     def drop_order(self):
-        """Beendet die Bestellung; eine Ware, die noch da ist, verschwindet."""
+        """
+        Beendet die Bestellung. Hat der Gast schon gezahlt und die Ware noch
+        nicht, bekommt er sein Geld zurück, wenn er da ist.
+        """
         order = self.ndb.order
         if not order:
             return
         if task := order.get("task"):
             task.cancel()
-        thing = order["thing"]
-        if thing and thing.pk and thing.location == self:
-            thing.delete()
         del self.ndb.order
+        customer = order["customer"]
+        if order["paid"] and customer.pk and customer.location == self.location:
+            self._refund(customer, prototypes.LAPIS["key"], order["item"].price)
 
     def at_object_receive(self, moved_obj, source_location, move_type="move", **kwargs):
         """
@@ -467,13 +496,13 @@ class Merchant(Npc):
         if (
             not order
             or order["customer"] != giver
-            or not order["thing"]
+            or order["paid"]
             or currency != prototypes.LAPIS["key"]
         ):
-            # kein Geld ohne Ware: alles zurück
+            # kein Geld ohne offene Bestellung: alles zurück
             self._refund(giver, currency, amount)
             return
-        item, thing = order["item"], order["thing"]
+        item = order["item"]
         if amount < item.price:
             self.say(self.trade_text("short", item))
             self._refund(giver, currency, amount)
@@ -481,16 +510,7 @@ class Merchant(Npc):
         order["paid"] = True
         if task := order.get("task"):
             task.cancel()
-        del self.ndb.order
         self._refund(giver, currency, amount - item.price)
-        self.say(self.trade_text("handover", item, thing))
-        thing.move_to(giver, quiet=True, move_type="give")
-        name = named(self, None)
-        name = name[:1].upper() + name[1:]
-        won = named(thing, giver, case="akk", definite=False)
-        giver.msg(f"{name} gibt dir {won}.")
-        self.location.msg_contents(
-            f"{name} gibt {named(giver, None, case='dat')}"
-            f" {named(thing, None, case='akk', definite=False)}.",
-            exclude=[giver],
-        )
+        if not order["steps"]:
+            self.do(self.trade_text("fetch", item))
+        self._work()

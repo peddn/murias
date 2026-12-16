@@ -14,8 +14,9 @@ ausprobiert.
 **Stand:** Das Herstellen (peddn/murias#66 bis #68), die NPCs mit
 Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
 (peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
-(Schritt B2, unten) liegt als Pull Request vor. Damit hat *murias* 474
-Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+(Schritt B2, unten) ist gemergt (peddn/murias#71); der Umbau „erst
+zahlen, dann herstellen“ liegt als Pull Request vor. Damit hat *murias*
+476 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -148,27 +149,31 @@ Vorgegeben vom Besitzer am 14.12.2026:
      aus; der Wirt nennt seine Waren mit Nummer und Preis.
   2. `sag zu wirt will 3` oder `sag zu wirt will eintopf`: bestellen, nach
      Nummer im Angebot oder nach Namen (auch ein Teil davon).
-  3. Der Wirt stellt die Ware her, angezeigt in Schritten über die Dauer.
-     Eine Ware kann **eigene Schritte** haben; sonst gelten die ihres
-     Rezepts, und ohne beides holt er sie hervor. Mitglieder seiner Gilde
-     (`guild`, beim Wirt die Köche) sehen die genaue Fassung.
-  4. Der Wirt nennt den Preis („200 Lapis bitte.“). Die Ware liegt bis
-     zur Übergabe in seinem Inventar, nicht im Raum.
-  5. Er **wartet 10 Sekunden** (`handel.PAYMENT_WAIT`) auf
+  3. Der Wirt nennt den Preis („Gemüseeintopf: 200 Lapis bitte.“) und
+     **wartet 10 Sekunden** (`handel.PAYMENT_WAIT`) auf
      `gib wirt 200 lapis`.
-  6. Gezahlt: Er gibt zu viel Gezahltes zurück, sagt seinen Satz und gibt
-     die Ware. Bei zu wenig gibt er das Geld zurück, nennt den Preis noch
-     einmal und wartet weiter.
-  7. Nicht gezahlt, oder der Gast geht: „Der Wirt packt den
-     Gemüseeintopf für später beiseite.“, die Ware wird vernichtet, und
-     er ist **3 Minuten beleidigt** (`handel.OFFENDED_TIME`): Auf diesen
-     einen Gast reagiert er nicht, weder auf Bestellungen noch auf seine
-     Auslöser; andere bedient er.
+  4. Gezahlt: Er gibt zu viel Gezahltes zurück. Bei zu wenig gibt er das
+     Geld zurück, nennt den Preis noch einmal und wartet weiter.
+  5. **Erst nach der Zahlung stellt er her** (Entscheidung des Besitzers,
+     15.12.2026; vorher umgekehrt), angezeigt in Schritten über die
+     Dauer. Eine Ware kann **eigene Schritte** haben; sonst gelten die
+     ihres Rezepts, und ohne beides holt er sie hervor. Mitglieder seiner
+     Gilde (`guild`, beim Wirt die Köche) sehen die genaue Fassung.
+  6. Er sagt seinen Satz und gibt die Ware.
+  7. Nicht gezahlt, oder der Gast geht vorher: Die Bestellung verfällt
+     („Dann nicht.“), ohne Folgen. Das Beleidigtsein ist gestrichen
+     (Entscheidung des Besitzers, 15.12.2026): Es gibt keine verschwendete
+     Ware mehr.
+  8. Gezahlt und gegangen, bevor die Ware fertig ist: Er macht sie
+     fertig, packt sie beiseite (sie liegt in seinem Inventar) und gibt
+     sie dem Gast, sobald der zurückkommt und ihn anspricht (Vorschlag
+     von Claude). Das übersteht einen Neustart des Servers.
 - **Nur der Besteller zahlt.** Alles andere, was man ihm gibt, gibt er
   zurück (Geld wie Dinge), außer ein Auslöser `bekommt` will es haben.
 - Er bedient **einen Gast zur Zeit**; wer währenddessen bestellt oder
   nach dem Angebot fragt, hört „Einen Moment.“, und seine Auslöser ruhen.
-  Ein Angriff beendet die Bestellung.
+  Ein Angriff beendet die Bestellung; wer schon gezahlt hat, bekommt
+  sein Geld zurück.
 - „will“ ohne passende Ware („ich will wissen, was im Keller ist“) geht
   erst an die Auslöser; greift keiner, sagt er „Das habe ich nicht.“
 - **Was der Besitzer schreibt:** das Angebot mit Preisen, Schritten und
@@ -178,9 +183,9 @@ Vorgegeben vom Besitzer am 14.12.2026:
   200 Lapis an. Ein Rattensoldat trägt 20 bis 60: Das Verhältnis ist
   noch abzustimmen.
 - **Offen:** Das eingenommene Geld sammelt sich beim Händler (in seiner
-  Leiche, wenn er stirbt); eine Kasse mit Zweck gibt es noch nicht. Das
-  Beleidigtsein und eine laufende Bestellung liegen im Speicher, ein
-  Neustart des Servers löscht sie. Mehrere Stück auf einmal lassen sich
+  Leiche, wenn er stirbt); eine Kasse mit Zweck gibt es noch nicht. Eine
+  laufende Bestellung liegt im Speicher: Ein Neustart des Servers
+  löscht sie, auch wenn schon gezahlt ist. Mehrere Stück auf einmal lassen sich
   nicht bestellen.
 - **Noch nicht gebaut: der Ankauf.** Vorschläge von Claude, noch nicht
   bestätigt: jedes Ding hat einen Wert im Prototyp, die Güte ändert ihn;
@@ -1861,6 +1866,10 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Händler stellen erst nach der Zahlung her** (15.12.2026), und wer
+  bestellt und nicht zahlt, hat keine Folgen zu tragen: Das Beleidigtsein
+  (3 Minuten, 14.12.2026) ist gestrichen.
 
 - **Das Teilen von Haufen bleibt im Contrib `german`** (14.12.2026), als
   Haken in `nimm`, `leg` und `gib`, und wird nicht in *murias* durch
