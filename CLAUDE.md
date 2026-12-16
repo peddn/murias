@@ -119,6 +119,9 @@ erklären, besprechen, Fragen beantworten.
 - `docs/rohstoffe.md` hält Gilden, Rohstoffe und die Lieferungen
   zwischen den Gilden fest. Entscheidet der Besitzer etwas dazu, dort
   nachziehen.
+- `docs/wirtschaft.md` hält den Plan für Geld, Weltkasse, Weltlager,
+  Händler, Preise und Steuer fest. Entscheidet der Besitzer etwas dazu,
+  dort nachziehen.
 - `docs/welt.md` hält Welt und Hintergrundgeschichte fest: Orte, Figuren,
   Erzählung, so wie der Besitzer sie vorgibt. Was er dazu sagt, dort
   notieren; nichts dazuerfinden, Offenes als offen kennzeichnen.

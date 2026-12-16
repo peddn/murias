@@ -14,9 +14,12 @@ ausprobiert.
 **Stand:** Das Herstellen (peddn/murias#66 bis #68), die NPCs mit
 Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
 (peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
-(Schritt B2, unten) ist gemergt (peddn/murias#71); der Umbau „erst
-zahlen, dann herstellen“ liegt als Pull Request vor. Damit hat *murias*
-476 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+(Schritt B2, unten) ist gemergt (peddn/murias#71), ebenso der Umbau
+„erst zahlen, dann herstellen“ (peddn/murias#72). Als Nächstes steht die
+Wirtschaft an: geschlossener Kreislauf mit Weltkasse, Weltlager,
+Ankäufer, Trader und Vermögenssteuer. Der Plan mit allen Entscheidungen
+vom 16.12.2026 steht in `docs/wirtschaft.md`; gebaut ist davon nichts.
+*murias* hat 476 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -187,10 +190,9 @@ Vorgegeben vom Besitzer am 14.12.2026:
   laufende Bestellung liegt im Speicher: Ein Neustart des Servers
   löscht sie, auch wenn schon gezahlt ist. Mehrere Stück auf einmal lassen sich
   nicht bestellen.
-- **Noch nicht gebaut: der Ankauf.** Vorschläge von Claude, noch nicht
-  bestätigt: jedes Ding hat einen Wert im Prototyp, die Güte ändert ihn;
-  Händler kaufen mit Abschlag; der Ankauf ist durch eine eigene Kasse
-  begrenzt, die sich mit der Zeit füllt.
+- **Noch nicht gebaut: der Ankauf** und alles Weitere der Wirtschaft.
+  Der Plan steht in `docs/wirtschaft.md` (16.12.2026) und ersetzt die
+  früheren Vorschläge (eigene Kasse je Händler).
 
 **Danach:** der Auftrag des Wirts (Keller, Lohn, Schlüssel;
 `docs/welt.md`).
@@ -1866,6 +1868,16 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Wirtschaft** (16.12.2026; Einzelheiten in `docs/wirtschaft.md`):
+  geschlossener Kreislauf mit einer Weltkasse für alle NPCs; ein
+  Weltlager, aus dem Crafter verbrauchen; Ankaufspreis nach Bestand,
+  Güte anderthalbfach und halb, Reste aus `zerlege` zählen als Rohstoff;
+  Verkaufspreise gemischt (Grundversorgung fest, sonst abgeleitet mit
+  gedämpfter Schwankung); Rohstoffe aus dem Weltlager zum
+  Anderthalbfachen an Spieler; tägliche progressive Vermögenssteuer je
+  Konto, auch bei Abwesenheit, mit Meldung; herrenloses Geld fällt an die
+  Weltkasse zurück.
 
 - **Händler stellen erst nach der Zahlung her** (15.12.2026), und wer
   bestellt und nicht zahlt, hat keine Folgen zu tragen: Das Beleidigtsein
