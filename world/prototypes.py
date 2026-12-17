@@ -714,6 +714,16 @@ KRAEUTERSUPPE = {
     "effect": {"name": "gesättigt", "duration": 3600, "needs": {"food": 0.5}},
 }
 
+# Brot: die Grundversorgung, die es beim Wirt immer gibt.
+BROT = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Brot",
+    "gender": "n",
+    "plural": "Brote",
+    "desc": "Ein Laib Brot. Stillt Hunger.",
+    "nutrition": 40,
+}
+
 GETRAENK = {
     "typeclass": "typeclasses.objects.Object",
     "key": "Getränk",
@@ -787,6 +797,7 @@ KELLERSCHLUESSEL = _schluessel("kellertuer")
 # ----------------------------------------------------------------------
 
 WIRT = {"typeclass": "world.nereid.npcs.baumbar.Wirt", "key": "Wirt"}
+HAENDLER = {"typeclass": "world.nereid.npcs.baumbar.Haendler", "key": "Händler"}
 
 # ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.

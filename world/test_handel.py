@@ -16,7 +16,7 @@ from typeclasses.money import create_money, money_of
 from typeclasses.npcs import Merchant
 
 from . import handel, regeln
-from .handel import ware
+from .handel import ankauf, ware
 from .npcs import angesprochen, sagt
 from .testhilfe import spawn_at
 
@@ -72,6 +72,25 @@ class TestWares(SimpleTestCase):
         self.assertEqual(handel.making(own._replace(duration=None))[1], regeln.CRAFT_DURATION)
         self.assertEqual(handel.making(ware("NAHRUNG", 5, schritte=["a."]))[1], 10)
 
+    def test_purchase_price_follows_quality(self):
+        self.assertEqual(regeln.purchase_price(8), 8)
+        self.assertEqual(regeln.purchase_price(8, "erstklassig"), 12)
+        self.assertEqual(regeln.purchase_price(8, "minderwertig"), 4)
+        # auch die Wörter vom Verwerten; andere Wörter ändern nichts
+        self.assertEqual(regeln.purchase_price(8, "makellos"), 12)
+        self.assertEqual(regeln.purchase_price(8, "zerschnitten"), 4)
+        self.assertEqual(regeln.purchase_price(8, "zerbrochen alt"), 8)
+        self.assertEqual(regeln.purchase_price(5, "minderwertig"), 3)
+        self.assertEqual(regeln.purchase_price(1, "minderwertig"), 1)
+
+    def test_offer_for(self):
+        buys = [ankauf("fell", 8), ankauf("eisen", 20)]
+        self.assertEqual(handel.offer_for(buys, ["fell"]), 8)
+        self.assertEqual(handel.offer_for(buys, ["eisen"], "erstklassig"), 30)
+        self.assertIsNone(handel.offer_for(buys, ["holz"]))
+        self.assertIsNone(handel.offer_for(buys, []))
+        self.assertIsNone(handel.offer_for([], ["fell"]))
+
     def test_label(self):
         self.assertEqual(handel.label(self.wares[1]), "Gemüseeintopf")
 
@@ -90,6 +109,7 @@ class Kraemer(Merchant):
             schritte=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
         ),
     ]
+    buys = [ankauf("fell", 8), ankauf("eisen", 20)]
     triggers = [
         angesprochen("keller", ablauf=[sagt("Unten.")]),
         angesprochen(ablauf=[sagt("Dazu weiß ich nichts.")]),
@@ -316,11 +336,81 @@ class TestMerchant(EvenniaCommandTest):
         self.char1.execute_cmd("sag ich will 2")
         self.assertIsNone(self.shop.ndb.order)
 
+    def test_he_names_what_he_buys(self):
+        self.char1.execute_cmd("sag zu krämer was ist dein ankauf")
+        self.assertEqual(
+            self.seen[1:],
+            ['Der Krämer sagt: "Ich kaufe:"', "  Fell, 8 Lapis\n  Eisen, 20 Lapis"],
+        )
+        self.shop.buys = []
+        self.char1.execute_cmd("sag zu krämer ankauf")
+        self.assertEqual(self.seen[-1], 'Der Krämer sagt: "Ich kaufe nichts."')
+
+    def test_he_buys_what_is_on_his_list(self):
+        hide = spawn_at("RATTENFELL", self.char1)
+        self.char1.execute_cmd("gib krämer rattenfell")
+        self.assertEqual(self.seen[-1], "Du gibst dem Krämer ein Rattenfell.")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Krämer gibt dir 8 Lapis.")
+        self.assertEqual(money_of(self.char1), 1008)
+        # das Gekaufte verschwindet, das Geld entsteht neu
+        self.assertFalse(hide.pk)
+        self.assertEqual(list(self.shop.contents), [])
+
+    def test_quality_changes_the_price(self):
+        for adjective, price in (("makellos", 12), ("zerschnitten", 4)):
+            hide = spawn_at("RATTENFELL", self.char1)
+            hide.adjective = adjective
+            self.char1.execute_cmd("gib krämer rattenfell")
+            self.tick()
+            self.assertEqual(self.seen[-1], f"Der Krämer gibt dir {price} Lapis.")
+
+    def test_a_ruined_piece_sells_as_its_material(self):
+        sword = spawn_at("KURZSCHWERT", self.char1)
+        sword.ruin()
+        self.char1.execute_cmd("gib krämer kurzschwert")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Krämer gibt dir 20 Lapis.")
+        # ein heiles Stück und anderes kauft er nicht
+        for key, name in (("KURZSCHWERT", "kurzschwert"), ("HOLZ", "holz")):
+            thing = spawn_at(key, self.char1)
+            self.char1.execute_cmd(f"gib krämer {name}")
+            self.tick()
+            self.assertIn("zurück.", self.seen[-1])
+            self.assertEqual(thing.location, self.char1)
+        self.assertEqual(money_of(self.char1), 1020)
+
+    def test_several_at_once(self):
+        for _ in range(3):
+            spawn_at("RATTENFELL", self.char1)
+        self.char1.execute_cmd("gib krämer 3 rattenfelle")
+        self.tick(3)
+        self.assertEqual(money_of(self.char1), 1024)
+
+    def test_the_haendler(self):
+        self.shop.delete()
+        spawn_at("HAENDLER", self.room1)
+        self.char1.execute_cmd("sag zu händler angebot")
+        self.assertIn("Axt, 80 Lapis", self.seen[-1])
+        self.char1.execute_cmd("sag zu händler ankauf")
+        self.assertIn("Fell, 8 Lapis", self.seen[-1])
+        self.char1.execute_cmd("sag zu händler will axt")
+        self.char1.execute_cmd("gib händler 80 lapis")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Händler gibt dir eine Axt.")
+        spawn_at("HOLZ", self.char1)
+        self.char1.execute_cmd("gib händler holz")
+        self.tick()
+        self.assertEqual(self.seen[-1], "Der Händler gibt dir 6 Lapis.")
+        self.assertEqual(money_of(self.char1), 926)
+
     def test_the_wirt_sells(self):
         self.shop.delete()
         wirt = spawn_at("WIRT", self.room1)
         self.char1.execute_cmd("sag zu wirt zeig mir dein angebot")
         self.assertIn("Gemüseeintopf, 200 Lapis", self.seen[-1])
+        # Brot ist die Grundversorgung
+        self.assertIn("Brot, 40 Lapis", self.seen[-1])
         self.char1.execute_cmd("sag zu wirt will eintopf")
         self.assertEqual(self.seen[-1], 'Der Wirt sagt: "Gemüseeintopf: 200 Lapis bitte."')
         self.char1.execute_cmd("gib wirt 200 lapis")

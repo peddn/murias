@@ -21,7 +21,7 @@ from evennia.contrib.base_systems.german.german import named
 from evennia.prototypes.spawner import spawn
 from evennia.utils.utils import delay
 
-from world import handel, npcs, prototypes
+from world import handel, npcs, prototypes, regeln
 
 from .mobs import Mob
 from .money import Money, create_money
@@ -153,8 +153,13 @@ class Merchant(Npc):
 
     Unterklassen setzen zusätzlich:
 
+    Er kann auch kaufen: Auf "ankauf" nennt er, was er nimmt und was er
+    zahlt; man gibt ihm die Ware, und er zahlt. Die Preise sind fest, das
+    Gekaufte verschwindet.
+
     Attribute:
         wares (list): Das Angebot, siehe `world/handel.py`.
+        buys (list): Was er kauft, siehe `world/handel.py`.
         guild (str): Die Gilde, deren Mitglieder beim Herstellen die genaue
             Fassung der Schritte sehen; ohne Angabe sehen sie alle.
         trade_texts (dict): Eigene Sätze statt derer in `TRADE_TEXTS`.
@@ -162,6 +167,7 @@ class Merchant(Npc):
     """
 
     wares = ()
+    buys = ()
     guild = None
     trade_texts = {}
 
@@ -173,6 +179,10 @@ class Merchant(Npc):
         "offer": "Ich biete an:",
         # sagt er, wenn er nichts anbietet
         "nothing": "Ich habe nichts anzubieten.",
+        # sagt er vor der Liste dessen, was er kauft
+        "buying": "Ich kaufe:",
+        # sagt er, wenn er nichts kauft
+        "buys_nothing": "Ich kaufe nichts.",
         # sagt er, wenn er nicht versteht, was bestellt wurde
         "unknown": "Das habe ich nicht.",
         # sagt er, wenn er gerade jemanden bedient
@@ -277,6 +287,9 @@ class Merchant(Npc):
                 else:
                     self.show_offer()
                 return
+            if handel.PURCHASE_WORD in words:
+                self.show_purchases()
+                return
             if wish:
                 # "will" ohne passende Ware: erst die Auslöser ("ich will
                 # wissen, was im Keller ist"), sonst hat er es nicht
@@ -298,6 +311,18 @@ class Merchant(Npc):
         lines = "\n".join(
             f"  {number}. {handel.label(item)}, {self.price_text(item.price)}"
             for number, item in enumerate(self.wares, start=1)
+        )
+        self.location.msg_contents(lines)
+
+    def show_purchases(self):
+        """Nennt, was er kauft, mit dem Preis für normale Güte."""
+        if not self.buys:
+            self.say(self.trade_text("buys_nothing"))
+            return
+        self.say(self.trade_text("buying"))
+        lines = "\n".join(
+            f"  {regeln.MATERIALS[entry.material]}, {self.price_text(entry.price)}"
+            for entry in self.buys
         )
         self.location.msg_contents(lines)
 
@@ -435,8 +460,8 @@ class Merchant(Npc):
     def at_object_receive(self, moved_obj, source_location, move_type="move", **kwargs):
         """
         Evennia ruft das, wenn der Händler etwas bekommt. Geld vom Gast, den
-        er gerade bedient, ist die Zahlung; alles andere gibt er zurück,
-        wenn kein Auslöser es haben will. Das geschieht erst, nachdem `gib`
+        er gerade bedient, ist die Zahlung. Was er ankauft, bezahlt er.
+        Alles andere gibt er zurück, wenn kein Auslöser es haben will. Das geschieht erst, nachdem `gib`
         seine Meldung gezeigt hat.
 
         Args:
@@ -454,8 +479,32 @@ class Merchant(Npc):
             delay(0, self._paid, source_location, moved_obj.key, moved_obj.amount)
             return
         keys = moved_obj.tags.get(category="from_prototype", return_list=True)
-        if not self.react(npcs.RECEIVES, source_location, keys, later=True):
+        if self.react(npcs.RECEIVES, source_location, keys, later=True):
+            return
+        materials = moved_obj.tags.get(category=regeln.MATERIAL_CATEGORY, return_list=True)
+        price = handel.offer_for(self.buys, materials, moved_obj.adjective)
+        if price:
+            delay(0, self._buy, source_location, moved_obj, price)
+        else:
             delay(0, self._give_back, source_location, moved_obj)
+
+    def _buy(self, seller, thing, price):
+        """
+        Kauft ein Ding: Es verschwindet, und der Verkäufer bekommt das Geld.
+
+        Args:
+            seller (Object): Wer es gegeben hat.
+            thing (Object): Das Ding.
+            price (int): Was der Händler dafür zahlt.
+
+        """
+        if not self.pk or not thing.pk or thing.location != self or not seller.pk:
+            return
+        thing.delete()
+        # benannt, bevor es mit dem Geld des Verkäufers verschmilzt
+        name = named(self, None)
+        seller.msg(f"{name[:1].upper()}{name[1:]} gibt dir {self.price_text(price)}.")
+        create_money(price, seller)
 
     def _give_back(self, giver, thing):
         """Gibt ein Ding zurück."""

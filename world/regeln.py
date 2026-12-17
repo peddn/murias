@@ -999,6 +999,31 @@ def gear_guild(material, ranged=False):
     return SMITHS
 
 
+# Wie die Güte eines Rohstoffs seinen Preis beim Ankauf ändert: die Wörter
+# aus GATHER_QUALITY und HARVEST_QUALITY zu ihrem Faktor.
+PRICE_FACTORS = {"erstklassig": 1.5, "makellos": 1.5, "minderwertig": 0.5, "zerschnitten": 0.5}
+
+
+def purchase_price(price, adjective=None):
+    """
+    Was ein Händler für ein Stück zahlt, nach seiner Güte: für
+    Erstklassiges das Anderthalbfache, für Minderwertiges die Hälfte.
+
+    Args:
+        price (int): Der Preis für normale Güte.
+        adjective (str, optional): Die Eigenschaftswörter des Stücks, etwa
+            "erstklassig" oder "zerbrochen alt".
+
+    Returns:
+        int: Der Preis, kaufmännisch gerundet, mindestens 1.
+
+    """
+    factor = 1.0
+    for word in (adjective or "").split():
+        factor = PRICE_FACTORS.get(word, factor)
+    return max(1, _scaled(price, factor))
+
+
 def missing_inputs(needed, carried):
     """
     Nennt, was für ein Rezept fehlt. Jedes Ding deckt höchstens einen
