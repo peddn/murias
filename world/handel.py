@@ -13,6 +13,21 @@ Gezahltes kommt zurück. Wer nicht zahlt, dessen Bestellung verfällt. Wer
 gezahlt hat und geht, bevor die Ware fertig ist, bekommt sie, wenn er
 zurückkommt und den Händler anspricht.
 
+**Verkaufen** geht auch im Gespräch: Auf das Stichwort "ankauf" nennt ein
+Händler, was er kauft und was er zahlt. Man gibt ihm die Ware (`gib
+händler fell`); er zahlt oder gibt sie zurück. Was er kauft, steht in
+seiner Klasse:
+
+    class Kraemer(Merchant):
+        buys = [ankauf("fell", 8), ankauf("leder", 15)]
+
+Gekauft wird nach dem Rohstoff eines Dings (seiner Marke in der Gruppe
+`crafting_material`, ein Schlüssel von `regeln.MATERIALS`), also auch der
+Rest eines zerlegten Stücks. Erstklassiges bringt das Anderthalbfache,
+Minderwertiges die Hälfte. Die Preise sind fest; was der Händler kauft,
+verschwindet, und das Geld dafür entsteht neu. (Das größere Konzept mit
+Weltkasse und Weltlager steht zurückgestellt in `docs/wirtschaft.md`.)
+
 Das Angebot ist eine Liste von Waren in der Klasse des Händlers:
 
     class Wirt(Merchant):
@@ -41,11 +56,14 @@ from evennia.contrib.base_systems.german.grammar import strip_article
 from world import prototypes, regeln
 
 Ware = namedtuple("Ware", "prototype price recipe steps duration")
+Purchase = namedtuple("Purchase", "material price")
 
 # Das Wort, mit dem man bestellt: "will 3", "ich will den eintopf".
 ORDER_WORD = "will"
 # Das Stichwort, auf das ein Händler sein Angebot nennt.
 OFFER_WORD = "angebot"
+# Das Stichwort, auf das ein Händler nennt, was er kauft.
+PURCHASE_WORD = "ankauf"
 # So viele Sekunden wartet ein Händler auf das Geld.
 PAYMENT_WAIT = 10
 
@@ -70,6 +88,43 @@ def ware(prototyp, preis, rezept=None, schritte=None, dauer=None):
 
     """
     return Ware(prototyp, preis, rezept, tuple(schritte or ()), dauer)
+
+
+def ankauf(rohstoff, preis):
+    """
+    Ein Rohstoff, den ein Händler kauft.
+
+    Args:
+        rohstoff (str): Ein Schlüssel von `regeln.MATERIALS`, etwa "fell".
+        preis (int): Was er für ein Stück normaler Güte zahlt.
+
+    Returns:
+        Purchase: Der Eintrag.
+
+    """
+    return Purchase(rohstoff, preis)
+
+
+def offer_for(buys, materials, adjective=None):
+    """
+    Was ein Händler für ein Ding zahlt.
+
+    Args:
+        buys (iterable): Was der Händler kauft.
+        materials (iterable): Die Rohstoffe des Dings, seine Marken in der
+            Gruppe `crafting_material`.
+        adjective (str, optional): Die Eigenschaftswörter des Dings.
+
+    Returns:
+        int or None: Der Preis nach der Güte, oder None, wenn er so etwas
+        nicht kauft.
+
+    """
+    materials = set(materials)
+    for entry in buys:
+        if entry.material in materials:
+            return regeln.purchase_price(entry.price, adjective)
+    return None
 
 
 def label(item):

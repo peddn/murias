@@ -72,7 +72,9 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   Gekauft wird im Gespräch. `sag zu wirt angebot` nennt die Waren,
   `sag zu wirt will eintopf` bestellt, der Wirt nennt den Preis und
   wartet kurz auf `gib wirt 200 lapis`. Erst nach der Zahlung stellt er
-  her und gibt die Ware.
+  her und gibt die Ware. Ein Händler kann auch kaufen:
+  `sag zu händler ankauf` nennt, was er nimmt, `gib händler fell`
+  verkauft, zu festen Preisen.
 - `typeclasses/money.py` – Geld als Ding: ein Haufen mit Betrag („300
   Lapis“), der mit anderem Geld am selben Ort verschmilzt und sich mit
   einer Zahl teilen lässt (`gib wirt 250 lapis`).

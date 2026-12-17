@@ -1,11 +1,36 @@
 # Wirtschaft
 
-Plan für Geld, Handel und Händler, besprochen am 16.12.2026. Gebaut sind
-bisher das Geld als Ding (`typeclasses/money.py`) und der Wirt als
-Verkäufer, der nach der Zahlung herstellt (`Merchant` in
-`typeclasses/npcs.py`, `world/handel.py`); alles Weitere hier ist
-**geplant, nicht gebaut**. Stand und Reihenfolge stehen
-am Ende.
+> **Zurückgestellt** (Entscheidung des Besitzers, 17.12.2026): Dieses
+> Konzept ist für eine spätere Umsetzung archiviert. Nichts davon bauen,
+> bis er es ausdrücklich wieder aufnimmt. Bis dahin gilt die einfache
+> Fassung im nächsten Abschnitt.
+
+## Was heute gilt: die einfache Fassung
+
+Gebaut am 17.12.2026 nach dem KISS-Prinzip, geprüft durch die Tests
+(`world/test_handel.py`), nicht am laufenden Server.
+
+- **Feste Preise** für Verkauf und Ankauf, je Händler in seiner Klasse
+  (`wares`, `buys`; Anleitung in `world/handel.py`).
+- **Kein Kreislauf:** Geld entsteht neu (Beute der Rattensoldaten,
+  Ankauf) und verschwindet nicht aus der Welt, wenn man kauft; es sammelt
+  sich beim Händler. Was ein Händler kauft, verschwindet. Es gibt keine
+  Weltkasse, kein Weltlager, keine Regale und keine Steuer.
+- **Ankauf im Gespräch:** `sag zu händler ankauf` nennt, was er kauft;
+  `gib händler fell` verkauft. Gekauft wird nach dem Rohstoff eines Dings,
+  also auch der Rest eines zerlegten Stücks. Erstklassiges bringt das
+  Anderthalbfache, Minderwertiges die Hälfte.
+- **Der Händler** (`HAENDLER`, `world/nereid/npcs/baumbar.py`) verkauft
+  einfaches Werkzeug und kauft Rohstoffe. **Der Wirt** stellt weiter nach
+  der Zahlung her und führt **Brot** als Grundversorgung.
+- Bekannte Schwäche, bewusst hingenommen: Wer viel verkauft, wird
+  ungebremst reich. Die Zahlen, die sich beim Spielen zeigen, braucht das
+  Konzept unten später.
+
+## Das zurückgestellte Konzept
+
+Besprochen am 16. und 17.12.2026. Gebaut ist davon nichts außer dem Geld
+als Ding (`typeclasses/money.py`).
 
 Markierungen: **(entschieden)** vom Besitzer festgelegt, **(Vorschlag)**
 von Claude, wartet auf seine Entscheidung, **(offen)** noch ohne Idee.
