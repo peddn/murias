@@ -118,12 +118,17 @@ class CmdPluendere(Command):
         if not name:
             self.msg("Was willst du plündern?")
             return
-        corpse = caller.search(name, location=caller.location)
+        corpse = self.find(name, location=caller.location)
         if not corpse:
             return
         if not isinstance(corpse, Corpse):
             self.msg(f"{kampf.cap(named(corpse, caller))} lässt sich nicht plündern.")
             return
+        if not corpse.contents and not name[:1].isdigit():
+            # von mehreren Leichen die erste, in der etwas liegt
+            others = caller.search(name, location=caller.location, quiet=True)
+            full = [obj for obj in others if isinstance(obj, Corpse) and obj.contents]
+            corpse = full[0] if full else corpse
         # benannt vor dem Nehmen: Geld verschmilzt mit dem, das man schon hat
         found = list(corpse.contents)
         names = iter_to_str(numbered_names(found, caller, case="akk"), endsep=" und")

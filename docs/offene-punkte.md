@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 497 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 503 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -251,16 +251,44 @@ Tests (`world/test_quests.py`), nicht am laufenden Server.
 - **Offen:** mehrstufige Quests, Voraussetzungen (Quest B erst nach A),
   Mindeststufen, wiederholbare Quests, weitere Ziele (jemanden
   ansprechen, einen Ort erreichen). Vor der Zusage gibt Naldor keinen
-  Schlüssel; wer die Quest nie annimmt, kommt nicht in den Keller.
+  Schlüssel; wer die Quest nie annimmt, kommt nicht durch die Holztür in
+  den Gängen.
 
 ### Weg zur spielbaren Fassung (Vorschlag von Claude, 20.12.2026)
 
 Der Besitzer will eine voll spielbare Fassung erreichen und dann ins
 Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
 
-- **Am laufenden Server ausprobieren.** Seit dem Herstellen ist alles nur
-  durch Tests geprüft: Herstellen, NPCs, `sag zu`, Geld, Wirt, Händler,
-  Quests.
+- **Am laufenden Server ausprobiert (geprüft, 20.12.2026,
+  Wegwerf-Server):** ein Durchgang per Telnet als neuer Spieler:
+  Konto anlegen, Figur erschaffen, bei Naldor und beim Händler kaufen,
+  sammeln, kochen (mit Wartezeit und `abbrechen`), eine Ratte besiegen,
+  verwerten, Fell verkaufen, Naldors Quest von der Zusage bis zum Lohn,
+  Ersatzschlüssel, sterben und die eigene Leiche plündern. Im Protokoll
+  des Servers stand kein Fehler. Dabei gefunden und behoben:
+  - **Kampf hing fest:** Wer einen Kampf verließ (weggehen oder
+    abmelden) und zurückkam, las „Du greifst … schon an“, aber keine
+    Runde lief mehr. Jetzt lässt los, wer den Raum oder das Spiel
+    verlässt, und ein Ziel ohne laufenden Takt lässt sich neu angreifen.
+  - **Mehrere gleiche Dinge** verlangten eine Nummer („ernte 1.
+    gemüsevorkommen“, auch bei zwei Broten). `iss`, `trink`, die
+    Sammelbefehle, `verwerte`, `zerlege`, `plündere` und `rüste … aus`
+    nehmen jetzt das erste (`Command.find`); `plündere` nimmt von
+    mehreren Leichen die erste, in der etwas liegt.
+  - „Naldor holt Brot hervor.“ nennt die Ware jetzt mit Artikel.
+  Dabei gesehen, nicht behoben:
+  - **Neue Figuren stehen im „Limbus“** (Evennias Platzhalterraum), ohne
+    Ausgang, und kehren nach dem Tod auch dorthin zurück, ohne ihre Habe
+    und ohne Weg zur Leiche. Siehe „Der Anfang einer Figur“ unten.
+  - Die abgeschlossene Holztür mit der Kennung `kellertuer` liegt in den
+    Gängen (Ebene 2); der Vorratskeller selbst ist offen.
+  - Evennias deutsche Übersetzung schreibt im Menü „versuche 'help‘“,
+    mit zwei verschiedenen Anführungszeichen und dem englischen Wort
+    (`evennia/locale/de`, im Fork zu berichtigen).
+  - Mit einem Handwerk bei 0 % misslingt fast alles; ob das für Anfänger
+    so bleiben soll, gehört ins Balancing.
+  Nicht ausprobiert: Gerben, Schmelzen, Schmieden, Nähen, Brauen,
+  Hunger und Durst über längere Zeit, mehrere Spieler zugleich.
 - **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
   Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
   höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.

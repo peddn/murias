@@ -44,7 +44,7 @@ class ConsumeCommand(Command):
         if not name:
             self.msg(f"Was willst du {self.infinitive}?")
             return
-        thing = caller.search(name)
+        thing = self.find(name)
         if not thing:
             return
         if not thing.attributes.has(self.attribute):

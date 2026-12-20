@@ -150,6 +150,16 @@ class TestNeeds(NeutralTexts, EvenniaCommandTest):
 class TestEating(NeutralTexts, EvenniaCommandTest):
     """`iss` und `trink`."""
 
+    def test_of_several_alike_one_is_eaten(self):
+        # zwei Brote: keine Rückfrage nach einer Nummer
+        from .testhilfe import spawn_at
+
+        for _ in range(2):
+            spawn_at("BROT", self.char1)
+        self.char1.need("food").current = 10
+        self.call(CmdIss(), "Brot", "Du isst das Brot.")
+        self.assertEqual([obj.key for obj in self.char1.contents], ["Brot"])
+
     def test_eat(self):
         self.call(CmdIss(), "", "Was willst du essen?")
         self.call(CmdIss(), "Char2", "Char2 kannst du nicht essen.")

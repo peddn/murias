@@ -208,7 +208,7 @@ class TestMerchant(EvenniaCommandTest):
         self.assertEqual(
             self.seen[-3:],
             [
-                "Der Krämer holt Getränk hervor.",
+                "Der Krämer holt ein Getränk hervor.",
                 'Der Krämer sagt: "Das Getränk, bitte sehr."',
                 "Der Krämer gibt dir ein Getränk.",
             ],

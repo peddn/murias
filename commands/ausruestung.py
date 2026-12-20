@@ -105,7 +105,7 @@ class CmdRueste(Command):
 
         """
         caller = self.caller
-        item = caller.search(
+        item = self.find(
             name,
             location=caller,
             nofound_string=f"Du trägst nichts bei dir, das '{name}' heißt.",

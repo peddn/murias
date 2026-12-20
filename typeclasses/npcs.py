@@ -391,6 +391,10 @@ class Merchant(Npc):
         # die Ware liegt bis zur Übergabe beim Händler, nicht im Raum
         thing = spawn(item.prototype)[0]
         thing.location = self
+        if not order["steps"]:
+            # nichts herzustellen: Er holt die Ware hervor
+            text = self.trade_texts.get("fetch") or self.TRADE_TEXTS["fetch"]
+            self.do(text.replace("{ware}", named(thing, None, case="akk", definite=False)))
         if customer.pk and customer.location == self.location:
             self._hand_over(customer, thing, self.trade_text("handover", item, thing))
             return
@@ -560,6 +564,4 @@ class Merchant(Npc):
         if task := order.get("task"):
             task.cancel()
         self._refund(giver, currency, amount - item.price)
-        if not order["steps"]:
-            self.do(self.trade_text("fetch", item))
         self._work()

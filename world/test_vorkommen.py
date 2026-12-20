@@ -207,6 +207,17 @@ class TestDeposits(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.craft_state("herbalism"), (1, 0))
         self.assertIn("Char macht sich hier zu schaffen.", "".join(seen))
 
+    def test_of_several_alike_the_first_is_taken(self):
+        # zwei gleiche Vorkommen im Raum: keine Rückfrage nach einer Nummer
+        self.join("köche")
+        self.char1.db.crafts = {"harvesting": (50, 0)}
+        self.deposit("GEMUESEVORKOMMEN")
+        self.deposit("GEMUESEVORKOMMEN")
+        with patch("typeclasses.characters.roll", return_value=40):
+            self.call(CmdErnte(), "Gemüsevorkommen", "Du erntest und gewinnst ein Gemüse.")
+            self.call(CmdErnte(), "Gemüsevorkommen", "Du erntest und gewinnst ein Gemüse.")
+        self.assertEqual(self.names(), ["ein Gemüse", "ein Gemüse"])
+
     def test_quality_follows_the_outcome(self):
         self.join("köche")
         self.char1.db.crafts = {"harvesting": (50, 0)}

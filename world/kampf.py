@@ -98,9 +98,11 @@ def start_attack(attacker, victim):
         attacker, "attack", default=False, no_superuser_bypass=True
     ):
         return f"{cap(named(victim, attacker, case='akk'))} kannst du nicht angreifen."
-    if attacker.db.combat_target == victim:
-        return f"Du greifst {named(victim, attacker, case='akk')} schon an."
     room = attacker.location
+    # nur wenn der Kampf wirklich läuft; ein Ziel ohne Takt ist ein Rest
+    # (der Server hat inzwischen neu geladen, oder der Takt ist ausgelaufen)
+    if attacker.db.combat_target == victim and room.scripts.get(MANAGER_KEY):
+        return f"Du greifst {named(victim, attacker, case='akk')} schon an."
     attacker.db.combat_target = victim
     attacker.msg(f"Du greifst {named(victim, attacker, case='akk')} an.")
     victim.msg(f"{cap(named(attacker, victim))} greift dich an!")
