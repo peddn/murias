@@ -11,8 +11,8 @@ Alles hier stammt vom Besitzer. Was noch nicht im Spiel ist, ist als
 
 *Notiert am 20.12.2026. Im Spiel sind die Geburtsstätten (je ein
 Platzhalter-Raum), der Start mit Kittel und zwei Broten, der Zugang zur
-Baumbar, Beerenbüsche und Pilze und schwache Kobolde im Wald; die
-Gildenmeister fehlen noch.*
+Baumbar, Beerenbüsche und Pilze, schwache Kobolde im Wald und die
+Gildenmeister an Platzhalter-Feldern.*
 
 Für jedes Volk gibt es eine Geburtsstätte, die mit dem Kontinent der
 Wildnis verbunden ist. Eine neue Figur beginnt dort mit einem
@@ -27,7 +27,9 @@ Baumbar ist aus der Wildnis erreichbar.
 **Offen:** wie die Geburtsstätten aussehen und wo sie, die Baumbar und
 die Gildenmeister endgültig liegen. Die Platzhalter: Menschen bei
 (12, 4) westlich von Furtheim, Elfen bei (30, 17) im Düsterwald, die
-Baumbar bei (34, 13) am Südrand des Waldes.
+Baumbar bei (34, 13) am Südrand des Waldes. Die Gildenmeister:
+Jägergilde (28, 15), Schneider (22, 5), Schmiede (26, 4), Köche (35, 12),
+Alchemisten (30, 8).
 
 ## Die Baumbar
 

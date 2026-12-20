@@ -92,7 +92,9 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - Die Wildnis lebt: Der Verwalter der Bestände setzt auch auf Felder der
   Karte (`world/nereid/bestaende.py`). Beerenbüsche und Pilze sind freie
   Nahrung, die jeder mit `sammle` sammelt; schwache Kobolde im Wald
-  tragen das erste Geld.
+  tragen das erste Geld. Bei den Gildenmeistern (`GuildMaster`,
+  `world/nereid/npcs/gilden.py`) tritt man im Gespräch einer Gilde bei,
+  höchstens zweien.
 - Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
   jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
   (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.

@@ -908,6 +908,24 @@ KELLERSCHLUESSEL = _schluessel("kellertuer")
 WIRT = {"typeclass": "world.nereid.npcs.baumbar.Wirt", "key": "Naldor", "aliases": ["Wirt"]}
 HAENDLER = {"typeclass": "world.nereid.npcs.baumbar.Haendler", "key": "Händler"}
 
+
+# Die Gildenmeister (`world/nereid/npcs/gilden.py`); alle heißen
+# "Gildenmeister", welche Gilde es ist, sagen sie selbst.
+def _gildenmeister(cls):
+    """Baut den Prototyp eines Gildenmeisters."""
+    return {
+        "typeclass": f"world.nereid.npcs.gilden.{cls}",
+        "key": "Gildenmeister",
+        "aliases": ["Meister"],
+    }
+
+
+GILDENMEISTER_JAEGER = _gildenmeister("JaegerMeister")
+GILDENMEISTER_SCHNEIDER = _gildenmeister("SchneiderMeister")
+GILDENMEISTER_SCHMIEDE = _gildenmeister("SchmiedeMeister")
+GILDENMEISTER_KOECHE = _gildenmeister("KoecheMeister")
+GILDENMEISTER_ALCHEMISTEN = _gildenmeister("AlchemistenMeister")
+
 # ----------------------------------------------------------------------
 # Gegner. Ihre Werte stehen in den Klassen in `typeclasses/mobs.py`.
 # ----------------------------------------------------------------------

@@ -69,9 +69,11 @@ class TestWildRules(SimpleTestCase):
 
     def test_the_stocks_of_nereid(self):
         world = get_world(WORLD_PATH)
-        keys = [rule["key"] for rule in nereid_bestaende.RULES]
+        # ohne die Gildenmeister an ihren festen Feldern (world/test_gilden.py)
+        stocks = [rule for rule in nereid_bestaende.RULES if not rule["wild"].get("field")]
+        keys = [rule["key"] for rule in stocks]
         self.assertEqual(keys, ["wild_nereid_beeren", "wild_nereid_pilze", "wild_nereid_kobolde"])
-        for rule in nereid_bestaende.RULES:
+        for rule in stocks:
             fields = bestaende.wild_fields(
                 world, **{key: value for key, value in rule["wild"].items() if key != "name"}
             )

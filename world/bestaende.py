@@ -19,7 +19,9 @@ Welt selbst, als `RULES` im Modul `<welt>.bestaende` (etwa
 `world/nereid/bestaende.py`), gebaut mit `wild_stock`. Ihr Revier ist ein
 Biom oder eine Region der Karte: „dreißig Beerenbüsche auf allen Wiesen“.
 Gesetzt wird auf ein zufälliges Feld davon, auf dem gerade kein Spieler
-steht. Zählen, Nachwachsen und das Melden eines Todes sind dieselben.
+steht. Zählen, Nachwachsen und das Melden eines Todes sind dieselben. Wer
+an einem festen Feld steht (ein Gildenmeister), wird mit `wild_fixed`
+beschrieben.
 
 `world/karten.py` macht daraus Regeln (`karten.rules`); jedes Kartenmodul
 stellt sie als `RULES` bereit. Ein einziges Skript für die ganze Welt
@@ -115,6 +117,29 @@ def wild_stock(key, prototype, wilderness, count, delay, biome=None, region=None
         "fixed": False,
         "wild": {"name": wilderness, "biome": biome, "region": region},
     }
+
+
+def wild_fixed(key, prototype, wilderness, field, delay=60):
+    """
+    Beschreibt jemanden, der an einem festen Feld der Wildnis steht (ein
+    Gildenmeister etwa). Fehlt er, kommt er dorthin zurück, auch wenn dort
+    jemand steht.
+
+    Args:
+        key (str): Die Kennung, eindeutig je Wildnis.
+        prototype (str): Wer dort steht, ein Prototyp.
+        wilderness (str): Der Name der Wildnis.
+        field (tuple): Die Koordinate des Feldes.
+        delay (int, optional): Sekunden, bis er nach seinem Tod wieder da ist.
+
+    Returns:
+        dict: Die Regel.
+
+    """
+    rule = wild_stock(key, prototype, wilderness, 1, delay)
+    rule["fixed"] = True
+    rule["wild"]["field"] = tuple(field)
+    return rule
 
 
 def wild_fields(world, biome=None, region=None):
@@ -249,11 +274,15 @@ def place_wild(rule):
         for obj, coordinates in (script.itemcoordinates or {}).items()
         if getattr(obj, "has_account", False)
     }
-    fields = [
-        field
-        for field in wild_fields(get_world(world_path), wild["biome"], wild["region"])
-        if field not in occupied
-    ]
+    if wild.get("field"):
+        # ein fester Platz, auch wenn dort gerade jemand steht
+        fields = [wild["field"]]
+    else:
+        fields = [
+            field
+            for field in wild_fields(get_world(world_path), wild["biome"], wild["region"])
+            if field not in occupied
+        ]
     if not fields:
         return None
     thing = _spawn(rule)

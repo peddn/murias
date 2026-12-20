@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 526 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 536 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -289,9 +289,6 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     so bleiben soll, gehört ins Balancing.
   Nicht ausprobiert: Gerben, Schmelzen, Schmieden, Nähen, Brauen,
   Hunger und Durst über längere Zeit, mehrere Spieler zugleich.
-- **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
-  Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
-  höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.
 - **Der Anfang einer Figur – gebaut am 20.12.2026** (Entscheidungen des
   Besitzers vom selben Tag). Geprüft durch die Tests und am
   Wegwerf-Server: eine Elfe erschaffen, in der Geburtsstätte stehen,
@@ -383,9 +380,32 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     Vorlage ohne Raummeldungen.
   - Offen: stärkere Sorten von Kobolden; schwache Tiere ohne Geld gibt
     es in der Wildnis noch nicht.
-- **Noch nicht gebaut, entschieden am 20.12.2026:**
-  - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen
-    (Platzhalter setzt Claude).
+- **Einer Gilde beitreten: die Gildenmeister – gebaut am 20.12.2026.**
+  Geprüft durch die Tests (`world/test_gilden.py`) und am
+  Wegwerf-Server: zum Gildenmeister der Köche gegangen, im Gespräch
+  beigetreten, danach `koche` und die Handwerke in `fertigkeiten`.
+  - **Beitritt im Gespräch:** `sag zu gildenmeister ich will beitreten`
+    (Stichwörter „beitreten“, „beitritt“, „aufnehmen“, „aufnahme“,
+    „mitglied“, „ja“). Höchstens zwei Gilden (`regeln.MAX_GUILDS`,
+    `regeln.join_problem`, `Character.join_guild`). Von da an hat die
+    Figur die Befehle der Gilde und sieht ihre Vorkommen.
+  - **`GuildMaster`** (`typeclasses/npcs.py`): ein NPC mit einer Gilde
+    und einer Vorlage von Auslösern (`guild_master_triggers`), friedlich
+    und nicht angreifbar. Je Gilde eine Klasse in
+    `world/nereid/npcs/gilden.py`; eigene Sätze bekommt ein Meister,
+    indem seine Klasse `triggers` selbst setzt. Alle heißen
+    „Gildenmeister“ („Meister“ findet sie auch); welche Gilde es ist,
+    sagen sie und ihre Beschreibung.
+  - Neu in der Auslösersprache: der Schritt `joins(gilde)`, die
+    Bedingungen `member_of(gilde)` und `can_join(gilde)`.
+  - **Feste Plätze in der Wildnis** über den Verwalter der Bestände
+    (`bestaende.wild_fixed`, Einträge in `world/nereid/bestaende.py`):
+    Fehlt ein Meister, kommt er auf sein Feld zurück. Platzhalter, die
+    der Besitzer verschiebt: Jägergilde (28, 15) im Düsterwald,
+    Schneider (22, 5) östlich von Furtheim, Schmiede (26, 4), Köche
+    (35, 12) neben dem Eingang der Baumbar, Alchemisten (30, 8).
+  - Offen: Austreten gibt es nicht; die Wahl gilt für immer. Der
+    Beitritt kostet nichts und hat keine Voraussetzung.
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
   keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
   Geld machen.

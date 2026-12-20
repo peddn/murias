@@ -278,6 +278,9 @@ GUILDS = {
     COOKS: {"name": "Köche", "crafts": ("harvesting", "cooking")},
     ALCHEMISTS: {"name": "Alchemisten", "crafts": ("herbalism", "alchemy")},
 }
+# So vielen Gilden kann eine Figur höchstens angehören (Entscheidung des
+# Besitzers). Beigetreten wird im Gespräch mit einem Gildenmeister.
+MAX_GUILDS = 2
 # Woraus die Schneider ihre Rüstung machen.
 TAILOR_MATERIALS = ("stoff", "leder")
 
@@ -987,6 +990,28 @@ def crafts_of(guilds):
 
     """
     return [craft for guild in guilds for craft in GUILDS[guild]["crafts"]]
+
+
+def join_problem(guilds, guild):
+    """
+    Sagt, was dagegen spricht, dass eine Figur einer Gilde beitritt.
+
+    Args:
+        guilds (list): Die Gilden, in denen sie schon ist.
+        guild (str): Die Gilde, der sie beitreten will, ein Schlüssel von
+            GUILDS.
+
+    Returns:
+        str: Der Grund, oder ein leerer Text, wenn nichts dagegen spricht.
+
+    """
+    if guild not in GUILDS:
+        return "Diese Gilde gibt es nicht."
+    if guild in guilds:
+        return f"Du bist schon Mitglied der {GUILDS[guild]['name']}."
+    if len(guilds) >= MAX_GUILDS:
+        return f"Du gehörst schon {MAX_GUILDS} Gilden an; mehr geht nicht."
+    return ""
 
 
 def guild_lock(guild):
