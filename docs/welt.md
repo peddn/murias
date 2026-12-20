@@ -23,6 +23,14 @@ Wirt, Auftrag und Gespräche gibt es noch nicht.*
 Der Wirt hat ein Problem mit seinen Vorräten: Im Keller unter der
 Baumbar machen sich Schädlinge breit. Der Spieler soll ihm helfen.
 
+**Der Wirt heißt Naldor** (20.12.2026). Sein Auftrag (gebaut, mit
+einfachen Vorlagen für seine Sätze): Wer
+zusagt, bekommt von ihm den Schlüssel zur Kellertür, und Ersatz, wenn er
+schon einmal angenommen hat. Erledigt ist der Auftrag mit dem Sieg über
+die Riesenspinne. Der Lohn: Erfahrung, Lapis und eine Flasche edler
+Balsamico. Die Riesenspinne lässt den Edelstein fallen, den man verkaufen
+kann.
+
 **Der Vorratskeller (Ebene 1).** Über eine Kellertreppe und durch eine
 schwere Tür kommt man in die Vorratsräume; das ist noch der Keller der
 Wirtschaft. Hier hausen die leichteren Schädlinge: gewöhnliche Ratten,
@@ -44,5 +52,5 @@ Ziel: so mächtig zu werden, dass sie den Wirt angreifen kann.
 
 - Was die Spinne sagt und ob man mit ihr reden kann, statt zu kämpfen.
 - Woher sie ihre Magie hat.
-- Der Wirt selbst: Name, Lohn, der Schlüssel zur Kellertür.
+- Der Wirt selbst: was er sagt; wie hoch der Lohn ist.
 - Wo die Baumbar in der Welt steht.

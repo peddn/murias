@@ -19,7 +19,7 @@ händler fell`); er zahlt oder gibt sie zurück. Was er kauft, steht in
 seiner Klasse:
 
     class Kraemer(Merchant):
-        buys = [ankauf("fell", 8), ankauf("leder", 15)]
+        buys = [buy("fell", 8), buy("leder", 15)]
 
 Gekauft wird nach dem Rohstoff eines Dings (seiner Marke in der Gruppe
 `crafting_material`, ein Schlüssel von `regeln.MATERIALS`), also auch der
@@ -32,18 +32,18 @@ Das Angebot ist eine Liste von Waren in der Klasse des Händlers:
 
     class Wirt(Merchant):
         wares = [
-            ware("GETRAENK", 30),
-            ware("GEMUESEEINTOPF", 200, rezept="gemüseeintopf"),
-            ware("NAHRUNG", 50, dauer=6, schritte=[
+            sell("GETRAENK", 30),
+            sell("GEMUESEEINTOPF", 200, recipe="gemüseeintopf"),
+            sell("NAHRUNG", 50, duration=6, steps=[
                 "schneidet Brot auf.",
                 ("belegt es mit Käse.", "macht etwas zurecht."),
             ]),
         ]
 
-Eine Ware mit eigenen Schritten (`schritte`) zeigt diese, verteilt über
-`dauer` Sekunden. Ein Schritt ist ein Satz ohne den Namen des Händlers,
+Eine Ware mit eigenen Schritten (`steps`) zeigt diese, verteilt über
+`duration` Sekunden. Ein Schritt ist ein Satz ohne den Namen des Händlers,
 oder ein Paar: was Mitglieder der Gilde des Händlers genau sehen und was
-alle anderen sehen. Ohne eigene Schritte gelten die des Rezepts (`rezept`,
+alle anderen sehen. Ohne eigene Schritte gelten die des Rezepts (`recipe`,
 ein Name aus `world/rezepte.py`) mit dessen Dauer. Ohne beides holt der
 Händler die Ware einfach hervor.
 
@@ -68,41 +68,41 @@ PURCHASE_WORD = "ankauf"
 PAYMENT_WAIT = 10
 
 
-def ware(prototyp, preis, rezept=None, schritte=None, dauer=None):
+def sell(prototype, price, recipe=None, steps=None, duration=None):
     """
     Eine Ware im Angebot eines Händlers.
 
     Args:
-        prototyp (str): Der Prototyp der Ware, etwa "GEMUESEEINTOPF".
-        preis (int): Der Preis.
-        rezept (str, optional): Der Name eines Rezepts; ohne eigene
+        prototype (str): Der Prototyp der Ware, etwa "GEMUESEEINTOPF".
+        price (int): Der Preis.
+        recipe (str, optional): Der Name eines Rezepts; ohne eigene
             Schritte zeigt der Händler dessen Schritte.
-        schritte (list, optional): Eigene Schritte: je ein Satz ohne den
+        steps (list, optional): Eigene Schritte: je ein Satz ohne den
             Namen des Händlers, oder ein Paar aus genauer und ungefährer
             Fassung.
-        dauer (float, optional): Wie lange das Herstellen dauert; ohne
+        duration (float, optional): Wie lange das Herstellen dauert; ohne
             Angabe die Dauer des Rezepts, sonst `regeln.CRAFT_DURATION`.
 
     Returns:
         Ware: Die Ware.
 
     """
-    return Ware(prototyp, preis, rezept, tuple(schritte or ()), dauer)
+    return Ware(prototype, price, recipe, tuple(steps or ()), duration)
 
 
-def ankauf(rohstoff, preis):
+def buy(material, price):
     """
     Ein Rohstoff, den ein Händler kauft.
 
     Args:
-        rohstoff (str): Ein Schlüssel von `regeln.MATERIALS`, etwa "fell".
-        preis (int): Was er für ein Stück normaler Güte zahlt.
+        material (str): Ein Schlüssel von `regeln.MATERIALS`, etwa "fell".
+        price (int): Was er für ein Stück normaler Güte zahlt.
 
     Returns:
         Purchase: Der Eintrag.
 
     """
-    return Purchase(rohstoff, preis)
+    return Purchase(material, price)
 
 
 def offer_for(buys, materials, adjective=None):

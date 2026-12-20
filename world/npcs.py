@@ -2,50 +2,66 @@
 Auslöser und Abläufe für NPCs (`typeclasses/npcs.py`).
 
 Ein NPC hat eine Liste von **Auslösern** (`triggers`). Jeder nennt ein
-Ereignis, bei Bedarf Stichwörter, und einen **Ablauf**: eine Folge
-einfacher Schritte, die nacheinander geschehen. So schreibt man einen NPC,
-ohne zu programmieren:
+Ereignis, bei Bedarf Stichwörter und Bedingungen, und einen **Ablauf**:
+eine Folge einfacher Schritte, die nacheinander geschehen. So schreibt man
+einen NPC, ohne zu programmieren. Die Wörter dieser kleinen Sprache sind
+englisch (Entscheidung des Besitzers, 20.12.2026); was der NPC sagt und
+worauf er hört, bleibt deutsch:
 
     class Wirt(Npc):
         triggers = [
-            betritt(ablauf=[sagt("Willkommen.")]),
-            angesprochen("keller", "problem", ablauf=[
-                sagt("…"), pause(3), sagt("…"),
+            enters(steps=[says("Willkommen.")]),
+            addressed("keller", "problem", steps=[
+                says("…"), wait(3), says("…"),
             ]),
-            gesagt("ratte", ablauf=[tut("verzieht das Gesicht.")]),
-            angesprochen(ablauf=[sagt("Dazu weiß ich nichts.")]),
+            said("ratte", steps=[does("verzieht das Gesicht.")]),
+            addressed(steps=[says("Dazu weiß ich nichts.")]),
         ]
 
 Die Ereignisse:
 
-- `angesprochen(*wörter, ablauf=…)`: Jemand spricht den NPC an
+- `addressed(*words, steps=…)`: Jemand spricht den NPC an
   (`sag zu wirt …`, auch `flüster`).
-- `gesagt(*wörter, ablauf=…)`: Jemand sagt etwas im Raum, gleich zu wem.
-- `betritt(ablauf=…)`: Jemand betritt den Raum.
-- `bekommt(*prototypen, ablauf=…)`: Jemand gibt dem NPC etwas.
-- `angegriffen(ablauf=…)`: Jemand greift den NPC an.
+- `said(*words, steps=…)`: Jemand sagt etwas im Raum, gleich zu wem.
+- `enters(steps=…)`: Jemand betritt den Raum.
+- `receives(*keys, steps=…)`: Jemand gibt dem NPC etwas.
+- `attacked(steps=…)`: Jemand greift den NPC an.
 
 Mit Stichwörtern greift ein Auslöser, wenn eines davon als ganzes Wort im
 Gesagten vorkommt, ohne Rücksicht auf Groß und Klein; ohne Stichwörter
 greift er immer. Es gilt der erste passende in der Liste: Ein Auslöser
 ohne Stichwörter am Ende ist die Ausweichantwort. Wer angesprochen wird
-und dafür keinen Auslöser hat, hört trotzdem wie alle im Raum (`gesagt`).
-Bei `bekommt` stehen statt Wörtern die Namen von Prototypen
+und dafür keinen Auslöser hat, hört trotzdem wie alle im Raum (`said`).
+Bei `receives` stehen statt Wörtern die Namen von Prototypen
 ("KELLERSCHLUESSEL").
+
+Jeder Auslöser kann **Bedingungen** haben (`when=…`, eine oder eine Liste;
+alle müssen zutreffen). Sie fragen nach dem, der das Ereignis auslöst:
+
+- `quest_is("keller", None, "accepted")`: Seine Quest steht auf einem der
+  genannten Stände (`None`: nie angenommen; sonst "accepted", "done",
+  "rewarded"; siehe `world/quests.py`).
+- `lacks("KELLERSCHLUESSEL")`: Er trägt kein solches Ding bei sich.
+- `has("KELLERSCHLUESSEL")`: Er trägt eines bei sich.
 
 Die Schritte:
 
-- `sagt(text)`: Der NPC sagt etwas.
-- `tut(text)`: Der Raum liest den Namen des NPCs und den Text ("verzieht
+- `says(text)`: Der NPC sagt etwas.
+- `does(text)`: Der Raum liest den Namen des NPCs und den Text ("verzieht
   das Gesicht.").
-- `pause(sekunden)`: Wartet; aus mehreren Sätzen wird so ein Monolog.
-- `gibt(prototyp)`: Gibt dem, der den Ablauf ausgelöst hat, ein neues Ding.
-- `greift_an()`: Greift den an, der den Ablauf ausgelöst hat; von da an
+- `wait(seconds)`: Wartet; aus mehreren Sätzen wird so ein Monolog.
+- `gives(prototype)`: Gibt dem, der den Ablauf ausgelöst hat, ein neues
+  Ding.
+- `attacks()`: Greift den an, der den Ablauf ausgelöst hat; von da an
   lässt sich der NPC auch angreifen.
-- `ruft(funktion)`: Ruft `funktion(npc, wer)` auf, für alles andere.
+- `accepts(quest)`: Der, der den Ablauf ausgelöst hat, hat die Quest
+  angenommen.
+- `completes(quest)`: Er bekommt den Lohn der Quest, wenn ihr Ziel
+  erreicht ist; danach ist sie abgeschlossen.
+- `calls(function)`: Ruft `function(npc, who)` auf, für alles andere.
 
-In den Texten von `sagt` und `tut` wird `{name}` zum Namen dessen, der den
-Ablauf ausgelöst hat.
+In den Texten von `says` und `does` wird `{name}` zum Namen dessen, der
+den Ablauf ausgelöst hat.
 
 Ein NPC führt nur einen Ablauf zur Zeit aus; was währenddessen auslöst,
 verfällt. Nur ein Angriff unterbricht. Geht der, der den Ablauf ausgelöst
@@ -58,107 +74,170 @@ from collections import namedtuple
 
 from evennia.contrib.base_systems.german.german import named
 from evennia.prototypes.spawner import spawn
-from evennia.utils.utils import delay
+from evennia.utils.utils import delay, make_iter
 
 # Die Ereignisse.
-ADDRESSED = "angesprochen"
-SAID = "gesagt"
-ENTERS = "betritt"
-RECEIVES = "bekommt"
-ATTACKED = "angegriffen"
+ADDRESSED = "addressed"
+SAID = "said"
+ENTERS = "enters"
+RECEIVES = "receives"
+ATTACKED = "attacked"
 
 # Die Arten von Schritten.
-SAY = "sagt"
-DO = "tut"
-PAUSE = "pause"
-GIVE = "gibt"
-ATTACK = "greift_an"
-CALL = "ruft"
+SAY = "says"
+DO = "does"
+PAUSE = "wait"
+GIVE = "gives"
+ATTACK = "attacks"
+ACCEPT = "accepts"
+COMPLETE = "completes"
+CALL = "calls"
 
-Trigger = namedtuple("Trigger", "event words steps")
+Trigger = namedtuple("Trigger", "event words steps conditions")
 Step = namedtuple("Step", "kind value")
 
 
-def _trigger(event, words, ablauf):
+def _trigger(event, words, steps, when):
     """Baut einen Auslöser; Stichwörter zählen kleingeschrieben."""
-    return Trigger(event, tuple(word.lower() for word in words), tuple(ablauf or ()))
+    return Trigger(
+        event,
+        tuple(word.lower() for word in words),
+        tuple(steps or ()),
+        tuple(make_iter(when)) if when else (),
+    )
 
 
-def angesprochen(*woerter, ablauf=None):
+def addressed(*words, steps=None, when=None):
     """
     Auslöser: Jemand spricht den NPC an.
 
     Args:
-        *woerter (str): Stichwörter; ohne greift er bei jeder Ansprache.
-        ablauf (list): Die Schritte.
+        *words (str): Stichwörter; ohne greift er bei jeder Ansprache.
+        steps (list): Die Schritte.
+        when (callable or list, optional): Bedingungen, siehe oben.
 
     Returns:
         Trigger: Der Auslöser.
 
     """
-    return _trigger(ADDRESSED, woerter, ablauf)
+    return _trigger(ADDRESSED, words, steps, when)
 
 
-def gesagt(*woerter, ablauf=None):
+def said(*words, steps=None, when=None):
     """
     Auslöser: Jemand sagt etwas im Raum.
 
     Args:
-        *woerter (str): Stichwörter; ohne greift er bei allem Gesagten.
-        ablauf (list): Die Schritte.
+        *words (str): Stichwörter; ohne greift er bei allem Gesagten.
+        steps (list): Die Schritte.
+        when (callable or list, optional): Bedingungen, siehe oben.
 
     Returns:
         Trigger: Der Auslöser.
 
     """
-    return _trigger(SAID, woerter, ablauf)
+    return _trigger(SAID, words, steps, when)
 
 
-def betritt(ablauf=None):
+def enters(steps=None, when=None):
     """
     Auslöser: Jemand betritt den Raum.
 
     Args:
-        ablauf (list): Die Schritte.
+        steps (list): Die Schritte.
+        when (callable or list, optional): Bedingungen, siehe oben.
 
     Returns:
         Trigger: Der Auslöser.
 
     """
-    return _trigger(ENTERS, (), ablauf)
+    return _trigger(ENTERS, (), steps, when)
 
 
-def bekommt(*prototypen, ablauf=None):
+def receives(*keys, steps=None, when=None):
     """
     Auslöser: Jemand gibt dem NPC etwas.
 
     Args:
-        *prototypen (str): Namen von Prototypen, etwa "KELLERSCHLUESSEL";
-            ohne greift er bei jedem Ding.
-        ablauf (list): Die Schritte.
+        *keys (str): Namen von Prototypen, etwa "KELLERSCHLUESSEL"; ohne
+            greift er bei jedem Ding.
+        steps (list): Die Schritte.
+        when (callable or list, optional): Bedingungen, siehe oben.
 
     Returns:
         Trigger: Der Auslöser.
 
     """
-    return _trigger(RECEIVES, prototypen, ablauf)
+    return _trigger(RECEIVES, keys, steps, when)
 
 
-def angegriffen(ablauf=None):
+def attacked(steps=None, when=None):
     """
     Auslöser: Jemand greift den NPC an.
 
     Args:
-        ablauf (list): Die Schritte.
+        steps (list): Die Schritte.
+        when (callable or list, optional): Bedingungen, siehe oben.
 
     Returns:
         Trigger: Der Auslöser.
 
     """
-    return _trigger(ATTACKED, (), ablauf)
+    return _trigger(ATTACKED, (), steps, when)
 
 
-def sagt(text):
+def quest_is(key, *states):
+    """
+    Bedingung: Die Quest dessen, der auslöst, steht auf einem der Stände.
+
+    Args:
+        key (str): Der Schlüssel der Quest.
+        *states (str or None): Die Stände: `None` (nie angenommen),
+            "accepted", "done" oder "rewarded".
+
+    Returns:
+        callable: Die Bedingung, gerufen mit dem, der auslöst.
+
+    """
+    from world import quests
+
+    return lambda actor: quests.state(actor, key) in states
+
+
+def _carries(actor, prototype):
+    """Ob jemand ein Ding aus einem Prototyp bei sich trägt."""
+    return any(obj.tags.has(prototype.lower(), category="from_prototype") for obj in actor.contents)
+
+
+def has(prototype):
+    """
+    Bedingung: Der, der auslöst, trägt ein Ding aus diesem Prototyp.
+
+    Args:
+        prototype (str): Der Name des Prototyps.
+
+    Returns:
+        callable: Die Bedingung.
+
+    """
+    return lambda actor: _carries(actor, prototype)
+
+
+def lacks(prototype):
+    """
+    Bedingung: Der, der auslöst, trägt kein Ding aus diesem Prototyp.
+
+    Args:
+        prototype (str): Der Name des Prototyps.
+
+    Returns:
+        callable: Die Bedingung.
+
+    """
+    return lambda actor: not _carries(actor, prototype)
+
+
+def says(text):
     """
     Schritt: Der NPC sagt etwas.
 
@@ -172,7 +251,7 @@ def sagt(text):
     return Step(SAY, text)
 
 
-def tut(text):
+def does(text):
     """
     Schritt: Der NPC tut etwas, das der Raum liest.
 
@@ -186,35 +265,35 @@ def tut(text):
     return Step(DO, text)
 
 
-def pause(sekunden):
+def wait(seconds):
     """
     Schritt: Der NPC wartet.
 
     Args:
-        sekunden (float): Wie lange.
+        seconds (float): Wie lange.
 
     Returns:
         Step: Der Schritt.
 
     """
-    return Step(PAUSE, sekunden)
+    return Step(PAUSE, seconds)
 
 
-def gibt(prototyp):
+def gives(prototype):
     """
     Schritt: Der NPC gibt dem Gegenüber ein neues Ding.
 
     Args:
-        prototyp (str): Der Name des Prototyps.
+        prototype (str): Der Name des Prototyps.
 
     Returns:
         Step: Der Schritt.
 
     """
-    return Step(GIVE, prototyp)
+    return Step(GIVE, prototype)
 
 
-def greift_an():
+def attacks():
     """
     Schritt: Der NPC greift das Gegenüber an.
 
@@ -225,19 +304,48 @@ def greift_an():
     return Step(ATTACK, None)
 
 
-def ruft(funktion):
+def accepts(quest):
+    """
+    Schritt: Das Gegenüber hat eine Quest angenommen.
+
+    Args:
+        quest (str): Der Schlüssel der Quest.
+
+    Returns:
+        Step: Der Schritt.
+
+    """
+    return Step(ACCEPT, quest)
+
+
+def completes(quest):
+    """
+    Schritt: Das Gegenüber bekommt den Lohn einer Quest, deren Ziel
+    erreicht ist.
+
+    Args:
+        quest (str): Der Schlüssel der Quest.
+
+    Returns:
+        Step: Der Schritt.
+
+    """
+    return Step(COMPLETE, quest)
+
+
+def calls(function):
     """
     Schritt: Ruft eine eigene Funktion auf.
 
     Args:
-        funktion (callable): Wird als `funktion(npc, wer)` gerufen; `wer`
+        function (callable): Wird als `function(npc, who)` gerufen; `who`
             ist das Gegenüber.
 
     Returns:
         Step: Der Schritt.
 
     """
-    return Step(CALL, funktion)
+    return Step(CALL, function)
 
 
 def words_of(text):
@@ -254,7 +362,7 @@ def words_of(text):
     return set(re.findall(r"\w+", (text or "").lower()))
 
 
-def matching(triggers, event, words=()):
+def matching(triggers, event, words=(), actor=None):
     """
     Sucht den Auslöser, der zu einem Ereignis passt.
 
@@ -263,16 +371,26 @@ def matching(triggers, event, words=()):
         event (str): Das Ereignis.
         words (iterable, optional): Die Wörter des Gesagten oder die Namen
             der Prototypen des gegebenen Dings, kleingeschrieben.
+        actor (Object, optional): Wer das Ereignis auslöst; ihn fragen die
+            Bedingungen. Ohne ihn greift kein Auslöser mit Bedingung.
 
     Returns:
         Trigger or None: Der erste Auslöser des Ereignisses, der keine
-        Stichwörter hat oder von dem eines vorkommt.
+        Stichwörter hat oder von dem eines vorkommt, und dessen
+        Bedingungen alle zutreffen.
 
     """
     words = set(words)
     for trigger in triggers:
-        if trigger.event == event and (not trigger.words or words.intersection(trigger.words)):
-            return trigger
+        if trigger.event != event:
+            continue
+        if trigger.words and not words.intersection(trigger.words):
+            continue
+        if trigger.conditions and (
+            actor is None or not all(condition(actor) for condition in trigger.conditions)
+        ):
+            continue
+        return trigger
     return None
 
 
@@ -283,7 +401,7 @@ def _cap(text):
 
 def perform(npc, step, actor):
     """
-    Führt einen Schritt aus (alle außer `pause`).
+    Führt einen Schritt aus (alle außer `wait`).
 
     Args:
         npc (Npc): Wer handelt.
@@ -291,7 +409,7 @@ def perform(npc, step, actor):
         actor (Object or None): Wer den Ablauf ausgelöst hat.
 
     """
-    from world import kampf
+    from world import kampf, quests
 
     room = npc.location
     name = _cap(named(npc, None))
@@ -314,6 +432,10 @@ def perform(npc, step, actor):
         # wer angreift, lässt sich von da an auch angreifen
         npc.locks.add("attack:all()")
         kampf.start_attack(npc, actor)
+    elif step.kind == ACCEPT and actor:
+        quests.accept(actor, step.value)
+    elif step.kind == COMPLETE and actor:
+        quests.reward(actor, step.value)
     elif step.kind == CALL:
         step.value(npc, actor)
 
@@ -321,7 +443,7 @@ def perform(npc, step, actor):
 class Routine:
     """
     Ein laufender Ablauf eines NPCs. Er hängt am NPC (`npc.ndb.routine`),
-    führt die Schritte nacheinander aus und wartet bei einer `pause` über
+    führt die Schritte nacheinander aus und wartet bei `wait` über
     Evennias `delay`. Er liegt nur im Speicher: Ein Neustart des Servers
     beendet ihn.
     """

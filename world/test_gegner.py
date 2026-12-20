@@ -177,10 +177,10 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         with patch("typeclasses.mobs.roll", return_value=50):
             spider.at_defeat(self.char1)
         corpse = [obj for obj in self.room2.contents if isinstance(obj, Corpse)][0]
-        self.assertEqual(sorted(obj.key for obj in corpse.contents), ["Edelstein", "Schlüssel"])
-        key = next(obj for obj in corpse.contents if obj.key == "Schlüssel")
-        self.assertTrue(key.tags.has("kellertuer", category="schluessel"))
-        self.assertTrue(key.db.single_use)
+        self.assertEqual(sorted(obj.key for obj in corpse.contents), ["Edelstein"])
+        # den Edelstein kaufen Händler; den Schlüssel gibt der Wirt
+        gem = corpse.contents[0]
+        self.assertTrue(gem.tags.has("edelstein", category="crafting_material"))
         self.assertEqual(tuple(corpse.db.harvest), ("SPINNENSEIDE", "ausgeweidet"))
         self.assertEqual(corpse.db.desc, "Die übel zugerichtete Leiche einer Riesenspinne.")
 

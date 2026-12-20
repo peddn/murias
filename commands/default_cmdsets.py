@@ -32,6 +32,7 @@ from .figuren import CmdErschaffe, CmdSpiele
 from .handwerk import HandwerkCmdSet
 from .herstellen import HerstellenCmdSet
 from .kampf import KampfCmdSet
+from .quests import QuestsCmdSet
 from .versorgung import VersorgungCmdSet
 from .werte import WerteCmdSet
 
@@ -64,6 +65,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(HerstellenCmdSet)
         self.add(DurchgaengeCmdSet)
         self.add(VersorgungCmdSet)
+        self.add(QuestsCmdSet)
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):

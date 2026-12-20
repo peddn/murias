@@ -15,11 +15,12 @@ ausprobiert.
 Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
 (peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
 (Schritt B2, unten) ist gemergt (peddn/murias#71), ebenso der Umbau
-„erst zahlen, dann herstellen“ (peddn/murias#72). Der einfache Ankauf
-(feste Preise, ein Händler, Brot) liegt als Pull Request vor. Das große
+„erst zahlen, dann herstellen“ (peddn/murias#72) und der einfache Ankauf
+(feste Preise, ein Händler, Brot; peddn/murias#73). Das Quest-System
+mit Naldors Auftrag (unten) liegt als Pull Request vor. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 484 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 497 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -86,9 +87,14 @@ laufenden Server.
   gewöhnliches Sprechen. Alle im Raum hören es („Char sagt zum Wirt: …“).
 - **Auslöser und Abläufe** (`world/npcs.py`; dort steht die Anleitung):
   Ein NPC hat eine Liste von Auslösern, jeder mit Ereignis, Stichwörtern
-  und Ablauf. Ereignisse: `angesprochen`, `gesagt` (alles im Raum),
-  `betritt`, `bekommt`, `angegriffen`. Schritte: `sagt`, `tut`, `pause`,
-  `gibt`, `greift_an`, `ruft` (eigene Funktion). Beides, auf alles
+  und Ablauf. Die Wörter dieser Sprache sind seit dem 20.12.2026 englisch
+  (Entscheidung des Besitzers; vorher `angesprochen`, `sagt`, `ablauf=`
+  und so weiter). Ereignisse: `addressed`, `said` (alles im Raum),
+  `enters`, `receives`, `attacked`. Schritte: `says`, `does`, `wait`,
+  `gives`, `attacks`, `calls` (eigene Funktion), dazu `accepts` und
+  `completes` für Quests. Bedingungen mit `when=`: `quest_is`, `has`,
+  `lacks`. Beim Handel entsprechend `sell(...)` und `buy(...)` mit
+  `recipe=`, `steps=`, `duration=`. Beides, auf alles
   Gesagte hören und auf Ansprache, steht jedem NPC offen (Entscheidung
   des Besitzers). Es gilt der erste passende Auslöser; einer ohne
   Stichwörter am Ende ist die Ausweichantwort. Nur ganze Wörter zählen,
@@ -205,8 +211,44 @@ Vorgegeben vom Besitzer am 14.12.2026:
   nicht, nur Rohstoffe und Reste; Beute muss also erst ein Gildenmitglied
   zerlegen. Bei mehreren Stücken auf einmal kommt je Stück eine Meldung.
 
-**Danach:** der Auftrag des Wirts (Keller, Lohn, Schlüssel;
-`docs/welt.md`).
+**Quests und Naldors Auftrag – gebaut am 20.12.2026.** Geprüft durch die
+Tests (`world/test_quests.py`), nicht am laufenden Server.
+
+- **Eine Quest wird einmal beschrieben** (`world/quests.py`, dort steht
+  die Anleitung; Inhalte in `world/nereid/quests/<ort>.py`, die Dateien
+  stehen in den Einstellungen unter `QUEST_MODULES`): Schlüssel, Titel,
+  Ziel, Lohn (`xp`, `lapis`, `items`) und die Texte je Stand.
+- **Stand je Figur** (`db.quests`): nie angenommen, `accepted`, `done`
+  (Ziel erreicht), `rewarded` (abgeschlossen). Den Lohn gibt es einmal
+  je Figur (Entscheidung des Besitzers).
+- **Ziel `defeat(prototyp, count)`:** Der Sieg wird gemerkt (Entscheidung
+  des Besitzers): Er zählt für jeden, der beteiligt war und die Quest
+  angenommen hat (`quests.note_defeat`, gerufen aus `world/kampf.py`).
+  Etwas zu bringen braucht kein eigenes Ziel; dafür reicht der Auslöser
+  `receives` mit `completes`.
+- **NPCs** verweisen nur auf die Quest: Bedingung `quest_is(...)` an den
+  Auslösern, Schritte `accepts` und `completes`.
+- **Der Befehl `quests`** zeigt laufende Quests mit Titel, Text zum Stand
+  und Fortschritt, darunter die abgeschlossenen.
+- **Jede Quest gibt Erfahrung** (Entscheidung des Besitzers; ein Test
+  prüft es für alle beschriebenen Quests).
+- **Naldors Auftrag** (`keller`): Der Wirt heißt Naldor (Prototyp weiter
+  `WIRT`, Klasse weiter `Wirt`; „Wirt“ findet ihn als Alias). Wer zusagt
+  (`sag zu naldor ich helfe`; Stichwörter „helfe“, „helfen“, „ja“),
+  bekommt den Kellerschlüssel. Ersatz gibt es auf „schlüssel“ für jeden,
+  der einmal zugesagt hat und gerade keinen trägt, auch nach dem
+  Abschluss; so bleibt der Dungeon zugänglich (Entscheidung des
+  Besitzers). Erfüllt ist die Quest mit dem Sieg über die Riesenspinne;
+  den Lohn gibt Naldor, wenn man ihn danach auf den Keller anspricht:
+  als Vorlage 50 Erfahrung, 300 Lapis und eine Flasche Balsamico
+  (`BALSAMICO`, bisher ohne Wirkung).
+- **Die Riesenspinne** lässt immer den Edelstein fallen und keinen
+  Schlüssel mehr; der Händler kauft den Edelstein (Vorlage 100 Lapis).
+  Dafür ist „Edelstein“ ein Rohstoff in `regeln.MATERIALS`.
+- **Offen:** mehrstufige Quests, Voraussetzungen (Quest B erst nach A),
+  Mindeststufen, wiederholbare Quests, weitere Ziele (jemanden
+  ansprechen, einen Ort erreichen). Vor der Zusage gibt Naldor keinen
+  Schlüssel; wer die Quest nie annimmt, kommt nicht in den Keller.
 
 ### Fahrplan
 
@@ -1695,6 +1737,9 @@ README des Contribs nennt sie als Voraussetzung.
 
 ## Erledigt
 
+- **Quests und Naldors Auftrag (20.12.2026):** `world/quests.py`, Befehl
+  `quests`, Bedingungen an Auslösern, die Auslösersprache auf Englisch.
+  Beschreibung in Abschnitt 0. Nur durch Tests geprüft.
 - **Einfacher Ankauf (17.12.2026):** `buys` und `ankauf` für Händler,
   Gerüst `Haendler`, `BROT`. Beschreibung in Abschnitt 0 und
   `docs/wirtschaft.md`. Nur durch Tests geprüft.
@@ -1882,6 +1927,12 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Quests** (20.12.2026): Der Sieg über das Ziel wird gemerkt, statt
+  ein Beweisstück zu verlangen. Den Lohn gibt es einmal je Figur; den
+  Kellerschlüssel bekommt man danach weiter. Jede Quest gibt Erfahrung.
+  Der Befehl heißt `quests`. Die Wörter der Auslösersprache sind
+  englisch.
 
 - **Wirtschaft vorerst einfach** (17.12.2026): Das Konzept vom
   16.12.2026 (nächster Punkt) ist archiviert und wird später umgesetzt.
