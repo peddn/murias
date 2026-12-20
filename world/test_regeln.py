@@ -277,6 +277,11 @@ class TestGear(SimpleTestCase):
                 "torso": "torso",
                 "arme": "arme",
                 "beine": "beine",
+                # je Zone ein Platz für Kleidung unter der Rüstung
+                "kleidung_kopf": "kleidung_kopf",
+                "kleidung_torso": "kleidung_torso",
+                "kleidung_arme": "kleidung_arme",
+                "kleidung_beine": "kleidung_beine",
             },
         )
 

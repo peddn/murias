@@ -109,8 +109,19 @@ ARMOUR_GRADES = {"STOFF": 1, "LEDER": 2, "RING": 3, "SCHUPPEN": 4, "KETTEN": 5, 
 # Wo eine Figur Ausrüstung führt oder trägt: Name des Platzes zu seiner Art.
 # Eine Waffe oder ein Schild braucht einen oder zwei Plätze der Art "hand",
 # ein Rüstungsteil den Platz seiner Zone.
-SLOT_TYPES = {"hand": "Hand", **ZONES}
-DEFAULT_SLOTS = {"haupthand": "hand", "nebenhand": "hand", **{zone: zone for zone in ZONES}}
+# Kleidung ist etwas anderes als Rüstung (Entscheidung des Besitzers,
+# 20.12.2026): Jede Zone hat einen zweiten Platz für ein Kleidungsstück,
+# das man unter der Rüstung trägt. Der Platz heißt wie seine Art,
+# CLOTHING_PREFIX und die Zone, etwa "kleidung_torso".
+CLOTHING_PREFIX = "kleidung_"
+CLOTHING_SLOTS = {f"{CLOTHING_PREFIX}{zone}": f"Kleidung {name}" for zone, name in ZONES.items()}
+SLOT_TYPES = {"hand": "Hand", **ZONES, **CLOTHING_SLOTS}
+DEFAULT_SLOTS = {
+    "haupthand": "hand",
+    "nebenhand": "hand",
+    **{zone: zone for zone in ZONES},
+    **{slot: slot for slot in CLOTHING_SLOTS},
+}
 
 # Kampf. Eine Kampfrunde dauert COMBAT_ROUND Sekunden (das Regelwerk nennt
 # fünf; drei spielen sich flüssiger). Jede weitere Abwehr in derselben

@@ -1,0 +1,36 @@
+{
+  "format": "murias-karten",
+  "version": 8,
+  "templates": [],
+  "stocks": [],
+  "maps": [
+    {
+      "zcoord": "geburt_mensch",
+      "rooms": [
+        {
+          "x": 0,
+          "y": 0,
+          "key": "Geburtsstätte der Menschen",
+          "desc": "Die Geburtsstätte der Menschen. Hier beginnen neue Figuren dieses Volks.",
+          "details": []
+        }
+      ],
+      "transitions": [],
+      "links": []
+    },
+    {
+      "zcoord": "geburt_elf",
+      "rooms": [
+        {
+          "x": 0,
+          "y": 0,
+          "key": "Geburtsstätte der Elfen",
+          "desc": "Die Geburtsstätte der Elfen. Hier beginnen neue Figuren dieses Volks.",
+          "details": []
+        }
+      ],
+      "transitions": [],
+      "links": []
+    }
+  ]
+}

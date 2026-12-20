@@ -13,7 +13,8 @@ import re
 from evennia import CmdSet
 from evennia.contrib.base_systems.german.german import named
 
-from typeclasses.gear import Armour, Gear
+from typeclasses.gear import Armour, Clothing, Gear
+from world import regeln
 
 from .command import Command
 
@@ -65,10 +66,11 @@ class CmdRueste(Command):
       rüste <Gegenstand> in <Platz> aus
       rüste <Gegenstand> in <Platz> und <Platz> aus
 
-    Nimmt eine Waffe oder einen Schild in die Hand oder legt ein
-    Rüstungsteil an. Ohne Angabe eines Platzes kommt eine Waffe in die
-    erste freie Hand; eine zweihändige braucht beide. Ein Rüstungsteil
-    gehört an Kopf, Torso, Arme oder Beine. Mehrere Stücke auf einmal
+    Nimmt eine Waffe oder einen Schild in die Hand, legt ein Rüstungsteil
+    an oder zieht ein Kleidungsstück an. Ohne Angabe eines Platzes kommt
+    eine Waffe in die erste freie Hand; eine zweihändige braucht beide. Ein
+    Rüstungsteil gehört an Kopf, Torso, Arme oder Beine; Kleidung trägst du
+    darunter, an derselben Stelle. Mehrere Stücke auf einmal
     trennst du mit "und" oder Komma. Deine Plätze zeigt "ausrüstung".
 
     Beispiele:
@@ -124,6 +126,9 @@ class CmdRueste(Command):
             where = "in beide Hände" if item.slots_needed > 1 else "in die Hand"
             own = f"Du nimmst {named(item, caller, case='akk')} {where}."
             others = f"{{actor}} nimmt {named(item, caller, case='akk', definite=False)} {where}."
+        elif isinstance(item, Clothing):
+            own = f"Du ziehst {named(item, caller, case='akk')} an."
+            others = f"{{actor}} zieht {named(item, caller, case='akk', definite=False)} an."
         else:
             own = f"Du legst {named(item, caller, case='akk')} an."
             others = f"{{actor}} legt {named(item, caller, case='akk', definite=False)} an."
@@ -138,8 +143,8 @@ class CmdEntferne(Command):
     Verwendung:
       entferne <Gegenstand>
 
-    Steckt eine Waffe oder einen Schild weg oder legt eine Rüstung ab. Das
-    Stück bleibt in deinem Besitz.
+    Steckt eine Waffe oder einen Schild weg, legt eine Rüstung ab oder
+    zieht ein Kleidungsstück aus. Das Stück bleibt in deinem Besitz.
     """
 
     key = "entferne"
@@ -161,9 +166,14 @@ class CmdEntferne(Command):
         if not item:
             return
         caller.unequip(item)
-        verb = "steckst {} weg" if item.slot_type == "hand" else "legst {} ab"
-        self.msg("Du " + verb.format(named(item, caller, case="akk")) + ".")
-        verb = "steckt {} weg" if item.slot_type == "hand" else "legt {} ab"
+        if isinstance(item, Clothing):
+            you, they = "ziehst {} aus", "zieht {} aus"
+        elif item.slot_type == "hand":
+            you, they = "steckst {} weg", "steckt {} weg"
+        else:
+            you, they = "legst {} ab", "legt {} ab"
+        self.msg("Du " + you.format(named(item, caller, case="akk")) + ".")
+        verb = they
         caller.location.msg_contents(
             "{actor} " + verb.format(named(item, caller, case="akk", definite=False)) + ".",
             exclude=caller,
@@ -199,7 +209,8 @@ class CmdAusruestung(Command):
             what = named(item, caller, definite=False) if item else "nichts"
             if isinstance(item, Armour):
                 what += f" (Rüstung {item.armour_points})"
-            lines.append(f"  {name.capitalize() + ':':<11}{what}")
+            label = regeln.CLOTHING_SLOTS.get(name) or name.capitalize()
+            lines.append(f"  {label + ':':<16}{what}")
         self.msg("\n".join(lines))
 
 

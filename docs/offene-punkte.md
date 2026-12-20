@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 503 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 508 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -292,28 +292,53 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
 - **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
   Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
   höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.
-- **Der Anfang einer Figur.** Entschieden vom Besitzer am 20.12.2026,
-  noch nicht gebaut:
-  - Für jedes Volk gibt es eine **Geburtsstätte**, einen Ort aus dem
-    XYZGrid, der mit dem Kontinent der Wildnis verbunden ist. Dort steht
-    eine neue Figur.
-  - Sie beginnt **ohne Ausrüstung**: nur ein Kleidungsstück und etwas
-    Nahrung, keine Waffe, keine Rüstung, kein Geld. (Die Schritte der
-    Startausrüstung im Menü der Erschaffung fallen damit weg.)
+- **Der Anfang einer Figur – gebaut am 20.12.2026** (Entscheidungen des
+  Besitzers vom selben Tag). Geprüft durch die Tests und am
+  Wegwerf-Server: eine Elfe erschaffen, in der Geburtsstätte stehen,
+  nach Süden in die Wildnis, zur Baumbar laufen, hinein und hinaus.
+  - **Kleidung ist etwas anderes als Rüstung:** Jede Zone hat einen
+    zweiten Platz für ein Kleidungsstück, das man unter der Rüstung
+    derselben Zone trägt (`regeln.CLOTHING_SLOTS`, Klasse `Clothing` in
+    `typeclasses/gear.py`). `rüste … aus` zieht es an („Du ziehst den
+    Kittel an.“), `entferne` aus; `ausrüstung` und `spielstand` zeigen
+    es. Kleidung schützt nicht. Figuren von vorher bekommen die Plätze
+    beim nächsten Betreten des Spiels. Bisher gibt es nur den `KITTEL`.
+    Von Claude so gelesen: zwei Schichten je Zone, Kleidung und Rüstung;
+    mehrere Kleidungsstücke übereinander an derselben Zone gehen nicht.
+  - **Start ohne Ausrüstung:** Eine neue Figur trägt einen Kittel und
+    hat zwei Brote, sonst nichts (`chargen.START_ITEMS`). Die Wahl der
+    Startausrüstung im Menü ist entfernt.
+  - **Geburtsstätten:** je Volk ein Raum des XYZGrid (`BIRTHPLACES` in
+    den Einstellungen). Dort beginnt die Figur, und dorthin kehrt sie
+    nach dem Tod zurück (ihr Heimatort). Die Karten stehen in
+    `world/nereid/karten/geburtsstaetten.json` (Modul
+    `world/nereid/geburtsstaetten.py`), je ein einzelner Raum mit
+    sachlicher Beschreibung; der Besitzer baut sie im Karteneditor aus.
+  - **Platzhalter auf der Karte** (`biome.map`, `portals.py`), je ein
+    Tor-Feld, das man von Süden betritt: Geburtsstätte der Menschen bei
+    (12, 4) westlich von Furtheim, die der Elfen bei (30, 17) im
+    Düsterwald, die **Baumbar** bei (34, 13) am Südrand des Waldes. Der
+    Besitzer verschiebt sie.
+  - **Auf der VM nötig:** `evennia xyzgrid add
+    world.nereid.geburtsstaetten`, `evennia xyzgrid spawn`, `evennia
+    reload`.
+  - Dabei gefunden und behoben: Ein Zugang zu einem Raum mit eigener
+    Klasse (die Baumbar ist ein `Bretterraum`) bekam beim Serverstart
+    keinen Ausgang zurück, weil die Suche nach dem Raum nur Klassen
+    fand, deren Modul schon geladen war (`find_place_room` sucht jetzt
+    über die Marken der Koordinate).
+  - Figuren von vorher behalten ihren alten Heimatort (den Limbus).
+  - Evennias Contrib `clothing` wird nicht benutzt (geprüft am Code):
+    ein zweites Trage-System, Befehle und Meldungen englisch und fest im
+    Code, Zusammenstoß mit `german` bei „Du siehst“.
+- **Noch nicht gebaut, entschieden am 20.12.2026:**
   - In der Wildnis wachsen **Beerenbüsche**, im Wald **Pilze**:
-    kostenlose Nahrung, die jeder sammeln kann, ohne Gilde.
-  - Die **Baumbar** ist aus der Wildnis erreichbar.
-  - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen.
-  - Evennias Contrib `clothing` wird dafür nicht benutzt (geprüft am
-    Code, 20.12.2026): Es brächte ein zweites Trage-System neben den
-    Plätzen der Ausrüstung, seine Befehle und alle Meldungen sind
-    englisch und fest im Code („is wearing“, `$conj(wear)`), und es
-    überschreibt wie das Contrib `german` die Liste „Du siehst“. Ein
-    Kleidungsstück ist stattdessen ein Rüstungsteil der Stufe Stoff, die
-    es schon gibt (Wams, Stoffhose, Stoffkappe, Armwickel).
-  - Offen: wo die Geburtsstätten, die Baumbar und die Gildenmeister auf
-    der Karte liegen; wie man ohne Waffe und Geld an die erste Waffe
-    kommt; wohin eine Figur nach dem Tod zurückkehrt.
+    kostenlose Nahrung, die jeder sammeln kann, mit `sammle beeren` und
+    `sammle pilze`.
+  - **Schwache Tiere in der Wildnis**, die man mit der Faust töten kann,
+    um das erste Geld zu verdienen.
+  - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen
+    (Platzhalter setzt Claude).
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
   keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
   Geld machen.
@@ -2009,6 +2034,14 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Der Anfang einer Figur** (20.12.2026): je Volk eine Geburtsstätte,
+  mit der Wildnis verbunden; Start nur mit einem Kleidungsstück und zwei
+  Broten, ohne Waffe, Rüstung und Geld; Rückkehr nach dem Tod in die
+  Geburtsstätte. Kleidung ist etwas anderes als Rüstung und wird
+  zusätzlich getragen. Beeren und Pilze als freie Nahrung (`sammle`),
+  schwache Tiere für das erste Geld, Gildenmeister und Baumbar in der
+  Wildnis. Das Contrib `clothing` wird nicht benutzt.
 
 - **Quests** (20.12.2026): Der Sieg über das Ziel wird gemerkt, statt
   ein Beweisstück zu verlangen. Den Lohn gibt es einmal je Figur; den

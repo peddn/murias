@@ -55,19 +55,14 @@ class TestMenuParts(SimpleTestCase):
             with self.assertRaisesMessage(ValueError, "kenne ich hier nicht"):
                 chargen.read_assignment(bad, names, current)
 
-    def test_start_gear_lists_fit_the_prototypes(self):
-        for key in chargen.START_ALWAYS + chargen.START_RANGED:
+    def test_start_items_are_prototypes(self):
+        # ein Kleidungsstück und etwas Nahrung; keine Waffe, keine Rüstung
+        self.assertEqual(chargen.START_ITEMS, ("KITTEL", "BROT", "BROT"))
+        for key in chargen.START_ITEMS:
             self.assertIsInstance(getattr(prototypes, key), dict, key)
-        for key in chargen.START_RANGED:
-            self.assertEqual(getattr(prototypes, key)["skill"], "ranged", key)
-        for style, hands in (("zweihand", 2), ("schild", 1)):
-            for key in chargen.START_STYLES[style]["close"]:
-                prototype = getattr(prototypes, key)
-                self.assertEqual((prototype["slots_needed"], prototype["skill"]), (hands, "close"))
-            for key in chargen.START_STYLES[style]["shield"]:
-                self.assertEqual(getattr(prototypes, key)["typeclass"], "typeclasses.gear.Shield")
-        self.assertEqual(chargen.gear_label("ZWEIHAENDER"), "ein Zweihänder (Schaden 2W8)")
-        self.assertEqual(chargen.gear_label("STREITAXT"), "eine Streitaxt (Schaden 1W8)")
+        for key in chargen.START_WORN:
+            self.assertIn(key, chargen.START_ITEMS)
+            self.assertTrue(getattr(prototypes, key)["typeclass"].endswith("Clothing"))
 
     def test_settings(self):
         self.assertFalse(settings.AUTO_PUPPET_ON_LOGIN)
@@ -214,27 +209,6 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertIn("Punkte übrig: |w0|n", text)
         self.assertNotIn("du hast noch", text)
         text = self.enter("weiter", "weiter")
-        self.assertEqual(character.db.chargen_step, "menunode_gear")
-        # Startausrüstung: Stil, Waffe, Schild, Fernwaffe
-        self.assertIn("eine Waffe für beide Hände", text)
-        text = self.enter("schild")
-        self.assertIn("Welche Waffe führst du im Nahkampf?", text)
-        self.assertIn("ein Langschwert (Schaden 1W8)", text)
-        self.assertNotIn("Zweihänder", text)
-        text = self.enter("4")
-        self.assertIn("ein kleiner Schild (Schaden 1W4)", text)
-        text = self.enter("2")
-        self.assertIn("ein Kurzbogen (Schaden 1W8)", text)
-        text = self.enter("2")
-        self.assertEqual(
-            dict(character.db.chargen_gear),
-            {
-                "style": "schild",
-                "close": "LANGSCHWERT",
-                "shield": "MITTLERER_SCHILD",
-                "ranged": "KURZBOGEN",
-            },
-        )
         self.assertEqual(character.contents, [])
         self.assertEqual(character.db.chargen_step, "menunode_name")
         # Name: ungültig, vergeben, dann gut
@@ -258,22 +232,13 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertIsNone(character.db.chargen_step)
         self.assertEqual(character.traits.dodge.value, 61)
         self.assertEqual(character.traits.hp.value, character.traits.hp.max)
-        # die Startausrüstung ist da, Rüstung, Waffe und Schild sind angelegt
-        leather = [vars(prototypes)[key]["key"] for key in regeln.armour_set("LEDER")]
+        # sie beginnt mit einem Kittel, den sie trägt, und zwei Broten
         self.assertEqual(
-            sorted(item.key for item in character.contents),
-            sorted(["Dolch", "Kurzbogen", "Langschwert", "Schild", *leather]),
+            sorted(item.key for item in character.contents), ["Brot", "Brot", "Kittel"]
         )
-        self.assertEqual(
-            {name: slot["item"].key for name, slot in character.db.slots.items()},
-            {
-                "haupthand": "Langschwert",
-                "nebenhand": "Schild",
-                **dict(zip(regeln.ZONES, leather)),
-            },
-        )
-        self.assertEqual([character.armour_at(zone) for zone in regeln.ZONES], [2, 2, 2, 2])
-        self.assertIsNone(character.db.chargen_gear)
+        self.assertEqual([item.key for item in character.equipped()], ["Kittel"])
+        self.assertEqual([character.armour_at(zone) for zone in regeln.ZONES], [0, 0, 0, 0])
+        self.assertEqual(character.equipped("hand"), [])
         # der Contrib betritt danach mit der Figur das Spiel
         self.assertEqual(self.account.get_puppet(self.session), character)
         self.assertIsNotNone(character.location)
@@ -303,16 +268,7 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.assertIn("Charakteristiken", text)
         self.assertIs(self.session.new_char, character)
         self.assertEqual(character.characteristics["dex"], 20)
-        self.enter("weiter", "weiter", "weiter", "schild", "abbrechen")
-        self.assertEqual(character.db.chargen_step, "menunode_gear")
-        # mitten in der Ausrüstung unterbrochen: Es geht beim Kampfstil weiter
-        text = self.call(CmdErschaffe(), "", caller=self.account, receiver=self.session)
-        self.assertIn("Wie kämpfst du im Nahkampf?", text)
-        self.enter("zweihand", "4", "3", "Tom", "abbrechen")
-        self.assertEqual(
-            dict(character.db.chargen_gear),
-            {"style": "zweihand", "close": "ZWEIHAENDER", "ranged": "LANGBOGEN"},
-        )
+        self.enter("weiter", "weiter", "weiter", "Tom", "abbrechen")
         self.assertEqual(character.db.chargen_step, "menunode_confirm_name")
         text = self.account.at_look(target=self.account.characters, session=self.session)
         self.assertNotIn("Tom", text)
@@ -323,14 +279,40 @@ class TestCharacters(NeutralTexts, EvenniaCommandTest):
         self.enter("ja")
         self.assertIsNone(character.db.chargen_step)
         self.assertEqual(self.account.get_puppet(self.session), character)
-        # der Zweihänder liegt in beiden Händen
-        self.assertEqual(
-            character.slots_of(character.db.slots["haupthand"]["item"]), ["haupthand", "nebenhand"]
-        )
-        self.assertEqual(character.db.slots["haupthand"]["item"].key, "Zweihänder")
 
-    def test_character_without_gear_choice_gets_nothing(self):
-        self.assertEqual(chargen.create_start_gear(self.char1), [])
+    def test_an_old_step_of_the_gear_choice_leads_to_the_name(self):
+        # eine Figur, deren Erstellung bei der früheren Wahl der Ausrüstung
+        # unterbrochen wurde
+        character = self.start()
+        self.enter("abbrechen")
+        character.db.chargen_step = "menunode_gear"
+        character.db.chargen_gear = {"style": "schild"}
+        text = self.call(CmdErschaffe(), "", caller=self.account, receiver=self.session)
+        self.assertIn("Wie soll deine Figur heißen?", text)
+        self.enter("Tom", "ja")
+        self.assertIsNone(character.db.chargen_gear)
+        self.assertEqual([item.key for item in character.equipped()], ["Kittel"])
+
+    def test_a_new_character_stands_in_the_birthplace_of_its_folk(self):
+        from world.wildlands.places import PlaceRoom
+
+        elves = PlaceRoom.create("Elfenhain", xyz=(0, 0, "geburt_elf"))[0]
+        humans = PlaceRoom.create("Menschenhof", xyz=(0, 0, "geburt_mensch"))[0]
+        self.assertEqual(chargen.birthplace("elf"), elves)
+        self.assertEqual(chargen.birthplace("mensch"), humans)
+        self.assertIsNone(chargen.birthplace("zwerg"))
+        character = self.start()
+        self.enter("weiter", "elf", "weiter", "weiter", "weiter", "Tom", "ja")
+        # dort betritt sie das Spiel, und dorthin kehrt sie nach dem Tod zurück
+        self.assertEqual(character.location, elves)
+        self.assertEqual(character.home, elves)
+
+    def test_without_the_birthplace_the_character_still_enters(self):
+        # die Karte ist (noch) nicht im Spiel: Es bleibt bei Evennias Ort
+        self.assertIsNone(chargen.birthplace("mensch"))
+        character = self.start()
+        self.enter("weiter", "mensch", "weiter", "weiter", "weiter", "Tom", "ja")
+        self.assertIsNotNone(character.location)
 
     def test_only_one_unfinished_character(self):
         first = self.start()
