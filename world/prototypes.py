@@ -923,3 +923,4 @@ RIESENTAUSENDFUESSLER = {
 RATTENSOLDAT = {"typeclass": "typeclasses.mobs.Rattensoldat", "key": "Rattensoldat"}
 RIESENSPINNE = {"typeclass": "typeclasses.mobs.Riesenspinne", "key": "Riesenspinne"}
 ORK = {"typeclass": "typeclasses.mobs.Ork", "key": "Ork"}
+KOBOLD = {"typeclass": "typeclasses.mobs.Kobold", "key": "Kobold"}

@@ -347,6 +347,26 @@ class Riesenspinne(Mob):
     harvest = ("SPINNENSEIDE", "ausgeweidet")
 
 
+class Kobold(Mob):
+    """
+    Ein Kobold, die schwächste Sorte: so schwach, dass eine neue Figur ohne
+    Waffe ihn mit der Faust besiegt. Er lebt im Wald und trägt etwas Geld;
+    das ist das erste Geld für Neulinge (Entscheidung des Besitzers,
+    20.12.2026). Er greift niemanden von selbst an. Werte und Betrag sind
+    Vorlagen.
+    """
+
+    grammar = {"gender": "m", "plural": "Kobolde"}
+    text_key = "Kobold"
+    stats = {"str": 4, "con": 4, "dex": 8, "siz": 4, "int": 6, "pow": 4, "cha": 3}
+    skill_values = {"close": 20, "dodge": 10}
+    natural_weapon = ("einem Hieb", "1W2")
+    uses_damage_modifier = False
+    kind = "humanoid"
+    xp_value = 3
+    loot = (("LAPIS", 100, (3, 8)),)
+
+
 class Ork(Mob):
     """Ein Ork mit Krummschwert, Schild und Lederrüstung."""
 

@@ -70,18 +70,39 @@ class TestWildRules(SimpleTestCase):
     def test_the_stocks_of_nereid(self):
         world = get_world(WORLD_PATH)
         keys = [rule["key"] for rule in nereid_bestaende.RULES]
-        self.assertEqual(keys, ["wild_nereid_beeren", "wild_nereid_pilze"])
+        self.assertEqual(keys, ["wild_nereid_beeren", "wild_nereid_pilze", "wild_nereid_kobolde"])
         for rule in nereid_bestaende.RULES:
+            fields = bestaende.wild_fields(
+                world, **{key: value for key, value in rule["wild"].items() if key != "name"}
+            )
+            self.assertGreater(len(fields), rule["count"], rule["key"])
+        for rule in nereid_bestaende.RULES[:2]:
             with self.subTest(rule=rule["key"]):
                 prototype = getattr(prototypes, rule["prototype"])
                 # freie Vorkommen: keine Gilde, ein essbarer Ertrag, eine Art mit Sätzen
                 self.assertEqual(prototype["guilds"], [])
                 self.assertIn(prototype["kind"], vorkommen.ARTEN)
                 self.assertGreater(getattr(prototypes, prototype["yields"])["nutrition"], 0)
-                fields = bestaende.wild_fields(
-                    world, **{key: value for key, value in rule["wild"].items() if key != "name"}
-                )
-                self.assertGreater(len(fields), rule["count"])
+
+    def test_the_weak_kobold_can_be_beaten_with_fists(self):
+        from typeclasses.mobs import Kobold
+
+        from . import regeln
+
+        # er lebt im Wald und trägt als Einziger dort etwas Geld
+        rule = nereid_bestaende.RULES[2]
+        self.assertEqual((rule["prototype"], rule["wild"]["biome"]), ("KOBOLD", "forest"))
+        self.assertEqual(prototypes.KOBOLD["typeclass"], "typeclasses.mobs.Kobold")
+        self.assertEqual(Kobold.loot, (("LAPIS", 100, (3, 8)),))
+        self.assertFalse(Kobold.aggressive)
+        # vier Trefferpunkte: zwei Treffer mit der Faust (1W4) reichen im Schnitt
+        hp = regeln.hit_points(Kobold.stats["con"], Kobold.stats["siz"])
+        self.assertEqual(hp, 4)
+        count, sides, _plus = regeln.parse_dice(regeln.UNARMED_DAMAGE)
+        self.assertGreaterEqual(count * sides, hp)
+        # er trifft selten und schwach
+        self.assertLessEqual(Kobold.skill_values["close"], 20)
+        self.assertEqual(Kobold.natural_weapon[1], "1W2")
 
     def test_the_manager_reads_the_stocks_of_the_wilderness(self):
         with patch("world.bestaende.map_modules", return_value=[]):
@@ -199,6 +220,32 @@ class TestWildStocks(NeutralTexts, EvenniaCommandTest):
             "Hier wachsen Pilze: Pilze.", self.char1.location.return_appearance(self.char1)
         )
         self.call(CmdSammle(), "pilze", "Du sammelst und erhältst zwei Pilze.")
+
+    def test_a_kobold_in_the_forest_leaves_its_money_in_a_corpse_there(self):
+        from commands.kampf import CmdPluendere
+        from typeclasses.money import money_of
+
+        from . import kampf
+
+        forest = bestaende.wild_fields(self.world, biome="forest")[0]
+        rule = bestaende.wild_stock("probe", "KOBOLD", "nereid", 1, 300, biome="forest")
+        with patch("world.bestaende.wild_fields", return_value=[forest]):
+            self.assertEqual(bestaende.tick(self.manager, now=100, rules=[rule]), [rule["key"]])
+        (kobold,) = search_tag(rule["key"], category=bestaende.TAG_CATEGORY)
+        self.assertEqual(kobold.traits.hp.max, 4)
+        self.enter(forest)
+        self.assertEqual(kobold.location, self.char1.location)
+        # er lässt sich angreifen; nach dem Sieg liegt seine Leiche auf dem Feld
+        with patch("world.kampf.CombatManager"):
+            self.assertEqual(kampf.start_attack(self.char1, kobold), "")
+        with patch("typeclasses.mobs.random.randint", return_value=5):
+            kampf._defeat(kobold, self.char1, self.char1.location)
+        self.assertEqual(self.char1.xp, 3)
+        self.call(CmdPluendere(), "leiche", "Du plünderst die Leiche und nimmst 5 Lapis.")
+        self.assertEqual(money_of(self.char1), 5)
+        # die Leiche bleibt auf dem Feld, auch wenn die Figur weggeht und wiederkommt
+        (corpse,) = [obj for obj in self.char1.location.contents if obj.key == "Leiche"]
+        self.assertEqual(self.field_of(corpse), forest)
 
     def test_only_free_deposits_can_be_gathered_like_that(self):
         self.enter(self.grass)
