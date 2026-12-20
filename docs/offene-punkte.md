@@ -292,9 +292,28 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
 - **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
   Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
   höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.
-- **Der Anfang einer Figur:** wo sie nach der Erschaffung steht und ob
-  sie Geld mitbekommt. Ohne Geld kann sie sich weder Brot noch Getränk
-  kaufen.
+- **Der Anfang einer Figur.** Entschieden vom Besitzer am 20.12.2026,
+  noch nicht gebaut:
+  - Für jedes Volk gibt es eine **Geburtsstätte**, einen Ort aus dem
+    XYZGrid, der mit dem Kontinent der Wildnis verbunden ist. Dort steht
+    eine neue Figur.
+  - Sie beginnt **ohne Ausrüstung**: nur ein Kleidungsstück und etwas
+    Nahrung, keine Waffe, keine Rüstung, kein Geld. (Die Schritte der
+    Startausrüstung im Menü der Erschaffung fallen damit weg.)
+  - In der Wildnis wachsen **Beerenbüsche**, im Wald **Pilze**:
+    kostenlose Nahrung, die jeder sammeln kann, ohne Gilde.
+  - Die **Baumbar** ist aus der Wildnis erreichbar.
+  - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen.
+  - Evennias Contrib `clothing` wird dafür nicht benutzt (geprüft am
+    Code, 20.12.2026): Es brächte ein zweites Trage-System neben den
+    Plätzen der Ausrüstung, seine Befehle und alle Meldungen sind
+    englisch und fest im Code („is wearing“, `$conj(wear)`), und es
+    überschreibt wie das Contrib `german` die Liste „Du siehst“. Ein
+    Kleidungsstück ist stattdessen ein Rüstungsteil der Stufe Stoff, die
+    es schon gibt (Wams, Stoffhose, Stoffkappe, Armwickel).
+  - Offen: wo die Geburtsstätten, die Baumbar und die Gildenmeister auf
+    der Karte liegen; wie man ohne Waffe und Geld an die erste Waffe
+    kommt; wohin eine Figur nach dem Tod zurückkehrt.
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
   keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
   Geld machen.
