@@ -459,6 +459,30 @@ for _name, _piece in _ARMOUR_PIECES.items():
     globals()[_name] = _armour_piece(*_piece)
 
 # ----------------------------------------------------------------------
+# Kleidung (`typeclasses.gear.Clothing`): schützt nicht und wird unter der
+# Rüstung derselben Zone getragen. Eine neue Figur beginnt mit einem
+# Kittel. Namen und Beschreibungen sind einfache, sachliche Texte; der
+# Besitzer überschreibt sie.
+# ----------------------------------------------------------------------
+
+
+def _clothing(key, gender, plural, zone, desc):
+    """Baut den Prototyp eines Kleidungsstücks für eine Zone."""
+    return {
+        "typeclass": "typeclasses.gear.Clothing",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "slot_type": f"{regeln.CLOTHING_PREFIX}{zone}",
+        "material": "stoff",
+        "ruined_adjective": "zerrissen",
+        "desc": desc,
+    }
+
+
+KITTEL = _clothing("Kittel", "m", "Kittel", "torso", "Ein einfacher Kittel aus Stoff. Kleidung.")
+
+# ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die
 # Beschreibungen (`desc`) hier und im nächsten Abschnitt sind einfache,
 # sachliche Texte; der Besitzer überschreibt sie. Der Zusatz "Rohstoff: …"

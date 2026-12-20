@@ -43,7 +43,7 @@ class CmdVerwerte(Command):
         if not name:
             self.msg("Was willst du verwerten?")
             return
-        corpse = caller.search(name, location=caller.location)
+        corpse = self.find(name, location=caller.location)
         if not corpse:
             return
         if not isinstance(corpse, Corpse):
@@ -128,7 +128,7 @@ class CmdZerlege(Command):
         if not name:
             self.msg("Was willst du zerlegen?")
             return
-        item = caller.search(
+        item = self.find(
             name,
             location=caller,
             nofound_string=f"Du trägst nichts bei dir, das '{name}' heißt.",
@@ -177,7 +177,7 @@ class GatherCommand(Command):
         if not name:
             self.msg(f"Was willst du {rule['infinitive']}?")
             return
-        deposit = caller.search(name, location=caller.location)
+        deposit = self.find(name, location=caller.location)
         if not deposit:
             return
         if not isinstance(deposit, Deposit):

@@ -40,6 +40,13 @@ SERVERNAME = "murias"
 EXTRA_LAUNCHER_COMMANDS["xyzgrid"] = "evennia.contrib.grid.xyzgrid.launchcmd.xyzcommand"
 PROTOTYPE_MODULES += ["evennia.contrib.grid.xyzgrid.prototypes"]
 
+# Wo eine neue Figur beginnt und wohin sie nach dem Tod zurückkehrt: je
+# Volk (Schlüssel von regeln.FOLKS) ein Raum des XYZGrid (world/chargen.py).
+BIRTHPLACES = {
+    "mensch": (0, 0, "geburt_mensch"),
+    "elf": (0, 0, "geburt_elf"),
+}
+
 # Dateien mit Quests (world/quests.py)
 QUEST_MODULES = ["world.nereid.quests.baumbar"]
 

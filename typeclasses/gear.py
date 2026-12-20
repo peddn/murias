@@ -119,6 +119,23 @@ class Shield(Weapon):
     damage = AttributeProperty("1W4")
 
 
+class Clothing(Gear):
+    """
+    Ein Kleidungsstück für eine Zone des Körpers. Es schützt nicht und
+    belegt einen eigenen Platz: Man trägt es unter der Rüstung derselben
+    Zone.
+
+    Attribute:
+        slot_type (str): Der Platz, an dem es getragen wird:
+            `regeln.CLOTHING_PREFIX` und die Zone, etwa "kleidung_torso".
+
+    """
+
+    slot_type = AttributeProperty(f"{regeln.CLOTHING_PREFIX}torso")
+    material = AttributeProperty("stoff")
+    ruined_adjective = AttributeProperty("zerrissen")
+
+
 class Armour(Gear):
     """
     Ein Rüstungsteil für eine Zone des Körpers.

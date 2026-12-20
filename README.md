@@ -84,6 +84,11 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - `typeclasses/money.py` – Geld als Ding: ein Haufen mit Betrag („300
   Lapis“), der mit anderem Geld am selben Ort verschmilzt und sich mit
   einer Zahl teilen lässt (`gib wirt 250 lapis`).
+- Der Anfang: Eine neue Figur steht in der Geburtsstätte ihres Volks
+  (`BIRTHPLACES` in den Einstellungen, Karten in
+  `world/nereid/karten/geburtsstaetten.json`) mit einem Kittel und zwei
+  Broten. Kleidung (`Clothing` in `typeclasses/gear.py`) wird unter der
+  Rüstung getragen.
 - Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
   jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
   (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.
@@ -153,6 +158,7 @@ Karten registrieren und Räume erzeugen (auch nach Änderungen):
 
     evennia xyzgrid add world.nereid.places
     evennia xyzgrid add world.nereid.baumbar
+    evennia xyzgrid add world.nereid.geburtsstaetten
     evennia xyzgrid spawn
 
 Beim Serverstart werden die Wildnis angelegt und die Ausgänge der Tore zurück
@@ -165,6 +171,7 @@ in die Wildnis abgeglichen (`WILDLANDS_WORLDS` in den Einstellungen).
     evennia start                       # legt beim ersten Mal Konto und Limbo an
     evennia xyzgrid add world.nereid.places
     evennia xyzgrid add world.nereid.baumbar
+    evennia xyzgrid add world.nereid.geburtsstaetten
     evennia xyzgrid spawn
     evennia reload
     evennia test --settings settings.py world

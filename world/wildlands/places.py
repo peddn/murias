@@ -41,7 +41,14 @@ from evennia import DefaultExit
 from evennia.contrib.base_systems.german import GermanObjectMixin
 from evennia.contrib.grid import wilderness
 from evennia.contrib.grid.extended_room.extended_room import ExtendedRoom
-from evennia.contrib.grid.xyzgrid.xyzroom import XYZExit, XYZRoom
+from evennia.contrib.grid.xyzgrid.xyzroom import (
+    MAP_X_TAG_CATEGORY,
+    MAP_Y_TAG_CATEGORY,
+    MAP_Z_TAG_CATEGORY,
+    XYZExit,
+    XYZRoom,
+)
+from evennia.objects.models import ObjectDB
 from evennia.prototypes.spawner import spawn
 from evennia.utils import create, logger
 
@@ -527,11 +534,32 @@ def check_areas():
 
 
 def find_place_room(xyz):
-    """Raum an einer XYZ-Koordinate, oder None, wenn er nicht gespawnt ist."""
-    try:
-        return XYZRoom.objects.get_xyz(xyz=xyz)
-    except Exception:
-        return None
+    """
+    Raum an einer XYZ-Koordinate, oder None, wenn er nicht gespawnt ist.
+
+    Gesucht wird über die Marken der Koordinate, nicht über die Klasse des
+    Raums. `XYZRoom.objects.get_xyz` findet nur Klassen, deren Modul schon
+    geladen ist; ein Raum mit eigenem Verhalten (etwa aus
+    `world/nereid/raeume/`) fehlte deshalb beim Serverstart, und sein
+    Zugang aus der Wildnis bekam keinen Ausgang zurück.
+
+    Args:
+        xyz (tuple): X, Y und der Name der Karte.
+
+    Returns:
+        Object or None: Der Raum.
+
+    """
+    x, y, z = xyz
+    found = ObjectDB.objects.all()
+    for key, category in (
+        (x, MAP_X_TAG_CATEGORY),
+        (y, MAP_Y_TAG_CATEGORY),
+        (z, MAP_Z_TAG_CATEGORY),
+    ):
+        found = found.filter(db_tags__db_key__iexact=str(key), db_tags__db_category=category)
+    rooms = [obj for obj in found.distinct()[:2] if isinstance(obj, XYZRoom)]
+    return rooms[0] if len(rooms) == 1 else None
 
 
 def sync_portals(world_path, wilderness_name):

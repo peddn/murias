@@ -16,11 +16,14 @@ Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
 (peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
 (Schritt B2, unten) ist gemergt (peddn/murias#71), ebenso der Umbau
 „erst zahlen, dann herstellen“ (peddn/murias#72) und der einfache Ankauf
-(feste Preise, ein Händler, Brot; peddn/murias#73). Das Quest-System
-mit Naldors Auftrag (unten) liegt als Pull Request vor. Das große
+(feste Preise, ein Händler, Brot; peddn/murias#73) und das Quest-System
+mit Naldors Auftrag (peddn/murias#74). **Ziel seit dem 20.12.2026**
+(Entscheidung des Besitzers): eine voll spielbare Fassung, danach das
+Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
+Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 497 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 508 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -248,7 +251,111 @@ Tests (`world/test_quests.py`), nicht am laufenden Server.
 - **Offen:** mehrstufige Quests, Voraussetzungen (Quest B erst nach A),
   Mindeststufen, wiederholbare Quests, weitere Ziele (jemanden
   ansprechen, einen Ort erreichen). Vor der Zusage gibt Naldor keinen
-  Schlüssel; wer die Quest nie annimmt, kommt nicht in den Keller.
+  Schlüssel; wer die Quest nie annimmt, kommt nicht durch die Holztür in
+  den Gängen.
+
+### Weg zur spielbaren Fassung (Vorschlag von Claude, 20.12.2026)
+
+Der Besitzer will eine voll spielbare Fassung erreichen und dann ins
+Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
+
+- **Am laufenden Server ausprobiert (geprüft, 20.12.2026,
+  Wegwerf-Server):** ein Durchgang per Telnet als neuer Spieler:
+  Konto anlegen, Figur erschaffen, bei Naldor und beim Händler kaufen,
+  sammeln, kochen (mit Wartezeit und `abbrechen`), eine Ratte besiegen,
+  verwerten, Fell verkaufen, Naldors Quest von der Zusage bis zum Lohn,
+  Ersatzschlüssel, sterben und die eigene Leiche plündern. Im Protokoll
+  des Servers stand kein Fehler. Dabei gefunden und behoben:
+  - **Kampf hing fest:** Wer einen Kampf verließ (weggehen oder
+    abmelden) und zurückkam, las „Du greifst … schon an“, aber keine
+    Runde lief mehr. Jetzt lässt los, wer den Raum oder das Spiel
+    verlässt, und ein Ziel ohne laufenden Takt lässt sich neu angreifen.
+  - **Mehrere gleiche Dinge** verlangten eine Nummer („ernte 1.
+    gemüsevorkommen“, auch bei zwei Broten). `iss`, `trink`, die
+    Sammelbefehle, `verwerte`, `zerlege`, `plündere` und `rüste … aus`
+    nehmen jetzt das erste (`Command.find`); `plündere` nimmt von
+    mehreren Leichen die erste, in der etwas liegt.
+  - „Naldor holt Brot hervor.“ nennt die Ware jetzt mit Artikel.
+  Dabei gesehen, nicht behoben:
+  - **Neue Figuren stehen im „Limbus“** (Evennias Platzhalterraum), ohne
+    Ausgang, und kehren nach dem Tod auch dorthin zurück, ohne ihre Habe
+    und ohne Weg zur Leiche. Siehe „Der Anfang einer Figur“ unten.
+  - Die abgeschlossene Holztür mit der Kennung `kellertuer` liegt in den
+    Gängen (Ebene 2); der Vorratskeller selbst ist offen.
+  - Evennias deutsche Übersetzung schreibt im Menü „versuche 'help‘“,
+    mit zwei verschiedenen Anführungszeichen und dem englischen Wort
+    (`evennia/locale/de`, im Fork zu berichtigen).
+  - Mit einem Handwerk bei 0 % misslingt fast alles; ob das für Anfänger
+    so bleiben soll, gehört ins Balancing.
+  Nicht ausprobiert: Gerben, Schmelzen, Schmieden, Nähen, Brauen,
+  Hunger und Durst über längere Zeit, mehrere Spieler zugleich.
+- **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
+  Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
+  höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.
+- **Der Anfang einer Figur – gebaut am 20.12.2026** (Entscheidungen des
+  Besitzers vom selben Tag). Geprüft durch die Tests und am
+  Wegwerf-Server: eine Elfe erschaffen, in der Geburtsstätte stehen,
+  nach Süden in die Wildnis, zur Baumbar laufen, hinein und hinaus.
+  - **Kleidung ist etwas anderes als Rüstung:** Jede Zone hat einen
+    zweiten Platz für ein Kleidungsstück, das man unter der Rüstung
+    derselben Zone trägt (`regeln.CLOTHING_SLOTS`, Klasse `Clothing` in
+    `typeclasses/gear.py`). `rüste … aus` zieht es an („Du ziehst den
+    Kittel an.“), `entferne` aus; `ausrüstung` und `spielstand` zeigen
+    es. Kleidung schützt nicht. Figuren von vorher bekommen die Plätze
+    beim nächsten Betreten des Spiels. Bisher gibt es nur den `KITTEL`.
+    Von Claude so gelesen: zwei Schichten je Zone, Kleidung und Rüstung;
+    mehrere Kleidungsstücke übereinander an derselben Zone gehen nicht.
+  - **Start ohne Ausrüstung:** Eine neue Figur trägt einen Kittel und
+    hat zwei Brote, sonst nichts (`chargen.START_ITEMS`). Die Wahl der
+    Startausrüstung im Menü ist entfernt.
+  - **Geburtsstätten:** je Volk ein Raum des XYZGrid (`BIRTHPLACES` in
+    den Einstellungen). Dort beginnt die Figur, und dorthin kehrt sie
+    nach dem Tod zurück (ihr Heimatort). Die Karten stehen in
+    `world/nereid/karten/geburtsstaetten.json` (Modul
+    `world/nereid/geburtsstaetten.py`), je ein einzelner Raum mit
+    sachlicher Beschreibung; der Besitzer baut sie im Karteneditor aus.
+  - **Platzhalter auf der Karte** (`biome.map`, `portals.py`), je ein
+    Tor-Feld, das man von Süden betritt: Geburtsstätte der Menschen bei
+    (12, 4) westlich von Furtheim, die der Elfen bei (30, 17) im
+    Düsterwald, die **Baumbar** bei (34, 13) am Südrand des Waldes. Der
+    Besitzer verschiebt sie.
+  - **Auf der VM nötig:** `evennia xyzgrid add
+    world.nereid.geburtsstaetten`, `evennia xyzgrid spawn`, `evennia
+    reload`.
+  - Dabei gefunden und behoben: Ein Zugang zu einem Raum mit eigener
+    Klasse (die Baumbar ist ein `Bretterraum`) bekam beim Serverstart
+    keinen Ausgang zurück, weil die Suche nach dem Raum nur Klassen
+    fand, deren Modul schon geladen war (`find_place_room` sucht jetzt
+    über die Marken der Koordinate).
+  - Figuren von vorher behalten ihren alten Heimatort (den Limbus).
+  - Evennias Contrib `clothing` wird nicht benutzt (geprüft am Code):
+    ein zweites Trage-System, Befehle und Meldungen englisch und fest im
+    Code, Zusammenstoß mit `german` bei „Du siehst“.
+- **Noch nicht gebaut, entschieden am 20.12.2026:**
+  - In der Wildnis wachsen **Beerenbüsche**, im Wald **Pilze**:
+    kostenlose Nahrung, die jeder sammeln kann, mit `sammle beeren` und
+    `sammle pilze`.
+  - **Schwache Tiere in der Wildnis**, die man mit der Faust töten kann,
+    um das erste Geld zu verdienen.
+  - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen
+    (Platzhalter setzt Claude).
+- **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
+  keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
+  Geld machen.
+- **Magie:** Es gibt Magiepunkte und die Fertigkeit, aber keinen Zauber.
+  Für die spielbare Fassung weglassen oder ein Minimum bauen?
+- **Inhalte des Besitzers** (Karteneditor und Texte): Naldor und der
+  Händler stehen noch in keinem Raum; Werkstätten (Feuerstelle, Esse,
+  Gerbbottich) und Bestände von Vorkommen fehlen in den Karten; mehr
+  Rezepte und Ausrüstung zum Kaufen.
+
+**Zurückgestellt (20.12.2026):** ein Gedächtnis der NPCs je Figur
+jenseits der Quests. Vorschlag von Claude dazu: Merker, die ein Ablauf
+setzt und eine Bedingung abfragt (`remembers("x", seconds=…)`,
+`forgets`, `knows`, `knows_not`), je NPC-Art an der Figur gespeichert,
+auf Wunsch mit gemeinsamem Namensraum für mehrere NPCs; Zähler und
+Ansehen später. Ebenfalls zurückgestellt: das Konzept der Wirtschaft
+(`docs/wirtschaft.md`).
 
 ### Fahrplan
 
@@ -1927,6 +2034,14 @@ README des Contribs nennt sie als Voraussetzung.
   durchgespielt.
 
 ## Entschieden (nicht wieder aufrollen, außer der Besitzer will es)
+
+- **Der Anfang einer Figur** (20.12.2026): je Volk eine Geburtsstätte,
+  mit der Wildnis verbunden; Start nur mit einem Kleidungsstück und zwei
+  Broten, ohne Waffe, Rüstung und Geld; Rückkehr nach dem Tod in die
+  Geburtsstätte. Kleidung ist etwas anderes als Rüstung und wird
+  zusätzlich getragen. Beeren und Pilze als freie Nahrung (`sammle`),
+  schwache Tiere für das erste Geld, Gildenmeister und Baumbar in der
+  Wildnis. Das Contrib `clothing` wird nicht benutzt.
 
 - **Quests** (20.12.2026): Der Sieg über das Ziel wird gemerkt, statt
   ein Beweisstück zu verlangen. Den Lohn gibt es einmal je Figur; den

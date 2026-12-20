@@ -929,6 +929,8 @@ class Character(ObjectParent, DefaultCharacter):
         if not self.sessions.count():
             if making := self.ndb.making:
                 making.stop()
+            # wer das Spiel verlässt, greift niemanden mehr an
+            kampf.stop_attack(self)
             self.pace_needs(False)
             self._stop_need_check()
 
@@ -997,6 +999,11 @@ class Character(ObjectParent, DefaultCharacter):
 
         """
         super().at_post_move(source_location, move_type=move_type, **kwargs)
+        # wer den Raum verlässt, ist dem Kampf entkommen und greift auch
+        # selbst niemanden mehr an
+        target = self.db.combat_target
+        if target and target.location != self.location:
+            kampf.stop_attack(self)
         # wer weggeht, lässt liegen, was er gerade herstellt
         if making := self.ndb.making:
             making.stop("Du gehst weg und brichst die Arbeit ab.")

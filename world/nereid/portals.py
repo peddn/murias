@@ -20,6 +20,18 @@ PORTALS = (
            afar="das Westtor von Furtheim", refuse=_FURTHEIM),
     Portal((20, 5), "Osttor", {"west": (4, 2, "furtheim")},
            afar="das Osttor von Furtheim", refuse=_FURTHEIM),
+    # Platzhalter (20.12.2026), je ein Feld; der Besitzer verschiebt sie. Man
+    # betritt sie von Süden. Die Geburtsstätten stehen in
+    # `geburtsstaetten.py`, die Baumbar in `baumbar.py`.
+    Portal((12, 4), "Eingang", {"north": (0, 0, "geburt_mensch")}, gender="m",
+           afar="die Geburtsstätte der Menschen",
+           refuse="Hinein kommst du nur von Süden."),
+    Portal((30, 17), "Eingang", {"north": (0, 0, "geburt_elf")}, gender="m",
+           afar="die Geburtsstätte der Elfen",
+           refuse="Hinein kommst du nur von Süden."),
+    Portal((34, 13), "Eingang", {"north": (0, 1, "baumbar")}, gender="m",
+           afar="die Baumbar",
+           refuse="Hinein kommst du nur von Süden."),
     # Ein Ort, der nur ein Feld belegt: die Richtung entscheidet.
     Portal((42, 15), "Tor des Wachturms", {"north": (0, 0, "wachturm")},
            afar="einen hölzernen Wachturm",

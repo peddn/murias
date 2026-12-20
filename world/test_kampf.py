@@ -492,6 +492,45 @@ class TestCombat(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.text(self.char1), "Dein Gegner ist nicht mehr hier.")
         self.assertIsNone(self.char1.db.combat_target)
 
+    def test_looting_skips_empty_corpses(self):
+        # die eigene Habe liegt in einer von mehreren Leichen
+        from typeclasses.corpse import create_corpse
+
+        create_corpse(self.char2, "von Char2")
+        full = create_corpse(self.char2, "von Char2")
+        spawn_at("HOLZ", full)
+        self.call(CmdPluendere(), "Leiche", "Du plünderst die Leiche und nimmst ein Holz.")
+        self.call(CmdPluendere(), "Leiche", "Die Leiche hat nichts bei sich.")
+
+    def test_who_leaves_the_room_stops_attacking(self):
+        # sonst hieße es bei der Rückkehr "Du greifst ... schon an", und
+        # keine Runde liefe mehr
+        rat = self.mob()
+        with patch("world.kampf.CombatManager"):
+            self.assertEqual(kampf.start_attack(self.char1, rat), "")
+            self.char1.move_to(self.room2, quiet=True)
+            self.assertIsNone(self.char1.db.combat_target)
+            self.assertFalse(self.round())
+            self.char1.move_to(self.room1, quiet=True)
+            self.assertEqual(kampf.start_attack(self.char1, rat), "")
+            self.assertEqual(self.char1.db.combat_target, rat)
+
+    def test_who_logs_out_stops_attacking(self):
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        self.char1.at_post_unpuppet(self.account)
+        self.assertIsNone(self.char1.db.combat_target)
+
+    def test_a_target_without_a_running_fight_can_be_attacked_again(self):
+        # nach einem Neustart oder einem ausgelaufenen Takt bleibt das Ziel
+        # an der Figur stehen; der Angriff beginnt dann neu
+        rat = self.mob()
+        self.char1.db.combat_target = rat
+        self.assertEqual(kampf.start_attack(self.char1, rat), "")
+        self.assertTrue(self.room1.scripts.get(kampf.MANAGER_KEY))
+        self.assertEqual(kampf.start_attack(self.char1, rat), "Du greifst die Ratte schon an.")
+        self.room1.scripts.get(kampf.MANAGER_KEY)[0].delete()
+
     def test_bow_only_until_pressed(self):
         rat = self.mob()
         self.give("KURZBOGEN")

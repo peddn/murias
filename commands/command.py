@@ -10,6 +10,22 @@ from evennia.commands.command import Command as BaseCommand
 # from evennia import default_cmds
 
 
+def first_of_same(found):
+    """
+    Macht aus dem Ergebnis einer Suche mit `stacked=1` ein einzelnes Ding.
+
+    Args:
+        found (Object, list or None): Was `search` geliefert hat.
+
+    Returns:
+        Object or None: Das Ding, bei mehreren gleichen das erste.
+
+    """
+    if isinstance(found, (list, tuple)):
+        return found[0] if found else None
+    return found
+
+
 class Command(BaseCommand):
     """
     Base command (you may see this if a child command had no help text defined)
@@ -30,7 +46,24 @@ class Command(BaseCommand):
     #     - at_post_cmd(): Extra actions, often things done after
     #         every command, like prompts.
     #
-    pass
+
+    def find(self, name, **kwargs):
+        """
+        Sucht wie `caller.search`, nimmt aber von mehreren gleichen Dingen
+        das erste, statt nach einer Nummer zu fragen: Bei zwei Broten isst
+        `iss brot` eines davon. Verschiedene Dinge, auf die der Name passt,
+        bleiben eine Rückfrage.
+
+        Args:
+            name (str): Wie der Spieler das Ding genannt hat.
+            **kwargs: Wie bei `search`.
+
+        Returns:
+            Object or None: Das Ding; None, wenn die Suche nichts ergab (der
+            Spieler hat die Meldung dazu schon bekommen).
+
+        """
+        return first_of_same(self.caller.search(name, stacked=1, **kwargs))
 
 
 # -------------------------------------------------------------

@@ -672,7 +672,11 @@ class TestPlaces(EnterWilderness, BaseEvenniaCommandTest):
         self.assertIsInstance(market, PlaceRoom)
         self.assertEqual(market.xyz, (2, 2, "furtheim"))
         self.assertEqual(market.get_detail("brunnen"), "Ein achteckiges Becken aus grauem Stein.")
-        self.assertEqual(self.problems, [])
+        # geladen sind hier nur die Orte aus `places.py`; die Zugänge zu den
+        # Geburtsstätten und zur Baumbar melden deshalb fehlende Räume
+        missing = [text for text in self.problems if "furtheim" in text or "wachturm" in text]
+        self.assertEqual(missing, [])
+        self.assertEqual(len(self.problems), 3)
         # die Orte der Testwelt sind in Ordnung
         self.assertEqual(check_areas(), [])
         self.assertIsInstance(market, GermanObjectMixin)
@@ -803,6 +807,18 @@ class TestPlaces(EnterWilderness, BaseEvenniaCommandTest):
 
     def test_nobody_can_be_placed_on_a_gate(self):
         self.call(commands.CmdEnterWild(), "nereid = 18,7", "Das Feld (18, 7) kann man nicht")
+
+    def test_find_place_room_goes_by_coordinates(self):
+        from .places import find_place_room
+
+        self.assertEqual(find_place_room((2, 2, "furtheim")), self.place(2, 2))
+        self.assertIsNone(find_place_room((9, 9, "furtheim")))
+        self.assertIsNone(find_place_room((0, 0, "gibt_es_nicht")))
+        # auch ein Raum mit eigener Klasse, gleich ob ihr Modul schon geladen
+        # war, als gesucht wurde
+        room = self.place(1, 3)
+        room.swap_typeclass("world.testhilfe_raeume.probe.Probenraum", clean_attributes=False)
+        self.assertEqual(find_place_room((1, 3, "furtheim")).id, room.id)
 
     def test_sync_portals_is_repeatable(self):
         before = GateExit.objects.count()

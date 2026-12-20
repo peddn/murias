@@ -7,13 +7,15 @@ Tests für Ausrüstung: die Gegenstände (`typeclasses/gear.py`,
 
 """
 
+import re
+
 from django.test import SimpleTestCase
 
 from evennia.contrib.base_systems.german.german import named
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.ausruestung import CmdAusruestung, CmdEntferne, CmdRueste, parse_rueste
-from typeclasses.gear import Armour, Gear, Shield, Weapon
+from typeclasses.gear import Armour, Clothing, Gear, Shield, Weapon
 
 from . import prototypes, regeln
 from .testhilfe import NeutralTexts, listen, spawn_at
@@ -68,8 +70,8 @@ class TestPrototypes(SimpleTestCase):
     def test_every_piece_is_well_formed(self):
         gear = self.gear()
         armour = [name for name, value in gear.items() if value["typeclass"].endswith("Armour")]
-        # 17 Waffen und Schilde, dazu Axt und Spitzhacke als Werkzeug
-        self.assertEqual(len(gear) - len(armour), 19)
+        # 17 Waffen und Schilde, Axt und Spitzhacke als Werkzeug, der Kittel
+        self.assertEqual(len(gear) - len(armour), 20)
         for name, prototype in gear.items():
             with self.subTest(prototype=name):
                 self.assertIn(prototype["gender"], ("m", "f", "n"))
@@ -80,6 +82,9 @@ class TestPrototypes(SimpleTestCase):
                 if prototype["typeclass"].endswith("Armour"):
                     self.assertIn(prototype["slot_type"], regeln.ZONES)
                     self.assertIn(prototype["armour_points"], regeln.ARMOUR_GRADES.values())
+                    self.assertTrue(prototype["desc"])
+                elif prototype["typeclass"].endswith("Clothing"):
+                    self.assertIn(prototype["slot_type"], regeln.CLOTHING_SLOTS)
                     self.assertTrue(prototype["desc"])
                 else:
                     regeln.parse_dice(prototype["damage"])
@@ -118,7 +123,9 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
     def slots(self):
         """Die Plätze von `char1`, Name zu Namen des Stücks oder None."""
         return {
-            name: slot["item"] and slot["item"].key for name, slot in self.char1.db.slots.items()
+            name: slot["item"] and slot["item"].key
+            for name, slot in self.char1.db.slots.items()
+            if not name.startswith(regeln.CLOTHING_PREFIX)
         }
 
     def test_spawned_gear(self):
@@ -308,18 +315,49 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.equipped(), [])
         self.assertEqual(len(self.char1.contents), 2)
 
+    def test_clothing_is_worn_under_armour(self):
+        # Kleidung ist etwas anderes als Rüstung: beides an derselben Zone
+        shirt, armour = self.give("KITTEL", "LEDER_TORSO")
+        self.assertIsInstance(shirt, Clothing)
+        self.assertEqual((shirt.slot_type, shirt.material), ("kleidung_torso", "stoff"))
+        self.call(CmdRueste(), "kittel aus", "Du ziehst den Kittel an.")
+        self.call(CmdRueste(), "lederwams aus", "Du legst das Lederwams an.")
+        self.assertEqual(self.char1.equipped(), [armour, shirt])
+        self.assertEqual(self.char1.equipped("kleidung_torso"), [shirt])
+        # Kleidung schützt nicht
+        self.assertEqual(self.char1.armour_at("torso"), armour.armour_points)
+        # nur ein Stück je Platz
+        second = self.give("KITTEL")
+        self.assertEqual(self.char1.equip(second), "Dort trägst du schon etwas.")
+        text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))
+        self.assertIn("Kleidung Torso: ein Kittel", text)
+        self.call(CmdEntferne(), "kittel", "Du ziehst den Kittel aus.")
+        self.assertEqual(self.char1.equipped(), [armour])
+
+    def test_old_characters_get_the_clothing_slots(self):
+        slots = dict(self.char1.db.slots)
+        for name in regeln.CLOTHING_SLOTS:
+            del slots[name]
+        armour = self.give("LEDER_TORSO")
+        slots["torso"] = {"type": "torso", "item": armour}
+        self.char1.db.slots = slots
+        self.assertTrue(self.char1.ensure_slots())
+        self.assertEqual(list(self.char1.db.slots), list(regeln.DEFAULT_SLOTS))
+        self.assertEqual(self.char1.equipped(), [armour])
+
     def test_ausruestung(self):
         great, armour = self.give("ZWEIHAENDER", "LEDER_TORSO")
-        text = self.call(CmdAusruestung(), "")
+        text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))
         self.assertIn("Haupthand: nichts", text)
+        self.assertIn("Kleidung Torso: nichts", text)
         self.char1.equip(great)
         self.char1.equip(armour)
-        text = self.call(CmdAusruestung(), "")
+        text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))
         self.assertIn("Haupthand: ein Zweihänder", text)
         self.assertIn("Nebenhand: ein Zweihänder", text)
         piece = armour.get_numbered_name(1, self.char1, return_string=True)
-        self.assertIn(f"Torso:     {piece} (Rüstung 2)", text)
-        self.assertIn("Kopf:      nichts", text)
+        self.assertIn(f"Torso: {piece} (Rüstung 2)", text)
+        self.assertIn("Kopf: nichts", text)
 
     def test_ruined_gear_is_no_gear(self):
         armour, shield, sword = self.give("LEDER_TORSO", "MITTLERER_SCHILD", "KRUMMSCHWERT")

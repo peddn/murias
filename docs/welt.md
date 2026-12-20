@@ -7,6 +7,24 @@ die Erzählung, nicht die Technik; Plan und Stand des Bauens stehen in
 Alles hier stammt vom Besitzer. Was noch nicht im Spiel ist, ist als
 **geplant** markiert.
 
+## Der Anfang
+
+*Notiert am 20.12.2026. Im Spiel sind die Geburtsstätten (je ein
+Platzhalter-Raum), der Start mit Kittel und zwei Broten und der Zugang
+zur Baumbar; Beeren, Pilze, Tiere und Gildenmeister fehlen noch.*
+
+Für jedes Volk gibt es eine Geburtsstätte, die mit dem Kontinent der
+Wildnis verbunden ist. Eine neue Figur beginnt dort mit einem
+Kleidungsstück und etwas Nahrung, ohne Waffe, Rüstung und Geld. In der
+Wildnis wachsen Beerenbüsche und im Wald Pilze, die jeder sammeln kann.
+Die Gildenmeister stehen an ausgewählten Plätzen in der Wildnis. Die
+Baumbar ist aus der Wildnis erreichbar.
+
+**Offen:** wie die Geburtsstätten aussehen und wo sie, die Baumbar und
+die Gildenmeister endgültig liegen. Die Platzhalter: Menschen bei
+(12, 4) westlich von Furtheim, Elfen bei (30, 17) im Düsterwald, die
+Baumbar bei (34, 13) am Südrand des Waldes.
+
 ## Die Baumbar
 
 *Notiert am 08.12.2026. Im Spiel gibt es bisher einen einzigen
