@@ -23,6 +23,9 @@ ARTEN = {
     "erz": {"known": "Hier steht Erz an: {liste}.", "unknown": "Das Gestein hier ist rau."},
     "kraut": {"known": "Hier wachsen Kräuter: {liste}.", "unknown": "Hier wächst Grünzeug."},
     "gemuese": {"known": "Hier wächst Essbares: {liste}.", "unknown": "Hier wachsen Pflanzen."},
+    # freie Vorkommen, die jeder erkennt und mit `sammle` sammelt
+    "beeren": {"known": "Hier wachsen Beeren: {liste}.", "unknown": "Hier steht ein Busch."},
+    "pilze": {"known": "Hier wachsen Pilze: {liste}.", "unknown": "Hier wächst etwas am Boden."},
 }
 
 

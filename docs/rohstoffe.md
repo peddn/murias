@@ -182,6 +182,14 @@ Werkzeug und Werkstätten gibt es vorerst nur mit `spawn` oder im Editor.
 Die Schneider haben noch keine eigene Quelle: Stoff fehlt, Leder kommt
 von der Jägergilde (offen).
 
+## Freie Nahrung
+
+In der Wildnis wachsen Beerenbüsche (auf Wiese) und Pilze (im Wald). Sie
+gehören keiner Gilde: Jeder sieht sie und sammelt sie mit `sammle beeren`
+oder `sammle pilze`, ohne Probe und ohne Werkzeug (entschieden,
+20.12.2026). Wo und wie viele wachsen, steht in
+`world/nereid/bestaende.py`; die Zahlen sind Vorlagen.
+
 ## Zerlegen
 
 `zerlege` darf nur, wer in der Gilde ist, die das Stück herstellt

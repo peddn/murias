@@ -459,9 +459,9 @@ for _name, _piece in _ARMOUR_PIECES.items():
     globals()[_name] = _armour_piece(*_piece)
 
 # ----------------------------------------------------------------------
-# Kleidung (`typeclasses.gear.Clothing`): schützt nicht und wird unter der
-# Rüstung derselben Zone getragen. Eine neue Figur beginnt mit einem
-# Kittel. Namen und Beschreibungen sind einfache, sachliche Texte; der
+# Kleidung und Schmuck (`typeclasses.gear.Clothing`): schützen nicht und
+# werden zusätzlich zur Rüstung getragen, an eigenen Plätzen
+# (`regeln.WEAR_SLOTS`). Eine neue Figur beginnt mit einem Kittel. Namen und Beschreibungen sind einfache, sachliche Texte; der
 # Besitzer überschreibt sie.
 # ----------------------------------------------------------------------
 
@@ -480,7 +480,45 @@ def _clothing(key, gender, plural, zone, desc):
     }
 
 
+def _jewellery(key, gender, plural, place, desc, material="eisen", ruined="zerbrochen"):
+    """Baut den Prototyp eines Schmuckstücks für Hals, Finger oder Handgelenk."""
+    return {
+        "typeclass": "typeclasses.gear.Clothing",
+        "key": key,
+        "gender": gender,
+        "plural": plural,
+        "slot_type": place,
+        "material": material,
+        "ruined_adjective": ruined,
+        "desc": desc,
+    }
+
+
+# Am Torso lassen sich zwei Kleidungsstücke tragen, etwa Kittel und Jacke.
 KITTEL = _clothing("Kittel", "m", "Kittel", "torso", "Ein einfacher Kittel aus Stoff. Kleidung.")
+JACKE = _clothing("Jacke", "f", "Jacken", "torso", "Eine einfache Jacke aus Stoff. Kleidung.")
+HOSE = _clothing("Hose", "f", "Hosen", "beine", "Eine einfache Hose aus Stoff. Kleidung.")
+MUETZE = _clothing("Mütze", "f", "Mützen", "kopf", "Eine einfache Mütze aus Stoff. Kleidung.")
+# Schmuck: bis zu zwei Ringe, zwei Bänder am Handgelenk, eines um den Hals.
+RING = _jewellery("Ring", "m", "Ringe", "finger", "Ein einfacher Ring aus Eisen. Schmuck.")
+ARMBAND = _jewellery(
+    "Armband",
+    "n",
+    "Armbänder",
+    "handgelenk",
+    "Ein einfaches Armband aus Stoff. Schmuck.",
+    material="stoff",
+    ruined="zerrissen",
+)
+HALSBAND = _jewellery(
+    "Halsband",
+    "n",
+    "Halsbänder",
+    "hals",
+    "Ein einfaches Halsband aus Stoff. Schmuck.",
+    material="stoff",
+    ruined="zerrissen",
+)
 
 # ----------------------------------------------------------------------
 # Beute, die Gegner zusätzlich zu ihrer Ausrüstung hinterlassen. Die
@@ -588,17 +626,18 @@ SPITZHACKE = _weapon(
 # ----------------------------------------------------------------------
 
 
-def _vorkommen(key, kind, guilds, yields, desc):
-    """Baut den Prototyp eines Vorkommens."""
+def _vorkommen(key, kind, guilds, yields, desc, gender="n", plural=None, amount=1):
+    """Baut den Prototyp eines Vorkommens; ohne Gilden ist es frei für alle."""
     return {
         "typeclass": "typeclasses.deposits.Deposit",
         "key": key,
-        "gender": "n",
-        "plural": key,
+        "gender": gender,
+        "plural": plural or key,
         "desc": desc,
         "kind": kind,
         "guilds": guilds,
         "yields": yields,
+        "amount": amount,
     }
 
 
@@ -630,6 +669,40 @@ KRAEUTERVORKOMMEN = _vorkommen(
 GEMUESEVORKOMMEN = _vorkommen(
     "Gemüsevorkommen", "gemuese", ["köche"], "GEMUESE", "Gemüse, das sich ernten lässt."
 )
+
+# Freie Nahrung in der Wildnis (Entscheidung des Besitzers, 20.12.2026):
+# Beerenbüsche und Pilze gehören keiner Gilde; jeder sammelt sie mit
+# `sammle`. Wo und wie viele wachsen, steht in `world/nereid/bestaende.py`.
+BEERENBUSCH = _vorkommen(
+    "Beerenbusch",
+    "beeren",
+    [],
+    "BEERE",
+    "Ein Busch mit reifen Beeren. Sie lassen sich sammeln.",
+    gender="m",
+    plural="Beerenbüsche",
+    amount=3,
+)
+PILZE = _vorkommen(
+    "Pilze", "pilze", [], "PILZ", "Essbare Pilze. Sie lassen sich sammeln.", amount=2
+)
+
+BEERE = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Beere",
+    "gender": "f",
+    "plural": "Beeren",
+    "desc": "Eine Beere. Stillt etwas Hunger.",
+    "nutrition": 6,
+}
+PILZ = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Pilz",
+    "gender": "m",
+    "plural": "Pilze",
+    "desc": "Ein essbarer Pilz. Stillt etwas Hunger.",
+    "nutrition": 10,
+}
 
 HOLZ = _ertrag("Holz", "n", "Hölzer", "holz", "Ein Stück Holz.")
 EISENERZ = _ertrag("Eisenerz", "n", "Eisenerze", "eisenerz", "Ein Brocken Eisenerz.")

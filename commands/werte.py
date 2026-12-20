@@ -51,7 +51,8 @@ class CmdSpielstand(Command):
             f"  Trefferpunkte: {hp.value} von {hp.max}   Magiepunkte: {mp.value} von {mp.max}",
             f"  In den Händen: {listed('hand')}",
             f"  Am Körper:     {listed(*regeln.ZONES)}",
-            f"  Kleidung:      {listed(*regeln.CLOTHING_SLOTS)}",
+            f"  Kleidung:      {listed(*regeln.CLOTHING_TYPES)}",
+            f"  Schmuck:       {listed(*regeln.JEWELLERY_TYPES)}",
         ]
         if stages := caller.need_stages():
             lines.append(f"  Hunger: {stages['food']}   Durst: {stages['water']}")

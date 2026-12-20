@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 508 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 523 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -296,15 +296,24 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
   Besitzers vom selben Tag). Geprüft durch die Tests und am
   Wegwerf-Server: eine Elfe erschaffen, in der Geburtsstätte stehen,
   nach Süden in die Wildnis, zur Baumbar laufen, hinein und hinaus.
-  - **Kleidung ist etwas anderes als Rüstung:** Jede Zone hat einen
-    zweiten Platz für ein Kleidungsstück, das man unter der Rüstung
-    derselben Zone trägt (`regeln.CLOTHING_SLOTS`, Klasse `Clothing` in
-    `typeclasses/gear.py`). `rüste … aus` zieht es an („Du ziehst den
-    Kittel an.“), `entferne` aus; `ausrüstung` und `spielstand` zeigen
-    es. Kleidung schützt nicht. Figuren von vorher bekommen die Plätze
-    beim nächsten Betreten des Spiels. Bisher gibt es nur den `KITTEL`.
-    Von Claude so gelesen: zwei Schichten je Zone, Kleidung und Rüstung;
-    mehrere Kleidungsstücke übereinander an derselben Zone gehen nicht.
+  - **Kleidung und Schmuck sind etwas anderes als Rüstung** und werden
+    zusätzlich getragen, an eigenen Plätzen (`regeln.WEAR_SLOTS`, Klasse
+    `Clothing` in `typeclasses/gear.py`): je ein Kleidungsstück an Kopf,
+    Armen und Beinen, **zwei am Torso** (etwa Kittel und Jacke), dazu
+    **zwei Ringe, zwei Bänder am Handgelenk und eines um den Hals**. Die
+    erste Fassung (ein Kleidungsstück je Zone) reichte dem Besitzer
+    nicht: Hose, Hemd und Jacke zugleich und Schmuck gingen nicht. Ein
+    Stück nimmt den ersten freien Platz seiner Art. `rüste … aus` zieht
+    Kleidung an und legt Schmuck an, `entferne` zieht aus oder legt ab;
+    von mehreren gleichen Stücken nimmt der Befehl eines, das noch frei
+    ist. `ausrüstung` zeigt von Kleidung und Schmuck nur, was getragen
+    wird; `spielstand` hat die Zeilen „Kleidung“ und „Schmuck“. Nichts
+    davon schützt oder wirkt. Figuren von vorher bekommen die Plätze beim
+    nächsten Betreten des Spiels. Vorlagen: `KITTEL`, `JACKE`, `HOSE`,
+    `MUETZE`, `RING`, `ARMBAND`, `HALSBAND`. Die Reihenfolge der
+    Schichten am Torso hat keine Bedeutung, und mehr als zwei Stücke dort
+    gehen nicht; weitere Plätze (Füße, Hände, Gürtel, Umhang) sind eine
+    Zeile in `regeln.WEAR_SLOTS`.
   - **Start ohne Ausrüstung:** Eine neue Figur trägt einen Kittel und
     hat zwei Brote, sonst nichts (`chargen.START_ITEMS`). Die Wahl der
     Startausrüstung im Menü ist entfernt.
@@ -331,12 +340,36 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
   - Evennias Contrib `clothing` wird nicht benutzt (geprüft am Code):
     ein zweites Trage-System, Befehle und Meldungen englisch und fest im
     Code, Zusammenstoß mit `german` bei „Du siehst“.
+- **Leben in der Wildnis, erster Teil – gebaut am 20.12.2026.** Geprüft
+  durch die Tests (`world/test_wildnis.py`) und am Wegwerf-Server: 30
+  Büsche und 15 Stellen mit Pilzen wuchsen, blieben über ein Neuladen
+  erhalten, Pilze gesammelt und gegessen.
+  - **Der Verwalter der Bestände kennt die Wildnis.** Ein Bestand der
+    Wildnis steht in der Welt selbst (`world/nereid/bestaende.py`,
+    gebaut mit `bestaende.wild_stock`); sein Revier ist ein Biom oder
+    eine Region der Karte. Gesetzt wird auf ein zufälliges Feld davon,
+    auf dem gerade kein Spieler steht. Zählen, Nachwachsen und das
+    Melden eines Todes sind dieselben wie in den Orten.
+  - **Freie Vorkommen:** Ein Vorkommen ohne Gilden sieht jeder
+    (`guild_member` in `server/conf/lockfuncs.py`), und jeder sammelt es
+    mit **`sammle`**, ohne Probe und Werkzeug. Es gibt mehrere Stücke
+    her (`amount`). `BEERENBUSCH` gibt drei Beeren (je 6 Sättigung),
+    `PILZE` zwei Pilze (je 10).
+  - **Das Feld zeigt, was dort wächst,** als Satz wie in den Orten
+    („Hier wachsen Pilze: Pilze.“). Vom Nachbarfeld aus sieht man es
+    nicht (Entscheidung des Besitzers).
+  - **Vorlage für die Dichte:** 30 Beerenbüsche auf Wiese (etwa einer je
+    15 Felder), 15 Stellen mit Pilzen im Wald (etwa eine je 8 Felder),
+    Nachwachsen nach 10 Minuten.
+  - Offen: Die Sätze „Hier wachsen Beeren: Beerenbusch.“ sind hölzern;
+    die Texte der Arten stehen in `world/vorkommen.py` und sind Sache
+    des Besitzers. Freies Trinken gibt es nicht; Getränke kauft man bei
+    Naldor.
 - **Noch nicht gebaut, entschieden am 20.12.2026:**
-  - In der Wildnis wachsen **Beerenbüsche**, im Wald **Pilze**:
-    kostenlose Nahrung, die jeder sammeln kann, mit `sammle beeren` und
-    `sammle pilze`.
   - **Schwache Tiere in der Wildnis**, die man mit der Faust töten kann,
-    um das erste Geld zu verdienen.
+    um das erste Geld zu verdienen. Sie können über denselben Verwalter
+    laufen. Zu klären: woraus das Geld kommt, denn `verwerte` ist der
+    Jägergilde vorbehalten.
   - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen
     (Platzhalter setzt Claude).
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
@@ -2039,7 +2072,10 @@ README des Contribs nennt sie als Voraussetzung.
   mit der Wildnis verbunden; Start nur mit einem Kleidungsstück und zwei
   Broten, ohne Waffe, Rüstung und Geld; Rückkehr nach dem Tod in die
   Geburtsstätte. Kleidung ist etwas anderes als Rüstung und wird
-  zusätzlich getragen. Beeren und Pilze als freie Nahrung (`sammle`),
+  zusätzlich getragen; es müssen mehrere Stücke zugleich gehen (Hose,
+  Hemd, Jacke) und Schmuck wie Ringe und Bänder. Bestände der Wildnis
+  laufen über den Verwalter der Bestände; was dort wächst, sieht man
+  nicht schon vom Nachbarfeld. Beeren und Pilze als freie Nahrung (`sammle`),
   schwache Tiere für das erste Geld, Gildenmeister und Baumbar in der
   Wildnis. Das Contrib `clothing` wird nicht benutzt.
 

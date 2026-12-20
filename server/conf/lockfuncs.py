@@ -33,7 +33,7 @@ lock functions from evennia.locks.lockfuncs.
 def guild_member(accessing_obj, accessed_obj, *args, **kwargs):
     """
     Wahr, wenn `accessing_obj` in einer der Gilden ist, die `accessed_obj`
-    in seinem Attribut `guilds` nennt. So sehen und finden nur Kenner ein
+    in seinem Attribut `guilds` nennt, oder wenn dort keine Gilde steht. So sehen und finden nur Kenner ein
     Vorkommen (`typeclasses/deposits.py`). Die Mitgliedschaft ist eine
     Marke in der Gruppe `gilde`.
 
@@ -53,6 +53,9 @@ def guild_member(accessing_obj, accessed_obj, *args, **kwargs):
     if hasattr(accessing_obj, "obj"):
         accessing_obj = accessing_obj.obj
     guilds = accessed_obj.attributes.get("guilds") or []
+    if not guilds:
+        # ein Vorkommen ohne Gilde ist frei: Jeder sieht und sammelt es
+        return True
     from world.regeln import GUILD_CATEGORY
 
     return any(accessing_obj.tags.has(guild, category=GUILD_CATEGORY) for guild in guilds)

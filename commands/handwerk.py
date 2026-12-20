@@ -7,8 +7,9 @@ benutzt; ein späteres Handwerk kann darauf aufbauen.
 """
 
 from evennia import CmdSet
-from evennia.contrib.base_systems.german.german import named
+from evennia.contrib.base_systems.german.german import named, numbered_names
 from evennia.prototypes.spawner import spawn
+from evennia.utils.utils import iter_to_str
 
 from typeclasses.corpse import Corpse
 from typeclasses.gear import Gear
@@ -218,6 +219,60 @@ class GatherCommand(Command):
         )
 
 
+class CmdSammle(Command):
+    """
+    Beeren, Pilze und anderes Freie sammeln
+
+    Verwendung:
+      sammle <was>
+
+    Sammelt, was frei wächst und keiner Gilde gehört: Beeren von einem
+    Busch, Pilze im Wald. Das kann jeder, ohne Werkzeug, und es gelingt
+    immer. Danach ist die Stelle leer; anderswo wächst Neues nach.
+
+    Beispiele:
+      sammle beeren
+      sammle pilze
+    """
+
+    key = "sammle"
+    aliases = ["sammel"]
+    locks = "cmd:all()"
+    help_category = "Allgemein"
+
+    def func(self):
+        """Sucht das freie Vorkommen und gibt seinen Ertrag."""
+        from typeclasses.deposits import Deposit
+        from world import bestaende
+
+        caller = self.caller
+        name = self.args.strip()
+        if not name:
+            self.msg("Was willst du sammeln?")
+            return
+        deposit = self.find(name, location=caller.location)
+        if not deposit:
+            return
+        if not isinstance(deposit, Deposit) or not deposit.is_free:
+            text = named(deposit, caller, case="akk")
+            self.msg(f"{text[:1].upper()}{text[1:]} kannst du nicht einfach sammeln.")
+            return
+        if caller.in_combat():
+            self.msg("Mitten im Kampf hast du dafür keine Hand frei.")
+            return
+        caller.spend("gather")
+        products = [spawn(deposit.yields)[0] for _ in range(max(deposit.amount, 1))]
+        # erst melden, dann löschen: Der Verwalter liest die Marke des Bestands
+        bestaende.note_death(deposit)
+        deposit.delete()
+        won = iter_to_str(numbered_names(products, caller, case="akk"), endsep=" und")
+        for product in products:
+            product.location = caller
+        self.msg(f"Du sammelst und erhältst {won}.")
+        text = named(caller, None)
+        caller.location.msg_contents(f"{text[:1].upper()}{text[1:]} sammelt etwas.", exclude=caller)
+
+
 class CmdHacke(GatherCommand):
     """
     Holz schlagen
@@ -302,5 +357,13 @@ class HandwerkCmdSet(CmdSet):
 
     def at_cmdset_creation(self):
         """Füllt das Set mit den Befehlen."""
-        for cmd in (CmdVerwerte, CmdZerlege, CmdHacke, CmdSchuerfe, CmdPfluecke, CmdErnte):
+        for cmd in (
+            CmdVerwerte,
+            CmdZerlege,
+            CmdSammle,
+            CmdHacke,
+            CmdSchuerfe,
+            CmdPfluecke,
+            CmdErnte,
+        ):
             self.add(cmd)

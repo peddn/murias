@@ -70,8 +70,9 @@ class TestPrototypes(SimpleTestCase):
     def test_every_piece_is_well_formed(self):
         gear = self.gear()
         armour = [name for name, value in gear.items() if value["typeclass"].endswith("Armour")]
-        # 17 Waffen und Schilde, Axt und Spitzhacke als Werkzeug, der Kittel
-        self.assertEqual(len(gear) - len(armour), 20)
+        # 17 Waffen und Schilde, Axt und Spitzhacke als Werkzeug, dazu 7 Stücke
+        # Kleidung und Schmuck
+        self.assertEqual(len(gear) - len(armour), 26)
         for name, prototype in gear.items():
             with self.subTest(prototype=name):
                 self.assertIn(prototype["gender"], ("m", "f", "n"))
@@ -84,7 +85,9 @@ class TestPrototypes(SimpleTestCase):
                     self.assertIn(prototype["armour_points"], regeln.ARMOUR_GRADES.values())
                     self.assertTrue(prototype["desc"])
                 elif prototype["typeclass"].endswith("Clothing"):
-                    self.assertIn(prototype["slot_type"], regeln.CLOTHING_SLOTS)
+                    self.assertIn(
+                        prototype["slot_type"], {**regeln.CLOTHING_TYPES, **regeln.JEWELLERY_TYPES}
+                    )
                     self.assertTrue(prototype["desc"])
                 else:
                     regeln.parse_dice(prototype["damage"])
@@ -125,7 +128,7 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         return {
             name: slot["item"] and slot["item"].key
             for name, slot in self.char1.db.slots.items()
-            if not name.startswith(regeln.CLOTHING_PREFIX)
+            if name not in regeln.WEAR_SLOTS
         }
 
     def test_spawned_gear(self):
@@ -326,17 +329,44 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         self.assertEqual(self.char1.equipped("kleidung_torso"), [shirt])
         # Kleidung schützt nicht
         self.assertEqual(self.char1.armour_at("torso"), armour.armour_points)
-        # nur ein Stück je Platz
-        second = self.give("KITTEL")
-        self.assertEqual(self.char1.equip(second), "Dort trägst du schon etwas.")
+        # am Torso zwei Kleidungsstücke, etwa Kittel und Jacke; ein drittes nicht
+        jacket, trousers, third = self.give("JACKE", "HOSE", "KITTEL")
+        self.call(
+            CmdRueste(), "jacke und hose aus", "Du ziehst die Jacke an.|Du ziehst die Hose an."
+        )
+        self.assertEqual(self.char1.equip(third), "Dort trägst du schon etwas.")
+        self.assertEqual(self.char1.equipped("kleidung_torso"), [shirt, jacket])
         text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))
         self.assertIn("Kleidung Torso: ein Kittel", text)
+        self.assertIn("Kleidung Torso, darüber: eine Jacke", text)
+        self.assertIn("Kleidung Beine: eine Hose", text)
+        self.assertNotIn("Kleidung Kopf", text)
         self.call(CmdEntferne(), "kittel", "Du ziehst den Kittel aus.")
-        self.assertEqual(self.char1.equipped(), [armour])
+        self.assertEqual(self.char1.equipped(), [armour, jacket, trousers])
+
+    def test_jewellery(self):
+        # zwei Ringe, zwei Bänder am Handgelenk, eines um den Hals
+        first, second, third, band, collar = self.give(
+            "RING", "RING", "RING", "ARMBAND", "HALSBAND"
+        )
+        self.assertTrue(first.is_jewellery)
+        # von mehreren gleichen nimmt der Befehl eines, das noch frei ist
+        self.call(CmdRueste(), "ring aus", "Du legst den Ring an.")
+        self.call(CmdRueste(), "ring aus", "Du legst den Ring an.")
+        self.call(CmdRueste(), "ring aus", "Dort trägst du schon etwas.")
+        self.assertEqual(len(self.char1.equipped("finger")), 2)
+        self.assertEqual(self.char1.equip(third), "Dort trägst du schon etwas.")
+        self.call(CmdRueste(), "armband aus", "Du legst das Armband an.")
+        self.call(CmdRueste(), "halsband aus", "Du legst das Halsband an.")
+        text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))
+        self.assertEqual(text.count("Finger: ein Ring"), 2)
+        self.assertIn("Handgelenk: ein Armband", text)
+        self.assertIn("Hals: ein Halsband", text)
+        self.call(CmdEntferne(), "halsband", "Du legst das Halsband ab.")
 
     def test_old_characters_get_the_clothing_slots(self):
         slots = dict(self.char1.db.slots)
-        for name in regeln.CLOTHING_SLOTS:
+        for name in regeln.WEAR_SLOTS:
             del slots[name]
         armour = self.give("LEDER_TORSO")
         slots["torso"] = {"type": "torso", "item": armour}
@@ -349,7 +379,7 @@ class TestGear(NeutralTexts, EvenniaCommandTest):
         great, armour = self.give("ZWEIHAENDER", "LEDER_TORSO")
         text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))
         self.assertIn("Haupthand: nichts", text)
-        self.assertIn("Kleidung Torso: nichts", text)
+        self.assertIn("Kleidung und Schmuck: nichts", text)
         self.char1.equip(great)
         self.char1.equip(armour)
         text = re.sub(" +", " ", self.call(CmdAusruestung(), ""))

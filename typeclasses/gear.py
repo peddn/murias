@@ -121,19 +121,26 @@ class Shield(Weapon):
 
 class Clothing(Gear):
     """
-    Ein Kleidungsstück für eine Zone des Körpers. Es schützt nicht und
-    belegt einen eigenen Platz: Man trägt es unter der Rüstung derselben
-    Zone.
+    Ein Kleidungsstück oder ein Schmuckstück. Es schützt nicht und belegt
+    einen eigenen Platz, zusätzlich zur Rüstung (`regeln.WEAR_SLOTS`): Am
+    Torso lassen sich zwei Kleidungsstücke tragen, dazu zwei Ringe, zwei
+    Bänder am Handgelenk und etwas um den Hals.
 
     Attribute:
-        slot_type (str): Der Platz, an dem es getragen wird:
-            `regeln.CLOTHING_PREFIX` und die Zone, etwa "kleidung_torso".
+        slot_type (str): Die Art des Platzes: für Kleidung
+            `regeln.CLOTHING_PREFIX` und die Zone, etwa "kleidung_torso";
+            für Schmuck "hals", "finger" oder "handgelenk".
 
     """
 
     slot_type = AttributeProperty(f"{regeln.CLOTHING_PREFIX}torso")
     material = AttributeProperty("stoff")
     ruined_adjective = AttributeProperty("zerrissen")
+
+    @property
+    def is_jewellery(self):
+        """Ob es Schmuck ist; den legt man an, Kleidung zieht man an."""
+        return self.slot_type in regeln.JEWELLERY_TYPES
 
 
 class Armour(Gear):

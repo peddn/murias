@@ -1,0 +1,224 @@
+"""
+Tests für das Leben in der Wildnis: Bestände auf Feldern der Karte
+(`world/bestaende.py`, `world/nereid/bestaende.py`), freie Vorkommen und
+der Befehl `sammle` (`commands/handwerk.py`).
+
+    evennia test --settings settings.py world
+
+"""
+
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+from evennia.contrib.grid import wilderness
+from evennia.utils import create
+from evennia.utils.search import search_tag
+from evennia.utils.test_resources import EvenniaCommandTest
+
+from commands.handwerk import CmdSammle
+from commands.versorgung import CmdIss
+from typeclasses.deposits import Deposit
+
+from . import bestaende, prototypes, vorkommen
+from .nereid import bestaende as nereid_bestaende
+from .testhilfe import NeutralTexts, spawn_at
+from .wildlands.rooms import WildlandsMapProvider
+from .wildlands.world import get_world
+
+WORLD_PATH = "world.nereid"
+
+
+class TestWildRules(SimpleTestCase):
+    """Regeln und Felder, ohne Datenbank."""
+
+    def test_wild_stock(self):
+        self.assertEqual(
+            bestaende.wild_stock("beeren", "BEERENBUSCH", "nereid", 30, 600, biome="grass"),
+            {
+                "key": "wild_nereid_beeren",
+                "prototype": "BEERENBUSCH",
+                "count": 30,
+                "delay": 600,
+                "territory": None,
+                "rooms": [],
+                "fixed": False,
+                "wild": {"name": "nereid", "biome": "grass", "region": None},
+            },
+        )
+
+    def test_wild_fields_follow_biome_and_region(self):
+        world = get_world(WORLD_PATH)
+        grass = bestaende.wild_fields(world, biome="grass")
+        forest = bestaende.wild_fields(world, biome="forest")
+        self.assertTrue(grass and forest)
+        self.assertFalse(set(grass) & set(forest))
+        for field in grass:
+            self.assertEqual(world.get_biome(field).key, "grass")
+        dark = bestaende.wild_fields(world, region="duesterwald")
+        self.assertTrue(dark)
+        for field in dark:
+            self.assertEqual(world.get_region(field).key, "duesterwald")
+        # beides zusammen: nur der Wald in der Region
+        both = bestaende.wild_fields(world, biome="forest", region="duesterwald")
+        self.assertEqual(set(both), set(forest) & set(dark))
+        # nie auf Mauern, Toren oder Feldern, die es nicht gibt
+        for field in bestaende.wild_fields(world):
+            self.assertTrue(world.is_valid(field))
+            self.assertFalse(world.get_biome(field).is_portal)
+        self.assertEqual(bestaende.wild_fields(world, biome="gibt_es_nicht"), [])
+
+    def test_the_stocks_of_nereid(self):
+        world = get_world(WORLD_PATH)
+        keys = [rule["key"] for rule in nereid_bestaende.RULES]
+        self.assertEqual(keys, ["wild_nereid_beeren", "wild_nereid_pilze"])
+        for rule in nereid_bestaende.RULES:
+            with self.subTest(rule=rule["key"]):
+                prototype = getattr(prototypes, rule["prototype"])
+                # freie Vorkommen: keine Gilde, ein essbarer Ertrag, eine Art mit Sätzen
+                self.assertEqual(prototype["guilds"], [])
+                self.assertIn(prototype["kind"], vorkommen.ARTEN)
+                self.assertGreater(getattr(prototypes, prototype["yields"])["nutrition"], 0)
+                fields = bestaende.wild_fields(
+                    world, **{key: value for key, value in rule["wild"].items() if key != "name"}
+                )
+                self.assertGreater(len(fields), rule["count"])
+
+    def test_the_manager_reads_the_stocks_of_the_wilderness(self):
+        with patch("world.bestaende.map_modules", return_value=[]):
+            rules = bestaende.collect_rules()
+        self.assertEqual(rules, nereid_bestaende.RULES)
+
+
+class TestWildStocks(NeutralTexts, EvenniaCommandTest):
+    """Bestände, freie Vorkommen und `sammle` in der Wildnis, mit Datenbank."""
+
+    def setUp(self):
+        super().setUp()
+        wilderness.create_wilderness(name="nereid", mapprovider=WildlandsMapProvider(WORLD_PATH))
+        self.world = get_world(WORLD_PATH)
+        # der Verwalter sieht gleich beim Anlegen einmal nach; hier soll er
+        # dabei die Bestände von Nereid nicht setzen
+        with patch("world.bestaende.collect_rules", return_value=[]):
+            self.manager = create.create_script(bestaende.Bestaende, key="bestaende_probe")
+        self.grass = bestaende.wild_fields(self.world, biome="grass")[0]
+
+    def field_of(self, obj):
+        """Das Feld der Wildnis, auf dem etwas steht."""
+        script = wilderness.WildernessScript.objects.get(db_key="nereid")
+        return tuple(script.itemcoordinates[obj])
+
+    def enter(self, coordinates, who=None):
+        """Stellt eine Figur auf ein Feld der Wildnis."""
+        wilderness.enter_wilderness(who or self.char1, coordinates=coordinates, name="nereid")
+
+    def bush(self):
+        """Ein Beerenbusch auf dem Feld von `char1`."""
+        self.enter(self.grass)
+        bush = spawn_at("BEERENBUSCH", None)
+        wilderness.enter_wilderness(bush, coordinates=self.grass, name="nereid")
+        return bush
+
+    def test_the_manager_fills_the_wilderness(self):
+        rule = bestaende.wild_stock("probe", "BEERENBUSCH", "nereid", 5, 600, biome="grass")
+        placed = bestaende.tick(self.manager, now=100, rules=[rule])
+        self.assertEqual(placed, [rule["key"]] * 5)
+        bushes = search_tag(rule["key"], category=bestaende.TAG_CATEGORY)
+        self.assertEqual(len(bushes), 5)
+        for bush in bushes:
+            self.assertIsInstance(bush, Deposit)
+            self.assertEqual(self.world.get_biome(self.field_of(bush)).key, "grass")
+        # die Sollzahl ist erreicht
+        self.assertEqual(bestaende.tick(self.manager, now=200, rules=[rule]), [])
+
+    def test_nothing_grows_where_a_player_stands(self):
+        rule = bestaende.wild_stock("probe", "BEERENBUSCH", "nereid", 1, 600, biome="grass")
+        here, there = bestaende.wild_fields(self.world, biome="grass")[:2]
+        self.enter(here)
+        with patch("world.bestaende.wild_fields", return_value=[here, there]):
+            with patch.object(type(self.char1), "has_account", True):
+                for _ in range(5):
+                    bush = bestaende.place_wild(rule)
+                    self.assertEqual(self.field_of(bush), there)
+                    bush.delete()
+                # steht überall jemand, wächst nichts
+                with patch("world.bestaende.wild_fields", return_value=[here]):
+                    self.assertIsNone(bestaende.place_wild(rule))
+
+    def test_a_field_that_cannot_be_entered_leaves_nothing_behind(self):
+        rule = bestaende.wild_stock("probe", "BEERENBUSCH", "nereid", 1, 600)
+        before = Deposit.objects.count()
+        with patch("world.bestaende.wild_fields", return_value=[(-5, -5)]):
+            self.assertIsNone(bestaende.place_wild(rule))
+        self.assertEqual(Deposit.objects.count(), before)
+
+    def test_without_the_wilderness_nothing_is_placed(self):
+        rule = bestaende.wild_stock("beeren", "BEERENBUSCH", "gibt_es_nicht", 1, 600)
+        self.assertIsNone(bestaende.place_wild(rule))
+
+    def test_the_field_shows_what_grows_there(self):
+        self.bush()
+        text = self.char1.location.return_appearance(self.char1)
+        self.assertIn("Hier wachsen Beeren: Beerenbusch.", text)
+        # das Vorkommen steht nicht noch einmal unter "Du siehst"
+        self.assertNotIn("Du siehst", text)
+        self.assertNotIn("You see", text)
+
+    def test_sammle(self):
+        bush = self.bush()
+        self.manager.key = bestaende.MANAGER
+        self.call(CmdSammle(), "", "Was willst du sammeln?")
+        self.call(CmdSammle(), "beeren", "Du sammelst und erhältst drei Beeren.")
+        self.assertFalse(bush.pk)
+        self.assertEqual([obj.key for obj in self.char1.contents], ["Beere"] * 3)
+        self.call(CmdSammle(), "beeren", "Kann 'beeren' nicht finden.")
+        # essbar, ohne Gilde
+        self.char1.need("food").current = 10
+        self.call(CmdIss(), "beere", "Du isst die Beere.")
+        self.assertEqual(len(self.char1.contents), 2)
+
+    def test_sammle_regrows_through_the_manager(self):
+        rule = bestaende.wild_stock("probe", "BEERENBUSCH", "nereid", 1, 600, biome="grass")
+        self.enter(self.grass)
+        with patch("world.bestaende.wild_fields", return_value=[self.grass]):
+            bestaende.tick(self.manager, now=100, rules=[rule])
+        with patch("world.bestaende.get_manager", return_value=self.manager):
+            with patch("world.bestaende.collect_rules", return_value=[rule]):
+                with patch("world.bestaende.time.time", return_value=100):
+                    self.call(CmdSammle(), "beerenbusch", "Du sammelst und erhältst drei Beeren.")
+        self.assertEqual(self.manager.db.waiting, {rule["key"]: [700]})
+        # vor der Wartezeit wächst nichts nach, danach schon
+        self.assertEqual(bestaende.tick(self.manager, now=600, rules=[rule]), [])
+        self.assertEqual(bestaende.tick(self.manager, now=700, rules=[rule]), [rule["key"]])
+
+    def test_mushrooms(self):
+        self.enter(self.grass)
+        patch_field = wilderness.enter_wilderness
+        mushrooms = spawn_at("PILZE", None)
+        patch_field(mushrooms, coordinates=self.grass, name="nereid")
+        self.assertIn(
+            "Hier wachsen Pilze: Pilze.", self.char1.location.return_appearance(self.char1)
+        )
+        self.call(CmdSammle(), "pilze", "Du sammelst und erhältst zwei Pilze.")
+
+    def test_only_free_deposits_can_be_gathered_like_that(self):
+        self.enter(self.grass)
+        herbs = spawn_at("KRAEUTERVORKOMMEN", None)
+        wilderness.enter_wilderness(herbs, coordinates=self.grass, name="nereid")
+        # wer nicht in der Gilde ist, findet es gar nicht
+        self.call(CmdSammle(), "kräutervorkommen", "Kann 'kräutervorkommen' nicht finden.")
+        self.char1.tags.add("alchemisten", category="gilde")
+        self.call(
+            CmdSammle(),
+            "kräutervorkommen",
+            "Das Kräutervorkommen kannst du nicht einfach sammeln.",
+        )
+        stone = spawn_at("EDELSTEIN", None)
+        wilderness.enter_wilderness(stone, coordinates=self.grass, name="nereid")
+        self.call(CmdSammle(), "edelstein", "Den Edelstein kannst du nicht einfach sammeln.")
+
+    def test_everyone_sees_a_free_deposit(self):
+        bush = self.bush()
+        self.assertTrue(bush.is_free)
+        self.assertTrue(bush.access(self.char1, "view"))
+        self.assertTrue(bush.access(self.char1, "search"))
+        self.assertFalse(bush.access(self.char1, "get"))

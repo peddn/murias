@@ -201,8 +201,11 @@ class TestCollect(EvenniaTestCase):
             "baumbar_keller": {"module_path": "world.nereid.baumbar"},
             "furtheim": {"module_path": "world.nereid.places"},
         }
+        from world.nereid import bestaende as wild
+
+        # dazu die Bestände der Wildnis, die in der Welt selbst stehen
         with patch("world.nereid.baumbar.RULES", [rule()]):
-            self.assertEqual(bestaende.collect_rules(), [rule()])
+            self.assertEqual(bestaende.collect_rules(), [rule(), *wild.RULES])
 
 
 class TestTheTick(SimpleTestCase):

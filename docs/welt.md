@@ -10,8 +10,9 @@ Alles hier stammt vom Besitzer. Was noch nicht im Spiel ist, ist als
 ## Der Anfang
 
 *Notiert am 20.12.2026. Im Spiel sind die Geburtsstätten (je ein
-Platzhalter-Raum), der Start mit Kittel und zwei Broten und der Zugang
-zur Baumbar; Beeren, Pilze, Tiere und Gildenmeister fehlen noch.*
+Platzhalter-Raum), der Start mit Kittel und zwei Broten, der Zugang zur
+Baumbar und Beerenbüsche und Pilze; Tiere und Gildenmeister fehlen
+noch.*
 
 Für jedes Volk gibt es eine Geburtsstätte, die mit dem Kontinent der
 Wildnis verbunden ist. Eine neue Figur beginnt dort mit einem

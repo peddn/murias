@@ -31,12 +31,22 @@ class Deposit(ObjectParent, DefaultObject):
         guilds (list): Die Gilden, die es sehen und sammeln dürfen,
             Schlüssel von `regeln.GUILDS`.
         yields (str): Der Prototyp des Stücks, das beim Sammeln entsteht.
+        amount (int): Wie viele Stücke es hergibt.
+
+    Ein Vorkommen ohne Gilden ist **frei** (Beerenbusch, Pilze): Jeder
+    sieht es und sammelt es mit `sammle`, ohne Probe und ohne Werkzeug.
 
     """
 
     kind = AttributeProperty("")
     guilds = AttributeProperty([])
     yields = AttributeProperty("")
+    amount = AttributeProperty(1)
+
+    @property
+    def is_free(self):
+        """Ob es keiner Gilde gehört und jeder es sammeln darf."""
+        return not self.guilds
 
     def at_object_creation(self):
         """
