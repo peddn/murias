@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 523 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 526 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -365,11 +365,25 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     die Texte der Arten stehen in `world/vorkommen.py` und sind Sache
     des Besitzers. Freies Trinken gibt es nicht; Getränke kauft man bei
     Naldor.
+- **Das erste Geld: schwache Kobolde im Wald – gebaut am 20.12.2026**
+  (Entscheidung des Besitzers: Tiere tragen kein Lapis, Kobolde schon;
+  es muss eine sehr schwache Sorte geben, die man mit Fäusten schafft).
+  Geprüft durch die Tests und am Wegwerf-Server: eine Elfe ohne Waffe
+  und Rüstung besiegte einen Kobold in sieben Runden, verlor drei
+  Trefferpunkte und plünderte 8 Lapis.
+  - `Kobold` in `typeclasses/mobs.py` (Prototyp `KOBOLD`): 4
+    Trefferpunkte, Nahkampf 20 %, Ausweichen 10 %, Hieb 1W2, greift
+    nicht von selbst an, 3 Erfahrung, immer 3 bis 8 Lapis in der Leiche.
+    Er ist kein Tier: Es gibt nichts zu verwerten.
+  - Bestand in `world/nereid/bestaende.py`: zehn Kobolde im Wald, Ersatz
+    nach 5 Minuten. Alle Zahlen sind Vorlagen.
+  - Leichen in der Wildnis bleiben auf ihrem Feld und lassen sich dort
+    plündern (geprüft).
+  - Der Text des Kobolds in `world/gegnertexte.py` ist eine sachliche
+    Vorlage ohne Raummeldungen.
+  - Offen: stärkere Sorten von Kobolden; schwache Tiere ohne Geld gibt
+    es in der Wildnis noch nicht.
 - **Noch nicht gebaut, entschieden am 20.12.2026:**
-  - **Schwache Tiere in der Wildnis**, die man mit der Faust töten kann,
-    um das erste Geld zu verdienen. Sie können über denselben Verwalter
-    laufen. Zu klären: woraus das Geld kommt, denn `verwerte` ist der
-    Jägergilde vorbehalten.
   - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen
     (Platzhalter setzt Claude).
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
@@ -2076,8 +2090,9 @@ README des Contribs nennt sie als Voraussetzung.
   Hemd, Jacke) und Schmuck wie Ringe und Bänder. Bestände der Wildnis
   laufen über den Verwalter der Bestände; was dort wächst, sieht man
   nicht schon vom Nachbarfeld. Beeren und Pilze als freie Nahrung (`sammle`),
-  schwache Tiere für das erste Geld, Gildenmeister und Baumbar in der
-  Wildnis. Das Contrib `clothing` wird nicht benutzt.
+  Gildenmeister und Baumbar in der Wildnis. Das erste Geld kommt von
+  schwachen Kobolden im Wald, die man mit der Faust besiegt; Tiere
+  tragen kein Lapis. Das Contrib `clothing` wird nicht benutzt.
 
 - **Quests** (20.12.2026): Der Sieg über das Ziel wird gemerkt, statt
   ein Beweisstück zu verlangen. Den Lohn gibt es einmal je Figur; den

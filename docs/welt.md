@@ -11,13 +11,16 @@ Alles hier stammt vom Besitzer. Was noch nicht im Spiel ist, ist als
 
 *Notiert am 20.12.2026. Im Spiel sind die Geburtsstätten (je ein
 Platzhalter-Raum), der Start mit Kittel und zwei Broten, der Zugang zur
-Baumbar und Beerenbüsche und Pilze; Tiere und Gildenmeister fehlen
-noch.*
+Baumbar, Beerenbüsche und Pilze und schwache Kobolde im Wald; die
+Gildenmeister fehlen noch.*
 
 Für jedes Volk gibt es eine Geburtsstätte, die mit dem Kontinent der
 Wildnis verbunden ist. Eine neue Figur beginnt dort mit einem
 Kleidungsstück und etwas Nahrung, ohne Waffe, Rüstung und Geld. In der
 Wildnis wachsen Beerenbüsche und im Wald Pilze, die jeder sammeln kann.
+Im Wald leben Kobolde, die Lapis tragen; die schwächste Sorte lässt sich
+mit der Faust besiegen, und das ist das erste Geld. Tiere tragen kein
+Lapis.
 Die Gildenmeister stehen an ausgewählten Plätzen in der Wildnis. Die
 Baumbar ist aus der Wildnis erreichbar.
 
