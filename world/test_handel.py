@@ -16,8 +16,8 @@ from typeclasses.money import create_money, money_of
 from typeclasses.npcs import Merchant
 
 from . import handel, regeln
-from .handel import ankauf, ware
-from .npcs import angesprochen, sagt
+from .handel import buy, sell
+from .npcs import addressed, says
 from .testhilfe import spawn_at
 
 
@@ -25,9 +25,9 @@ class TestWares(SimpleTestCase):
     """Angebot und Bestellung als Daten, ohne Datenbank."""
 
     wares = [
-        ware("GETRAENK", 30),
-        ware("GEMUESEEINTOPF", 200, rezept="gemüseeintopf"),
-        ware("KRAEUTERSUPPE", 250, rezept="kräutersuppe"),
+        sell("GETRAENK", 30),
+        sell("GEMUESEEINTOPF", 200, recipe="gemüseeintopf"),
+        sell("KRAEUTERSUPPE", 250, recipe="kräutersuppe"),
     ]
 
     def test_wanted(self):
@@ -52,25 +52,25 @@ class TestWares(SimpleTestCase):
 
     def test_making(self):
         # ohne Rezept und Schritte wird die Ware hervorgeholt
-        self.assertEqual(handel.making(ware("GETRAENK", 30)), ([], 0))
+        self.assertEqual(handel.making(sell("GETRAENK", 30)), ([], 0))
         # die Schritte des Rezepts, ohne die Fassung für den Hersteller
         steps, duration = handel.making(self.wares[1])
         self.assertEqual(duration, regeln.CRAFT_DURATION)
         self.assertEqual(steps[1], ("gibt Gemüse in den Topf.", "gibt etwas in einen Topf."))
         # eigene Schritte gehen vor; ein einzelner Satz gilt für alle
-        own = ware(
+        own = sell(
             "GEMUESEEINTOPF",
             200,
-            rezept="gemüseeintopf",
-            schritte=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
-            dauer=4,
+            recipe="gemüseeintopf",
+            steps=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
+            duration=4,
         )
         self.assertEqual(
             handel.making(own),
             ([("rührt.", "rührt."), ("würzt mit Dost.", "streut etwas hinein.")], 4),
         )
         self.assertEqual(handel.making(own._replace(duration=None))[1], regeln.CRAFT_DURATION)
-        self.assertEqual(handel.making(ware("NAHRUNG", 5, schritte=["a."]))[1], 10)
+        self.assertEqual(handel.making(sell("NAHRUNG", 5, steps=["a."]))[1], 10)
 
     def test_purchase_price_follows_quality(self):
         self.assertEqual(regeln.purchase_price(8), 8)
@@ -84,7 +84,7 @@ class TestWares(SimpleTestCase):
         self.assertEqual(regeln.purchase_price(1, "minderwertig"), 1)
 
     def test_offer_for(self):
-        buys = [ankauf("fell", 8), ankauf("eisen", 20)]
+        buys = [buy("fell", 8), buy("eisen", 20)]
         self.assertEqual(handel.offer_for(buys, ["fell"]), 8)
         self.assertEqual(handel.offer_for(buys, ["eisen"], "erstklassig"), 30)
         self.assertIsNone(handel.offer_for(buys, ["holz"]))
@@ -101,18 +101,18 @@ class Kraemer(Merchant):
     grammar = {"gender": "m", "plural": "Krämer"}
     guild = "köche"
     wares = [
-        ware("GETRAENK", 30),
-        ware(
+        sell("GETRAENK", 30),
+        sell(
             "GEMUESEEINTOPF",
             200,
-            dauer=4,
-            schritte=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
+            duration=4,
+            steps=["rührt.", ("würzt mit Dost.", "streut etwas hinein.")],
         ),
     ]
-    buys = [ankauf("fell", 8), ankauf("eisen", 20)]
+    buys = [buy("fell", 8), buy("eisen", 20)]
     triggers = [
-        angesprochen("keller", ablauf=[sagt("Unten.")]),
-        angesprochen(ablauf=[sagt("Dazu weiß ich nichts.")]),
+        addressed("keller", steps=[says("Unten.")]),
+        addressed(steps=[says("Dazu weiß ich nichts.")]),
     ]
 
 
@@ -320,13 +320,13 @@ class TestMerchant(EvenniaCommandTest):
         self.order_stew()
         self.char1.execute_cmd("gib krämer 200 lapis")
         self.tick()
-        self.shop.react("angegriffen", self.char2)
+        self.shop.react("attacked", self.char2)
         self.assertIsNone(self.shop.ndb.order)
         self.assertEqual(self.seen[-1], "Der Krämer gibt dir 200 Lapis zurück.")
         self.assertEqual((money_of(self.char1), money_of(self.shop)), (1000, 0))
 
     def test_unknown_ware_and_other_wishes(self):
-        self.shop.triggers = [angesprochen("keller", ablauf=[sagt("Unten.")])]
+        self.shop.triggers = [addressed("keller", steps=[says("Unten.")])]
         self.char1.execute_cmd("sag zu krämer will einen dolch")
         self.assertEqual(self.seen[-1], 'Der Krämer sagt: "Das habe ich nicht."')
         # "will" ohne Ware geht erst an die Auslöser
@@ -412,13 +412,13 @@ class TestMerchant(EvenniaCommandTest):
         # Brot ist die Grundversorgung
         self.assertIn("Brot, 40 Lapis", self.seen[-1])
         self.char1.execute_cmd("sag zu wirt will eintopf")
-        self.assertEqual(self.seen[-1], 'Der Wirt sagt: "Gemüseeintopf: 200 Lapis bitte."')
+        self.assertEqual(self.seen[-1], 'Naldor sagt: "Gemüseeintopf: 200 Lapis bitte."')
         self.char1.execute_cmd("gib wirt 200 lapis")
         self.tick()
         # die Schritte des Rezepts der Köche, für Nichtköche ungefähr
-        self.assertEqual(self.seen[-1], "Der Wirt hantiert an der Feuerstelle.")
+        self.assertEqual(self.seen[-1], "Naldor hantiert an der Feuerstelle.")
         self.tick(3)
-        self.assertEqual(self.seen[-1], "Der Wirt gibt dir einen Gemüseeintopf.")
+        self.assertEqual(self.seen[-1], "Naldor gibt dir einen Gemüseeintopf.")
         self.assertEqual(money_of(wirt), 200)
 
 

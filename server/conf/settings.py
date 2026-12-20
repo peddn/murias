@@ -40,6 +40,9 @@ SERVERNAME = "murias"
 EXTRA_LAUNCHER_COMMANDS["xyzgrid"] = "evennia.contrib.grid.xyzgrid.launchcmd.xyzcommand"
 PROTOTYPE_MODULES += ["evennia.contrib.grid.xyzgrid.prototypes"]
 
+# Dateien mit Quests (world/quests.py)
+QUEST_MODULES = ["world.nereid.quests.baumbar"]
+
 # Rezepte für das Herstellen (Evennias Contrib game_systems/crafting)
 CRAFT_RECIPE_MODULES = ["world.rezepte"]
 

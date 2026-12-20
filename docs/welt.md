@@ -23,7 +23,8 @@ Wirt, Auftrag und Gespräche gibt es noch nicht.*
 Der Wirt hat ein Problem mit seinen Vorräten: Im Keller unter der
 Baumbar machen sich Schädlinge breit. Der Spieler soll ihm helfen.
 
-**Der Wirt heißt Naldor** (20.12.2026). Sein Auftrag (geplant): Wer
+**Der Wirt heißt Naldor** (20.12.2026). Sein Auftrag (gebaut, mit
+einfachen Vorlagen für seine Sätze): Wer
 zusagt, bekommt von ihm den Schlüssel zur Kellertür, und Ersatz, wenn er
 schon einmal angenommen hat. Erledigt ist der Auftrag mit dem Sieg über
 die Riesenspinne. Der Lohn: Erfahrung, Lapis und eine Flasche edler

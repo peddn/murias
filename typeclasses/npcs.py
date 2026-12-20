@@ -94,14 +94,14 @@ class Npc(Mob):
         """
         if not self.pk or getattr(actor, "is_mob", False):
             return False
-        trigger = npcs.matching(self.triggers, event, words)
+        trigger = npcs.matching(self.triggers, event, words, actor)
         if not trigger:
             return False
         if running := self.ndb.routine:
             if event != npcs.ATTACKED:
                 return False
             running.stop()
-        steps = (npcs.pause(0), *trigger.steps) if later else trigger.steps
+        steps = (npcs.wait(0), *trigger.steps) if later else trigger.steps
         npcs.Routine(self, steps, actor).start()
         return True
 
@@ -232,11 +232,11 @@ class Merchant(Npc):
 
     def say(self, text):
         """Der Händler sagt etwas."""
-        npcs.perform(self, npcs.sagt(text), None)
+        npcs.perform(self, npcs.says(text), None)
 
     def do(self, text):
         """Der Händler tut etwas, das der Raum liest."""
-        npcs.perform(self, npcs.tut(text), None)
+        npcs.perform(self, npcs.does(text), None)
 
     def react(self, event, actor=None, words=(), later=False):
         """

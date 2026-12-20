@@ -483,7 +483,18 @@ EDELSTEIN = {
     "key": "Edelstein",
     "gender": "m",
     "plural": "Edelsteine",
-    "desc": "Ein kleiner Edelstein.",
+    "desc": "Ein kleiner Edelstein. Händler kaufen ihn.",
+    "tags": [("edelstein", "crafting_material")],
+}
+
+# Lohn von Naldors Quest; bisher ohne Wirkung.
+BALSAMICO = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Balsamico",
+    "gender": "m",
+    "plural": "Balsamicos",
+    "adjective": "edl",
+    "desc": "Eine Flasche edler Balsamico.",
 }
 
 # ----------------------------------------------------------------------
@@ -796,7 +807,8 @@ KELLERSCHLUESSEL = _schluessel("kellertuer")
 # `world/nereid/npcs/` (Auslöser und Abläufe, siehe `world/npcs.py`).
 # ----------------------------------------------------------------------
 
-WIRT = {"typeclass": "world.nereid.npcs.baumbar.Wirt", "key": "Wirt"}
+# Der Wirt heißt Naldor; "Wirt" findet ihn auch.
+WIRT = {"typeclass": "world.nereid.npcs.baumbar.Wirt", "key": "Naldor", "aliases": ["Wirt"]}
 HAENDLER = {"typeclass": "world.nereid.npcs.baumbar.Haendler", "key": "Händler"}
 
 # ----------------------------------------------------------------------

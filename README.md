@@ -63,10 +63,16 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
   und läuft in Schritten ab; Mitglieder der Gilde sehen genau, was
   geschieht, andere nur Ungefähres. `abbrechen` hört auf. Die Güte folgt
   der Probe auf das Herstellungshandwerk der Gilde.
+- `world/quests.py` und `commands/quests.py` – Quests: einmal
+  beschrieben unter `world/nereid/quests/`, angenommen und abgeschlossen
+  im Gespräch mit NPCs; der Sieg über das Ziel wird gemerkt, den Lohn
+  gibt es einmal. `quests` zeigt den Stand. Die erste ist der Auftrag des
+  Wirts Naldor.
 - `typeclasses/npcs.py` und `world/npcs.py` – NPCs: Personen, mit denen
   man über `sag zu <wen> <text>` spricht. Was sie tun, steht als Liste
-  von Auslösern (angesprochen, gesagt, betritt, bekommt, angegriffen) mit
-  einfachen Abläufen (sagt, tut, pause, gibt, greift_an) in ihrer Klasse
+  von Auslösern (`addressed`, `said`, `enters`, `receives`, `attacked`)
+  mit einfachen Abläufen (`says`, `does`, `wait`, `gives`, `attacks`) in
+  ihrer Klasse
   unter `world/nereid/npcs/`; die Anleitung steht in `world/npcs.py`.
 - Händler (`Merchant` in `typeclasses/npcs.py`, `world/handel.py`):
   Gekauft wird im Gespräch. `sag zu wirt angebot` nennt die Waren,

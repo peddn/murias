@@ -25,7 +25,7 @@ from evennia.contrib.rpg.dice import roll
 
 from typeclasses.scripts import Script
 
-from . import npcs, regeln
+from . import npcs, quests, regeln
 
 MANAGER_KEY = "combat_manager"
 
@@ -196,6 +196,9 @@ def _defeat(victim, attacker, room):
     room.msg_contents(f"{cap(named(victim, None))} bricht zusammen.", exclude=[attacker, victim])
     for winner in winners:
         winner.gain_xp(regeln.xp_award(victim.xp_value, victim.level, winner.level, len(winners)))
+        # der Sieg zählt für die Quests aller, die beteiligt waren
+        if not winner.is_mob:
+            quests.note_defeat(winner, victim)
     victim.at_defeat(attacker)
     # wer den Besiegten angegriffen hat und angriffslustig ist, sucht weiter
     for winner in winners:

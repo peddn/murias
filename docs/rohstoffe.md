@@ -85,7 +85,7 @@ entstehen durch Herstellen. Salz und Stoff haben noch keine Quelle.
 | Stoff | keine | Fasern als Vorkommen (offen) | Schneider |
 | Gemüse, Beeren | Gemüsevorkommen, `ernte` | dazu Beeren | Köche |
 | Kräuter | Kräutervorkommen, `pflücke` | manche auch mit `ernte` | Alchemisten, manche auch Köche |
-| Edelstein | Riesenspinne (50 %), Bretterraum | – | wofür? (offen) |
+| Edelstein | Riesenspinne (immer), Bretterraum | – | wird verkauft; Händler kaufen ihn (entschieden, 20.12.2026) |
 
 ## Vorkommen
 
@@ -207,7 +207,7 @@ ohne Durst nicht zu trinken ist), legt jeder Trank selbst fest
 - Wozu dient Kleidung?
 - Ein Händler, der einfache Rohstoffe und Werkzeug teuer verkauft.
 - Woher kommt Stoff: welche Faser, welches Verb?
-- Wer verarbeitet Chitin? Wofür ist der Edelstein?
+- Wer verarbeitet Chitin?
 
 ## Ausprobieren
 

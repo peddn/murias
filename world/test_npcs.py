@@ -17,17 +17,17 @@ from typeclasses.npcs import Npc
 
 from . import ambient, kampf, npcs
 from .npcs import (
-    angegriffen,
-    angesprochen,
-    bekommt,
-    betritt,
-    gesagt,
-    gibt,
-    greift_an,
-    pause,
-    ruft,
-    sagt,
-    tut,
+    attacked,
+    addressed,
+    receives,
+    enters,
+    said,
+    gives,
+    attacks,
+    wait,
+    calls,
+    says,
+    does,
 )
 from .testhilfe import spawn_at
 
@@ -37,15 +37,15 @@ class TestTriggers(SimpleTestCase):
 
     def test_constructors(self):
         self.assertEqual(
-            angesprochen("Keller", "Problem", ablauf=[sagt("a"), pause(3)]),
-            npcs.Trigger("angesprochen", ("keller", "problem"), (("sagt", "a"), ("pause", 3))),
+            addressed("Keller", "Problem", steps=[says("a"), wait(3)]),
+            npcs.Trigger("addressed", ("keller", "problem"), (("says", "a"), ("wait", 3)), ()),
         )
-        self.assertEqual(gesagt("ratte", ablauf=[tut("b")]).event, "gesagt")
-        self.assertEqual(betritt(ablauf=[]), npcs.Trigger("betritt", (), ()))
-        self.assertEqual(bekommt("KELLERSCHLUESSEL", ablauf=[]).words, ("kellerschluessel",))
-        self.assertEqual(angegriffen(ablauf=[greift_an()]).steps, (("greift_an", None),))
-        self.assertEqual(gibt("DOLCH"), ("gibt", "DOLCH"))
-        self.assertEqual(ruft(len), ("ruft", len))
+        self.assertEqual(said("ratte", steps=[does("b")]).event, "said")
+        self.assertEqual(enters(steps=[]), npcs.Trigger("enters", (), (), ()))
+        self.assertEqual(receives("KELLERSCHLUESSEL", steps=[]).words, ("kellerschluessel",))
+        self.assertEqual(attacked(steps=[attacks()]).steps, (("attacks", None),))
+        self.assertEqual(gives("DOLCH"), ("gives", "DOLCH"))
+        self.assertEqual(calls(len), ("calls", len))
 
     def test_words_of(self):
         self.assertEqual(
@@ -55,20 +55,20 @@ class TestTriggers(SimpleTestCase):
         self.assertEqual(npcs.words_of(""), set())
 
     def test_matching_takes_the_first_that_fits(self):
-        cellar = angesprochen("keller", "problem", ablauf=[sagt("Keller")])
-        rat = gesagt("ratte", ablauf=[sagt("Ratte")])
-        other = angesprochen(ablauf=[sagt("?")])
+        cellar = addressed("keller", "problem", steps=[says("Keller")])
+        rat = said("ratte", steps=[says("Ratte")])
+        other = addressed(steps=[says("?")])
         triggers = [cellar, rat, other]
         find = npcs.matching
-        self.assertIs(find(triggers, "angesprochen", {"im", "keller"}), cellar)
-        self.assertIs(find(triggers, "angesprochen", {"problem"}), cellar)
+        self.assertIs(find(triggers, "addressed", {"im", "keller"}), cellar)
+        self.assertIs(find(triggers, "addressed", {"problem"}), cellar)
         # ohne Stichwörter: die Ausweichantwort, weil sie am Ende steht
-        self.assertIs(find(triggers, "angesprochen", {"wetter"}), other)
+        self.assertIs(find(triggers, "addressed", {"wetter"}), other)
         # nur ganze Wörter zählen
-        self.assertIs(find(triggers, "angesprochen", {"kellertür"}), other)
-        self.assertIs(find(triggers, "gesagt", {"ratte"}), rat)
-        self.assertIsNone(find(triggers, "gesagt", {"keller"}))
-        self.assertIsNone(find(triggers, "betritt"))
+        self.assertIs(find(triggers, "addressed", {"kellertür"}), other)
+        self.assertIs(find(triggers, "said", {"ratte"}), rat)
+        self.assertIsNone(find(triggers, "said", {"keller"}))
+        self.assertIsNone(find(triggers, "enters"))
 
 
 class Wache(Npc):
@@ -78,15 +78,15 @@ class Wache(Npc):
     desc = "Eine Wache."
     ambient = ("{Wer} gähnt.",)
     triggers = [
-        angesprochen("keller", ablauf=[sagt("Unten."), pause(3), sagt("Nimm das, {name}.")]),
-        angesprochen("schlüssel", ablauf=[gibt("KELLERSCHLUESSEL")]),
-        angesprochen("dieb", ablauf=[sagt("Na warte!"), greift_an()]),
-        angesprochen("zeig", ablauf=[ruft(lambda npc, who: who.msg(f"{npc.key} zeigt."))]),
-        gesagt("ratte", ablauf=[tut("verzieht das Gesicht.")]),
-        bekommt("DOLCH", ablauf=[sagt("Ein Dolch.")]),
-        bekommt(ablauf=[sagt("Danke.")]),
-        angegriffen(ablauf=[sagt("Zu Hilfe!")]),
-        angesprochen(ablauf=[sagt("Dazu weiß ich nichts.")]),
+        addressed("keller", steps=[says("Unten."), wait(3), says("Nimm das, {name}.")]),
+        addressed("schlüssel", steps=[gives("KELLERSCHLUESSEL")]),
+        addressed("dieb", steps=[says("Na warte!"), attacks()]),
+        addressed("zeig", steps=[calls(lambda npc, who: who.msg(f"{npc.key} zeigt."))]),
+        said("ratte", steps=[does("verzieht das Gesicht.")]),
+        receives("DOLCH", steps=[says("Ein Dolch.")]),
+        receives(steps=[says("Danke.")]),
+        attacked(steps=[says("Zu Hilfe!")]),
+        addressed(steps=[says("Dazu weiß ich nichts.")]),
     ]
 
 
@@ -95,7 +95,7 @@ class Pfoertner(Npc):
 
     grammar = {"gender": "m", "plural": "Pförtner"}
     attackable = True
-    triggers = [betritt(ablauf=[sagt("Guten Tag, {name}.")])]
+    triggers = [enters(steps=[says("Guten Tag, {name}.")])]
 
 
 class TestNpc(EvenniaCommandTest):
@@ -178,7 +178,7 @@ class TestNpc(EvenniaCommandTest):
         self.char1.execute_cmd("sag zu wache ratte")
         self.assertEqual(self.seen[-1], 'Die alte Wache sagt: "Dazu weiß ich nichts."')
         gate = create.create_object(Pfoertner, key="Pförtner", location=self.room1)
-        gate.triggers = [gesagt("ratte", ablauf=[sagt("Wo?")])]
+        gate.triggers = [said("ratte", steps=[says("Wo?")])]
         self.guard.delete()
         self.char1.execute_cmd("sag zu pförtner ratte")
         self.assertEqual(self.seen[-1], 'Der Pförtner sagt: "Wo?"')
@@ -257,12 +257,16 @@ class TestNpc(EvenniaCommandTest):
         with patch("world.kampf.CombatManager"):
             self.assertEqual(kampf.start_attack(self.char1, gate), "")
 
-    def test_the_wirt(self):
+    def test_naldor(self):
         self.guard.delete()
         wirt = spawn_at("WIRT", self.room1)
-        self.assertEqual(wirt.get_numbered_name(1, None)[0], "ein Wirt")
-        self.char1.execute_cmd("sag zu wirt Was ist das Problem im Keller?")
-        self.assertTrue(self.seen[-1].startswith('Der Wirt sagt: "'))
-        self.assertNotIn("Dazu weiß ich nichts", self.seen[-1])
+        # ein Eigenname, ohne Artikel; "Wirt" findet ihn auch
+        self.assertEqual(wirt.get_numbered_name(1, None)[0], "Naldor")
         self.char1.execute_cmd("sag zum wirt Hallo")
-        self.assertEqual(self.seen[-1], 'Der Wirt sagt: "Dazu weiß ich nichts."')
+        self.assertEqual(
+            self.seen[-2:],
+            ['Du sagst zu Naldor: "|nHallo|n"', 'Naldor sagt: "Dazu weiß ich nichts."'],
+        )
+        self.char1.execute_cmd("sag zu naldor Was ist das Problem im Keller?")
+        self.assertTrue(self.seen[-1].startswith('Naldor sagt: "'))
+        self.assertNotIn("Dazu weiß ich nichts", self.seen[-1])

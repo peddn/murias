@@ -153,6 +153,7 @@ MATERIALS = {
     "eisenerz": "Eisenerz",
     "kraut": "Kräuter",
     "gemuese": "Gemüse",
+    "edelstein": "Edelstein",
 }
 MATERIAL_CATEGORY = "crafting_material"
 TOOL_CATEGORY = "crafting_tool"
