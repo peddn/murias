@@ -16,8 +16,11 @@ Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
 (peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
 (Schritt B2, unten) ist gemergt (peddn/murias#71), ebenso der Umbau
 „erst zahlen, dann herstellen“ (peddn/murias#72) und der einfache Ankauf
-(feste Preise, ein Händler, Brot; peddn/murias#73). Das Quest-System
-mit Naldors Auftrag (unten) liegt als Pull Request vor. Das große
+(feste Preise, ein Händler, Brot; peddn/murias#73) und das Quest-System
+mit Naldors Auftrag (peddn/murias#74). **Ziel seit dem 20.12.2026**
+(Entscheidung des Besitzers): eine voll spielbare Fassung, danach das
+Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
+Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
 *murias* hat 497 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
@@ -249,6 +252,38 @@ Tests (`world/test_quests.py`), nicht am laufenden Server.
   Mindeststufen, wiederholbare Quests, weitere Ziele (jemanden
   ansprechen, einen Ort erreichen). Vor der Zusage gibt Naldor keinen
   Schlüssel; wer die Quest nie annimmt, kommt nicht in den Keller.
+
+### Weg zur spielbaren Fassung (Vorschlag von Claude, 20.12.2026)
+
+Der Besitzer will eine voll spielbare Fassung erreichen und dann ins
+Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
+
+- **Am laufenden Server ausprobieren.** Seit dem Herstellen ist alles nur
+  durch Tests geprüft: Herstellen, NPCs, `sag zu`, Geld, Wirt, Händler,
+  Quests.
+- **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
+  Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
+  höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.
+- **Der Anfang einer Figur:** wo sie nach der Erschaffung steht und ob
+  sie Geld mitbekommt. Ohne Geld kann sie sich weder Brot noch Getränk
+  kaufen.
+- **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
+  keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
+  Geld machen.
+- **Magie:** Es gibt Magiepunkte und die Fertigkeit, aber keinen Zauber.
+  Für die spielbare Fassung weglassen oder ein Minimum bauen?
+- **Inhalte des Besitzers** (Karteneditor und Texte): Naldor und der
+  Händler stehen noch in keinem Raum; Werkstätten (Feuerstelle, Esse,
+  Gerbbottich) und Bestände von Vorkommen fehlen in den Karten; mehr
+  Rezepte und Ausrüstung zum Kaufen.
+
+**Zurückgestellt (20.12.2026):** ein Gedächtnis der NPCs je Figur
+jenseits der Quests. Vorschlag von Claude dazu: Merker, die ein Ablauf
+setzt und eine Bedingung abfragt (`remembers("x", seconds=…)`,
+`forgets`, `knows`, `knows_not`), je NPC-Art an der Figur gespeichert,
+auf Wunsch mit gemeinsamem Namensraum für mehrere NPCs; Zähler und
+Ansehen später. Ebenfalls zurückgestellt: das Konzept der Wirtschaft
+(`docs/wirtschaft.md`).
 
 ### Fahrplan
 
