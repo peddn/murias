@@ -15,8 +15,9 @@ ausprobiert.
 Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
 (peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
 (Schritt B2, unten) ist gemergt (peddn/murias#71), ebenso der Umbau
-„erst zahlen, dann herstellen“ (peddn/murias#72). Der einfache Ankauf
-(feste Preise, ein Händler, Brot) liegt als Pull Request vor. Das große
+„erst zahlen, dann herstellen“ (peddn/murias#72) und der einfache Ankauf
+(feste Preise, ein Händler, Brot; peddn/murias#73). Als Nächstes: der
+Auftrag des Wirts und ein Quest-System, in Planung (unten). Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
 *murias* hat 484 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
@@ -205,8 +206,22 @@ Vorgegeben vom Besitzer am 14.12.2026:
   nicht, nur Rohstoffe und Reste; Beute muss also erst ein Gildenmitglied
   zerlegen. Bei mehreren Stücken auf einmal kommt je Stück eine Meldung.
 
-**Danach:** der Auftrag des Wirts (Keller, Lohn, Schlüssel;
-`docs/welt.md`).
+**Der Auftrag des Wirts und Quests – in Planung, nicht gebaut.**
+Entschieden vom Besitzer am 20.12.2026:
+
+- Der Wirt heißt Naldor. Er gibt den Kellerschlüssel bei der Annahme und
+  Ersatz, wenn man schon einmal angenommen hat.
+- **Der Sieg wird gemerkt:** Fällt die Riesenspinne, gilt der Auftrag für
+  jeden als erledigt, der an ihr gekämpft und ihn angenommen hat.
+- Einmal je Figur.
+- Jede Quest gibt Erfahrung; diese gibt dazu Lapis und eine Flasche
+  edlen Balsamico.
+- Die Riesenspinne lässt den Edelstein fallen (bisher zu 50 %, dazu
+  immer einen Kellerschlüssel), und den Edelstein kann man verkaufen.
+- Ein Befehl `quests` zeigt, was man angenommen hat.
+- Technisch nötig: ein Gedächtnis je Figur, Bedingungen an Auslösern,
+  Schritte zum Annehmen und Abschließen. Wie ein allgemeines
+  Quest-System aussehen soll, wird noch besprochen.
 
 ### Fahrplan
 
