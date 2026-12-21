@@ -92,7 +92,9 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - Die Wildnis lebt: Der Verwalter der Bestände setzt auch auf Felder der
   Karte (`world/nereid/bestaende.py`). Beerenbüsche und Pilze sind freie
   Nahrung, die jeder mit `sammle` sammelt; schwache Kobolde im Wald
-  tragen das erste Geld. Bei den Gildenmeistern (`GuildMaster`,
+  tragen das erste Geld. Die Vorkommen der Gilden wachsen in ihrem Biom
+  (Holz im Wald, Erz im Fels, Kräuter im Moor, Gemüse auf Wiese); Hasen
+  und Wildschweine lassen sich verwerten. Bei den Gildenmeistern (`GuildMaster`,
   `world/nereid/npcs/gilden.py`) tritt man im Gespräch einer Gilde bei,
   höchstens zweien.
 - Freies Trinken: `trink wasser` an einem See der Wildnis (auf dem Feld

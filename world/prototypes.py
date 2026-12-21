@@ -583,6 +583,24 @@ FLEDERMAUSFLUEGEL = {
     "tags": [("fell", "crafting_material")],
 }
 
+HASENFELL = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Hasenfell",
+    "gender": "n",
+    "plural": "Hasenfelle",
+    "desc": "Das abgezogene Fell eines Hasen. Rohstoff: Fell.",
+    "tags": [("fell", "crafting_material")],
+}
+
+WILDSCHWEINFELL = {
+    "typeclass": "typeclasses.objects.Object",
+    "key": "Wildschweinfell",
+    "gender": "n",
+    "plural": "Wildschweinfelle",
+    "desc": "Das abgezogene Fell eines Wildschweins. Rohstoff: Fell.",
+    "tags": [("fell", "crafting_material")],
+}
+
 CHITINPLATTE = {
     "typeclass": "typeclasses.objects.Object",
     "key": "Chitinplatte",
@@ -942,3 +960,6 @@ RATTENSOLDAT = {"typeclass": "typeclasses.mobs.Rattensoldat", "key": "Rattensold
 RIESENSPINNE = {"typeclass": "typeclasses.mobs.Riesenspinne", "key": "Riesenspinne"}
 ORK = {"typeclass": "typeclasses.mobs.Ork", "key": "Ork"}
 KOBOLD = {"typeclass": "typeclasses.mobs.Kobold", "key": "Kobold"}
+# Tiere der Wildnis; sie tragen kein Lapis (`world/nereid/bestaende.py`)
+HASE = {"typeclass": "typeclasses.mobs.Hase", "key": "Hase"}
+WILDSCHWEIN = {"typeclass": "typeclasses.mobs.Wildschwein", "key": "Wildschwein"}

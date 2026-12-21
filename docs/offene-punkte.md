@@ -13,7 +13,7 @@ ausprobiert.
 
 **Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#76 und
 peddn/evennia#20); nichts liegt halb fertig, kein Pull Request ist
-offen. *murias* hat 540 Tests (etwa 230 s), dazu 117 im Karteneditor
+offen. *murias* hat 544 Tests (etwa 260 s), dazu 117 im Karteneditor
 (`npm test` in `tools/karteneditor`); im Fork hat `feature/german` 101
 Tests im Contrib.
 
@@ -23,16 +23,11 @@ zurück. Zurückgestellt und archiviert sind das Konzept der Wirtschaft
 (`docs/wirtschaft.md`; bis dahin gelten feste Preise) und ein Gedächtnis
 der NPCs jenseits der Quests (unter „Weg zur spielbaren Fassung“).
 
-**Als Nächstes, vom Besitzer bestätigt, noch nicht gebaut:** die
-**Vorkommen der Gilden und Tiere in der Wildnis**. Holz im Wald, Erz im
-Fels, Kräuter im Moor, Gemüse auf Wiese, dazu Tiere zum Verwerten (Tiere
-tragen kein Lapis). Das sind Einträge für den Verwalter der Bestände in
-`world/nereid/bestaende.py` (`bestaende.wild_stock`; die Biome heißen
-`forest`, `rock`, `swamp`, `grass`), dazu ein oder zwei Tierarten für die
-Wildnis in `typeclasses/mobs.py`. Zahlen und Texte als sachliche
-Vorlagen. Den Hinweis für Neulinge in der Geburtsstätte baut der
-Besitzer selbst. Was sonst zur spielbaren Fassung fehlt, steht unter
-„Weg zur spielbaren Fassung“.
+**Als Nächstes:** offen; der Besitzer sagt es. Zuletzt gebaut (21.12.2026)
+sind die Vorkommen der Gilden und die Tiere der Wildnis, siehe unter „Weg
+zur spielbaren Fassung“. Den Hinweis für Neulinge in der Geburtsstätte
+baut der Besitzer selbst. Was sonst zur spielbaren Fassung fehlt, steht
+unter „Weg zur spielbaren Fassung“.
 
 **Am 14. bis 21.12.2026 dazugekommen** (Einzelheiten in den Abschnitten
 darunter und unter „Entschieden“):
@@ -55,6 +50,9 @@ darunter und unter „Entschieden“):
 - **Die Wildnis lebt** (#76): Der Verwalter der Bestände setzt auf Felder
   der Karte; Beerenbüsche und Pilze (`sammle`), schwache Kobolde mit
   Lapis, Gildenmeister an festen Feldern, freies Trinken am See.
+- **Vorkommen der Gilden und Tiere in der Wildnis** (21.12.): Holz, Erz,
+  Kräuter und Gemüse je in ihrem Biom, dazu Hasen und Wildschweine zum
+  Verwerten.
 - **Zwei Probeläufe am Wegwerf-Server** (20. und 21.12.), mit den
   Befunden unter „Weg zur spielbaren Fassung“.
 
@@ -99,8 +97,9 @@ mit eigenen Ports, `evennia migrate`, mit `EVENNIA_SUPERUSER_USERNAME`,
 und `world.nereid.geburtsstaetten`, `evennia xyzgrid spawn` (mit `yes |`
 davor) und `evennia reload`. Gespielt wird per Telnet aus einem kleinen
 Skript; ein neues Konto entsteht mit `registriere <Name> <Passwort>` und
-`j`. Der Verwalter der Bestände setzt Büsche, Pilze, Kobolde und
-Gildenmeister etwa zehn Sekunden nach dem Start. Naldor und den Händler
+`j`. Der Verwalter der Bestände setzt Büsche, Pilze, Kobolde, die
+Vorkommen der Gilden, Hasen, Wildschweine und Gildenmeister etwa zehn
+Sekunden nach dem Start. Naldor und den Händler
 stellt man als Builder mit `tel (0,1,baumbar)`, `spawn WIRT` und `spawn
 HAENDLER` hin.
 
@@ -411,8 +410,38 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     plündern (geprüft).
   - Der Text des Kobolds in `world/gegnertexte.py` ist eine sachliche
     Vorlage ohne Raummeldungen.
-  - Offen: stärkere Sorten von Kobolden; schwache Tiere ohne Geld gibt
-    es in der Wildnis noch nicht.
+  - Offen: stärkere Sorten von Kobolden.
+- **Vorkommen der Gilden und Tiere in der Wildnis – gebaut am
+  21.12.2026.** Geprüft durch die Tests (`world/test_wildnis.py`,
+  `world/test_gegner.py`) und am Wegwerf-Server: Alle sechs Bestände
+  standen in voller Zahl und nur in ihrem Biom. Eine neue Figur sah das
+  Holz ohne Gilde nicht („Hier stehen Bäume.“) und hatte `hacke` nicht;
+  als Mitglied der jeweiligen Gilde Holz gehackt, Erz geschürft (ein
+  Patzer, nichts gewonnen), Kräuter gepflückt, Gemüse geerntet. Einen
+  Hasen mit der Faust besiegt (sechs Runden, kein Schaden genommen), ein
+  Wildschwein mit der Axt (zehn Runden, 3 Schaden genommen); beide
+  Leichen waren leer, als Jäger verwertet, die Felle beim Händler
+  verkauft. Im Protokoll des Servers stand kein Fehler.
+  - **Bestände** in `world/nereid/bestaende.py` (die Wildnis hat 443
+    Felder Wiese, 124 Wald, 97 Fels, 36 Moor): 12 Holzvorkommen im Wald,
+    10 Erzvorkommen im Fels, 6 Kräutervorkommen im Moor, 20
+    Gemüsevorkommen auf Wiese, Nachwachsen je nach 10 Minuten; 20 Hasen
+    auf Wiese (Ersatz nach 5 Minuten), 6 Wildschweine im Wald (nach 10).
+  - **`Hase`** (Prototyp `HASE`): 3 Trefferpunkte, Nahkampf 15 %,
+    Ausweichen 40 %, Biss 1W2, 2 Erfahrung, gibt ein `HASENFELL`.
+    **`Wildschwein`** (`WILDSCHWEIN`): Stufe 2, 11 Trefferpunkte,
+    Nahkampf 45 %, Ausweichen 30 %, Hauer 1W6, 14 Erfahrung, gibt ein
+    `WILDSCHWEINFELL`. Beide greifen nicht von selbst an und tragen
+    nichts; die Felle sind Rohstoff Fell.
+  - **Felle sind keine Beute:** `plündere` findet in der Leiche eines
+    Tiers nichts. Das Fell entsteht erst durch `verwerte`, und den
+    Befehl hat nur die Jägergilde (mit Jagdmesser oder Dolch).
+  - Alle Zahlen und Texte („Ein Hase.“, „Ein Wildschwein.“) sind
+    Vorlagen. Fleisch gibt es weiter nicht (Entscheidung des Besitzers,
+    21.12.2026: weglassen).
+  - Offen: Tiere bleiben auf ihrem Feld stehen und fliehen nicht. Die
+    Sätze der Arten in der Wildnis („Hier lässt sich Holz schlagen:
+    Holzvorkommen.“) sind die Platzhalter aus `world/vorkommen.py`.
 - **Einer Gilde beitreten: die Gildenmeister – gebaut am 20.12.2026.**
   Geprüft durch die Tests (`world/test_gilden.py`) und am
   Wegwerf-Server: zum Gildenmeister der Köche gegangen, im Gespräch
@@ -466,6 +495,8 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
       dort nichts zu hacken und nichts zu verwerten. Vorkommen der Gilden
       und Tiere gibt es nur, wo der Besitzer sie in Karten einträgt; in
       der Wildnis könnten sie über `world/nereid/bestaende.py` wachsen.
+      Behoben am 21.12.2026, siehe „Vorkommen der Gilden und Tiere in
+      der Wildnis“.
     - `gib händler pilz` fragte bei zwei gleichen Pilzen nach einer
       Nummer; behoben im Contrib (peddn/evennia#20).
     - Zwei Bestände können auf demselben Feld landen (zwei Büsche, zwei

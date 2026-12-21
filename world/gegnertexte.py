@@ -169,6 +169,14 @@ GEGNER = {
         "desc": "Ein kleiner, schwacher Kobold.",
         "ambient": [],
     },
+    "Hase": {
+        "desc": "Ein Hase.",
+        "ambient": [],
+    },
+    "Wildschwein": {
+        "desc": "Ein Wildschwein.",
+        "ambient": [],
+    },
     "Ork": {
         "desc": "Ein hässlicher, schmutziger und böser Vertreter der geschundenen Rasse der Orks.",
         "ambient": [
