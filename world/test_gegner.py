@@ -18,12 +18,14 @@ from typeclasses.characters import Character
 from typeclasses.corpse import Corpse
 from typeclasses.mobs import (
     Fledermaus,
+    Hase,
     Kobold,
     Rattensoldat,
     Riesenassel,
     Riesenratte,
     Riesenspinne,
     Riesentausendfuessler,
+    Wildschwein,
 )
 
 from . import kampf, regeln
@@ -163,8 +165,36 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
         # kein Tier: Es gibt nichts zu verwerten, aber er trägt Geld
         self.assertIsNone(kobold.harvest)
 
+    def test_the_animals_of_the_wilderness(self):
+        hare = self.mob("HASE")
+        self.assertIsInstance(hare, Hase)
+        self.assertEqual((hare.level, hare.traits.hp.max, hare.xp_value), (1, 3, 2))
+        self.assertEqual((hare.traits.close.value, hare.traits.dodge.value), (15, 40))
+        self.assertEqual(hare.natural_weapon, ("einem Biss", "1W2"))
+        boar = self.mob("WILDSCHWEIN")
+        self.assertIsInstance(boar, Wildschwein)
+        self.assertEqual((boar.level, boar.traits.hp.max, boar.xp_value), (2, 11, 14))
+        self.assertEqual((boar.traits.close.value, boar.traits.dodge.value), (45, 30))
+        self.assertEqual(boar.natural_weapon, ("seinen Hauern", "1W6"))
+        for animal in (hare, boar):
+            # Tiere: greifen nicht von selbst an und tragen kein Lapis
+            self.assertTrue(animal.tags.has("tier", category="art"))
+            self.assertFalse(animal.is_aggressive())
+            self.assertEqual(animal.loot, ())
+            self.assertEqual(animal.contents, [])
+        self.assertEqual(hare.get_numbered_name(1, self.char1, case="akk")[0], "einen Hasen")
+        self.assertEqual(
+            boar.get_numbered_name(2, self.char1, return_string=True), "zwei Wildschweine"
+        )
+        boar.at_defeat(self.char1)
+        corpse = [obj for obj in self.room2.contents if isinstance(obj, Corpse)][0]
+        self.assertEqual(corpse.contents, [])
+        self.assertEqual(tuple(corpse.db.harvest), ("WILDSCHWEINFELL", "abgezogen"))
+
     def test_what_they_leave_behind(self):
         expected = {
+            "HASE": ("HASENFELL", "abgezogen"),
+            "WILDSCHWEIN": ("WILDSCHWEINFELL", "abgezogen"),
             "RIESENRATTE": ("RATTENFELL", "abgezogen"),
             "RATTENSOLDAT": ("RATTENFELL", "abgezogen"),
             "RIESENASSEL": ("CHITINPLATTE", "aufgebrochen"),
@@ -178,6 +208,8 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
             ("CHITINPLATTE", "chitin"),
             ("SPINNENSEIDE", "seide"),
             ("FLEDERMAUSFLUEGEL", "fell"),
+            ("HASENFELL", "fell"),
+            ("WILDSCHWEINFELL", "fell"),
         ):
             thing = spawn(key)[0]
             self.assertTrue(thing.tags.has(material, category="crafting_material"), key)

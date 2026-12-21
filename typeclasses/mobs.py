@@ -367,6 +367,42 @@ class Kobold(Mob):
     loot = (("LAPIS", 100, (3, 8)),)
 
 
+class Hase(Mob):
+    """
+    Ein Hase: ein schwaches Tier der Wiesen, schwer zu treffen und harmlos.
+    Er trägt kein Lapis (Entscheidung des Besitzers, 20.12.2026: Tiere
+    tragen kein Geld); die Jägergilde zieht ihm das Fell ab. Werte sind
+    Vorlagen.
+    """
+
+    grammar = {"gender": "m", "plural": "Hasen", "oblique": "Hasen"}
+    text_key = "Hase"
+    stats = {"str": 2, "con": 4, "dex": 16, "siz": 2, "int": 3, "pow": 4, "cha": 3}
+    skill_values = {"close": 15, "dodge": 40}
+    natural_weapon = ("einem Biss", "1W2")
+    uses_damage_modifier = False
+    xp_value = 2
+    harvest = ("HASENFELL", "abgezogen")
+
+
+class Wildschwein(Mob):
+    """
+    Ein Wildschwein: ein wehrhaftes Tier des Waldes, für eine neue Figur
+    ohne Ausrüstung gefährlich. Es greift nicht von selbst an und trägt
+    kein Lapis; die Jägergilde zieht ihm das Fell ab. Werte sind Vorlagen.
+    """
+
+    grammar = {"gender": "n", "plural": "Wildschweine"}
+    text_key = "Wildschwein"
+    stats = {"str": 12, "con": 10, "dex": 10, "siz": 8, "int": 3, "pow": 6, "cha": 3}
+    skill_values = {"close": 45, "dodge": 30}
+    natural_weapon = ("seinen Hauern", "1W6")
+    uses_damage_modifier = False
+    mob_level = 2
+    xp_value = 14
+    harvest = ("WILDSCHWEINFELL", "abgezogen")
+
+
 class Ork(Mob):
     """Ein Ork mit Krummschwert, Schild und Lederrüstung."""
 

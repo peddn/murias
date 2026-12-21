@@ -14,6 +14,7 @@ from evennia.contrib.grid import wilderness
 from evennia.utils import create
 from evennia.utils.search import search_tag
 from evennia.utils.test_resources import EvenniaCommandTest
+from evennia.utils.utils import class_from_module
 
 from commands.handwerk import CmdSammle
 from commands.versorgung import CmdIss, CmdTrink
@@ -95,7 +96,20 @@ class TestWildRules(SimpleTestCase):
         # ohne die Gildenmeister an ihren festen Feldern (world/test_gilden.py)
         stocks = [rule for rule in nereid_bestaende.RULES if not rule["wild"].get("field")]
         keys = [rule["key"] for rule in stocks]
-        self.assertEqual(keys, ["wild_nereid_beeren", "wild_nereid_pilze", "wild_nereid_kobolde"])
+        self.assertEqual(
+            keys,
+            [
+                "wild_nereid_beeren",
+                "wild_nereid_pilze",
+                "wild_nereid_kobolde",
+                "wild_nereid_holz",
+                "wild_nereid_erz",
+                "wild_nereid_kraeuter",
+                "wild_nereid_gemuese",
+                "wild_nereid_hasen",
+                "wild_nereid_wildschweine",
+            ],
+        )
         for rule in stocks:
             fields = bestaende.wild_fields(
                 world, **{key: value for key, value in rule["wild"].items() if key != "name"}
@@ -108,6 +122,37 @@ class TestWildRules(SimpleTestCase):
                 self.assertEqual(prototype["guilds"], [])
                 self.assertIn(prototype["kind"], vorkommen.ARTEN)
                 self.assertGreater(getattr(prototypes, prototype["yields"])["nutrition"], 0)
+
+    def test_the_deposits_of_the_guilds_and_the_animals(self):
+        rules = {rule["key"]: rule for rule in nereid_bestaende.RULES}
+        expected = {
+            # Kennung: Prototyp, Biom, Sollzahl, Wartezeit
+            "holz": ("HOLZVORKOMMEN", "forest", 12, 600),
+            "erz": ("ERZVORKOMMEN", "rock", 10, 600),
+            "kraeuter": ("KRAEUTERVORKOMMEN", "swamp", 6, 600),
+            "gemuese": ("GEMUESEVORKOMMEN", "grass", 20, 600),
+            "hasen": ("HASE", "grass", 20, 300),
+            "wildschweine": ("WILDSCHWEIN", "forest", 6, 600),
+        }
+        for key, values in expected.items():
+            rule = rules[f"wild_nereid_{key}"]
+            self.assertEqual(
+                (rule["prototype"], rule["wild"]["biome"], rule["count"], rule["delay"]),
+                values,
+                key,
+            )
+            self.assertFalse(rule["fixed"])
+        # die Vorkommen gehören je einer Gilde, ihr Ertrag ist ein Rohstoff
+        for key in ("holz", "erz", "kraeuter", "gemuese"):
+            prototype = getattr(prototypes, rules[f"wild_nereid_{key}"]["prototype"])
+            self.assertEqual(len(prototype["guilds"]), 1, key)
+            self.assertIn(prototype["kind"], vorkommen.ARTEN)
+        # Tiere tragen kein Lapis, lassen sich aber verwerten
+        for key in ("hasen", "wildschweine"):
+            prototype = getattr(prototypes, rules[f"wild_nereid_{key}"]["prototype"])
+            cls = class_from_module(prototype["typeclass"])
+            self.assertEqual((cls.kind, cls.loot, cls.gear), ("tier", (), ()), key)
+            self.assertTrue(cls.harvest, key)
 
     def test_the_weak_kobold_can_be_beaten_with_fists(self):
         from typeclasses.mobs import Kobold
@@ -271,6 +316,62 @@ class TestWildStocks(NeutralTexts, EvenniaCommandTest):
         # die Leiche bleibt auf dem Feld, auch wenn die Figur weggeht und wiederkommt
         (corpse,) = [obj for obj in self.char1.location.contents if obj.key == "Leiche"]
         self.assertEqual(self.field_of(corpse), forest)
+
+    def test_a_guild_gathers_its_deposit_in_the_wilderness(self):
+        from commands.handwerk import CmdHacke
+
+        forest = bestaende.wild_fields(self.world, biome="forest")[0]
+        rule = bestaende.wild_stock("probe", "HOLZVORKOMMEN", "nereid", 1, 600, biome="forest")
+        with patch("world.bestaende.wild_fields", return_value=[forest]):
+            self.assertEqual(bestaende.tick(self.manager, now=100, rules=[rule]), [rule["key"]])
+        self.enter(forest)
+        # wer nicht in der Gilde ist, erkennt es nicht
+        text = self.char1.location.return_appearance(self.char1)
+        self.assertNotIn("Holzvorkommen", text)
+        self.char1.tags.add("jäger", category="gilde")
+        text = self.char1.location.return_appearance(self.char1)
+        self.assertIn("Holzvorkommen", text)
+        spawn_at("AXT", self.char1)
+        with patch("typeclasses.characters.roll", return_value=5):
+            with patch("world.bestaende.get_manager", return_value=self.manager):
+                with patch("world.bestaende.collect_rules", return_value=[rule]):
+                    with patch("world.bestaende.time.time", return_value=100):
+                        self.call(
+                            CmdHacke(), "holzvorkommen", "Du hackst und gewinnst ein minderwertiges"
+                        )
+        self.assertIn("Holz", [obj.key for obj in self.char1.contents])
+        # es wächst über den Verwalter nach
+        self.assertEqual(self.manager.db.waiting, {rule["key"]: [700]})
+
+    def test_an_animal_of_the_wilderness_is_skinned_where_it_fell(self):
+        from commands.handwerk import CmdVerwerte
+        from typeclasses.money import money_of
+
+        from . import kampf
+
+        grass = self.grass
+        rule = bestaende.wild_stock("probe", "HASE", "nereid", 1, 300, biome="grass")
+        with patch("world.bestaende.wild_fields", return_value=[grass]):
+            self.assertEqual(bestaende.tick(self.manager, now=100, rules=[rule]), [rule["key"]])
+        (hare,) = search_tag(rule["key"], category=bestaende.TAG_CATEGORY)
+        self.enter(grass)
+        self.assertEqual(hare.location, self.char1.location)
+        kampf._defeat(hare, self.char1, self.char1.location)
+        self.assertEqual(self.char1.xp, 2)
+        (corpse,) = [obj for obj in self.char1.location.contents if obj.key == "Leiche"]
+        # kein Lapis, aber ein Fell für die Jägergilde
+        self.assertEqual(corpse.contents, [])
+        self.assertEqual(money_of(self.char1), 0)
+        spawn_at("DOLCH", self.char1)
+        with patch("typeclasses.characters.roll", return_value=5):
+            self.call(
+                CmdVerwerte(),
+                "leiche",
+                "Du verwertest die Leiche, aber es gerät dir schlecht: Du behältst ein"
+                " zerschnittenes Hasenfell.",
+            )
+        fur = [obj for obj in self.char1.contents if obj.key == "Hasenfell"]
+        self.assertEqual(len(fur), 1)
 
     def shore_and_dry(self):
         """Ein Feld Wiese am See und eines fern vom Wasser."""

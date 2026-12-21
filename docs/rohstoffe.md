@@ -76,7 +76,7 @@ entstehen durch Herstellen. Salz und Stoff haben noch keine Quelle.
 
 | Rohstoff | Quelle heute | Quelle geplant | verarbeitet |
 |---|---|---|---|
-| Fell | Ratte, Riesenratte, Rattensoldat, Fledermaus (`verwerte`) | unverändert | Jägergilde, gerbt es mit `gerbe` zu Leder |
+| Fell | Ratte, Riesenratte, Rattensoldat, Fledermaus; in der Wildnis Hase und Wildschwein (`verwerte`) | unverändert | Jägergilde, gerbt es mit `gerbe` zu Leder |
 | Leder | `gerbe` aus Fell; zerlegte Lederrüstung | besser mit Gerbstoff | Schneider; Jägergilde für Bögen und die Schleuder |
 | Seide | Riesenspinne (`verwerte`) | unverändert | Schneider, auch Bogensehnen |
 | Chitin | Riesenassel, Riesentausendfüßler (`verwerte`) | unverändert | wer? (offen) |
@@ -105,8 +105,13 @@ Im Raum steht ein Vorkommen nicht unter „Du siehst“. Der Raum zeigt je Art
 Sätze: Wer etwas erkennt, liest den Satz für Kenner (`known`) mit den
 Namen der erkannten Vorkommen an der Stelle `{liste}`; wer etwas nicht
 erkennt, liest den nichtssagenden Satz (`unknown`). Beides kann
-nebeneinander stehen. Das gilt in Orten aus Kartendateien, noch nicht in
-der Wildnis.
+nebeneinander stehen. Das gilt in Orten aus Kartendateien und in der
+Wildnis.
+
+In der Wildnis wachsen die Vorkommen der Gilden seit dem 21.12.2026 je in
+ihrem Biom (`world/nereid/bestaende.py`; Zahlen als Vorlagen): 12
+Holzvorkommen im Wald, 10 Erzvorkommen im Fels, 6 Kräutervorkommen im
+Moor, 20 Gemüsevorkommen auf Wiese, Nachwachsen nach 10 Minuten.
 
 Gesammelt wird mit dem Verb einer Gilde (`regeln.GATHERING`): eine Probe
 auf das Sammelhandwerk dieses Verbs, die es trainiert. Kritisch gibt es

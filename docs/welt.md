@@ -12,7 +12,8 @@ Alles hier stammt vom Besitzer. Was noch nicht im Spiel ist, ist als
 *Notiert am 20.12.2026. Im Spiel sind die Geburtsstätten (je ein
 Platzhalter-Raum), der Start mit Kittel und zwei Broten, der Zugang zur
 Baumbar, Beerenbüsche und Pilze, schwache Kobolde im Wald und die
-Gildenmeister an Platzhalter-Feldern.*
+Gildenmeister an Platzhalter-Feldern; seit dem 21.12.2026 auch die
+Vorkommen der Gilden, Hasen auf den Wiesen und Wildschweine im Wald.*
 
 Für jedes Volk gibt es eine Geburtsstätte, die mit dem Kontinent der
 Wildnis verbunden ist. Eine neue Figur beginnt dort mit einem
