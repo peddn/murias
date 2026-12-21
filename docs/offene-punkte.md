@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 536 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 540 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -426,8 +426,9 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     - Ein Neuling erfährt nirgends, was er tun kann: Die Geburtsstätte
       sagt nichts, und `hilfe` listet deutsche und englische Befehle
       durcheinander.
-    - **Durst:** Es gibt kein freies Trinken. Nach dem Kauf des Dolchs
-      blieben 2 Lapis; ein Getränk kostet 30.
+    - **Durst:** Es gab kein freies Trinken. Nach dem Kauf des Dolchs
+      blieben 2 Lapis; ein Getränk kostet 30. Behoben am 21.12.2026,
+      siehe „Freies Trinken“.
     - **Die Gilde nützt in der Wildnis nichts:** Als Jäger fand die Figur
       dort nichts zu hacken und nichts zu verwerten. Vorkommen der Gilden
       und Tiere gibt es nur, wo der Besitzer sie in Karten einträgt; in
@@ -438,6 +439,23 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
       Kobolde); das stört nicht.
     - Lange Wege tippt man Schritt für Schritt; eine Karte der Wildnis
       sieht der Spieler nicht.
+- **Freies Trinken – gebaut am 21.12.2026** (Vorschlag von Claude, vom
+  Besitzer angenommen). Geprüft durch die Tests und am Wegwerf-Server.
+  `trink wasser` trinkt, wo Wasser in Reichweite ist, bis der Durst
+  gestillt ist; es kostet nichts.
+  - **In der Wildnis** an einem See: auf dem Feld selbst oder einem der
+    acht Nachbarfelder (`Biome.drinkable`, `WorldDefinition.has_water`).
+    In Nereid sind das 36 von 736 begehbaren Feldern, alle am See in der
+    Mitte der Karte. Flüsse kennt die Karte nicht.
+  - **In Orten** in jedem Raum mit dem Attribut `drinking_water`, etwa
+    einem Brunnen: `set here/drinking_water = True`. Ein Feld dafür im
+    Karteneditor gibt es noch nicht.
+  - Trägt die Figur etwas, das „Wasser“ heißt, trinkt sie das.
+  - Offen: Vom See zur Geburtsstätte der Menschen und in den Düsterwald
+    sind es einige Felder; ob das fürs Balancing reicht oder weitere
+    Wasserstellen nötig sind, zeigt das Spielen. Die Beschreibung eines
+    Feldes sagt nicht eigens, dass man hier trinken kann; man sieht den
+    See als Nachbarfeld.
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
   keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
   Geld machen.

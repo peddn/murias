@@ -166,6 +166,17 @@ class WildlandsRoom(GermanObjectMixin, WildernessRoom):
     def get_display_exits(self, looker, **kwargs):
         return exits_line(self, looker, DIRECTIONS, **kwargs)
 
+    def has_drinking_water(self):
+        """
+        Sagt, ob man hier trinken kann: auf diesem Feld oder daneben liegt
+        trinkbares Wasser (der Befehl `trink wasser` fragt das).
+
+        Returns:
+            bool: Ob Wasser in Reichweite ist.
+
+        """
+        return self.world.has_water(self.coordinates)
+
     def filter_visible(self, obj_list, looker, **kwargs):
         """
         Evennia-Hook: was ein Betrachter sieht. Wie bei Evennia, nur ohne

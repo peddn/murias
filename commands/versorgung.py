@@ -9,6 +9,11 @@ ein Ding sofort Punkte zurückgeben (`restores`, etwa `{"hp": 3}`) und eine
 Wirkung haben (`effect`, siehe `world/wirkungen.py`). Im Kampf braucht man
 eine freie Hand.
 
+Wasser gibt es umsonst: `trink wasser` trinkt, wo Wasser in Reichweite ist.
+Das ist an einem See in der Wildnis so (auf dem Feld oder daneben,
+`Biome.drinkable`) und in jedem Raum mit dem Attribut `drinking_water`,
+etwa einem Brunnen (`set here/drinking_water = True`).
+
 """
 
 from evennia import CmdSet
@@ -17,6 +22,29 @@ from evennia.contrib.base_systems.german.german import named
 from world import regeln
 
 from .command import Command
+
+# Wie der Spieler freies Wasser nennt.
+WATER_WORDS = ("wasser",)
+
+
+def has_drinking_water(room):
+    """
+    Sagt, ob es in einem Raum Wasser zum Trinken gibt.
+
+    Args:
+        room (Object): Der Raum.
+
+    Returns:
+        bool: Wahr an einem See der Wildnis und in Räumen mit dem Attribut
+        `drinking_water`.
+
+    """
+    if not room:
+        return False
+    check = getattr(room, "has_drinking_water", None)
+    if callable(check) and check():
+        return True
+    return bool(room.attributes.get("drinking_water"))
 
 
 class ConsumeCommand(Command):
@@ -43,6 +71,8 @@ class ConsumeCommand(Command):
         name = self.args.strip()
         if not name:
             self.msg(f"Was willst du {self.infinitive}?")
+            return
+        if self.drink_water(name):
             return
         thing = self.find(name)
         if not thing:
@@ -73,6 +103,19 @@ class ConsumeCommand(Command):
         caller.location.msg_contents(
             f"{text[:1].upper()}{text[1:]} {self.they} etwas.", exclude=caller
         )
+
+    def drink_water(self, name):
+        """
+        Hier trinkt niemand Wasser; `trink` überschreibt das.
+
+        Args:
+            name (str): Was der Spieler genannt hat.
+
+        Returns:
+            bool: Ob der Befehl damit erledigt ist.
+
+        """
+        return False
 
 
 class CmdIss(ConsumeCommand):
@@ -110,6 +153,9 @@ class CmdTrink(ConsumeCommand):
     ganz ausgedörrt bis auf die Hälfte. Wer keinen Durst hat, kann nichts
     trinken, das den Durst stillt; ein Trank, der das nicht tut, geht immer.
 
+    Wasser kostet nichts: "trink wasser" trinkt an einem See oder Brunnen,
+    bis du keinen Durst mehr hast.
+
     Tränke haben Wirkungen. Du kannst höchstens drei Wirkungen zugleich
     haben, aus Essen und Tränken zusammen; trinkst du denselben Trank noch
     einmal, läuft seine Wirkung einfach weiter. Im Kampf brauchst du dafür
@@ -125,6 +171,36 @@ class CmdTrink(ConsumeCommand):
     you = "trinkst"
     they = "trinkt"
     full = "Du hast keinen Durst."
+
+    def drink_water(self, name):
+        """
+        Trinkt freies Wasser, wenn der Spieler "wasser" sagt, nichts dieses
+        Namens bei sich oder im Raum hat und Wasser in Reichweite ist.
+
+        Args:
+            name (str): Was der Spieler genannt hat.
+
+        Returns:
+            bool: Ob der Befehl damit erledigt ist.
+
+        """
+        caller = self.caller
+        if name.lower() not in WATER_WORDS or caller.search(name, quiet=True):
+            return False
+        if not has_drinking_water(caller.location):
+            self.msg("Hier gibt es kein Wasser zum Trinken.")
+            return True
+        if caller.in_combat() and not caller.free_hands():
+            self.msg("Dafür brauchst du im Kampf eine freie Hand.")
+            return True
+        if regeln.is_full(1, caller.need(self.need).value):
+            self.msg(self.full)
+            return True
+        self.msg("Du trinkst Wasser.")
+        caller.nourish(self.need, regeln.NEED_MAX)
+        text = named(caller, None)
+        caller.location.msg_contents(f"{text[:1].upper()}{text[1:]} trinkt Wasser.", exclude=caller)
+        return True
 
 
 class VersorgungCmdSet(CmdSet):

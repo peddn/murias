@@ -124,6 +124,8 @@ BIOMES = (
         key="lake",
         moisture=0.05,
         dries=0,
+        # an einem See kann jeder trinken (`trink wasser`)
+        drinkable=True,
         symbol="~",
         name="See",
         movement=SWIM,

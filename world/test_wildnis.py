@@ -16,7 +16,7 @@ from evennia.utils.search import search_tag
 from evennia.utils.test_resources import EvenniaCommandTest
 
 from commands.handwerk import CmdSammle
-from commands.versorgung import CmdIss
+from commands.versorgung import CmdIss, CmdTrink
 from typeclasses.deposits import Deposit
 
 from . import bestaende, prototypes, vorkommen
@@ -66,6 +66,29 @@ class TestWildRules(SimpleTestCase):
             self.assertTrue(world.is_valid(field))
             self.assertFalse(world.get_biome(field).is_portal)
         self.assertEqual(bestaende.wild_fields(world, biome="gibt_es_nicht"), [])
+
+    def test_water_is_in_reach_at_a_lake(self):
+        world = get_world(WORLD_PATH)
+        lake = next(
+            field
+            for field in world.maps.iter_coordinates()
+            if world.get_biome(field) and world.get_biome(field).key == "lake"
+        )
+        self.assertTrue(world.get_biome(lake).drinkable)
+        self.assertTrue(world.has_water(lake))
+        # auf allen acht Nachbarfeldern eines Seefelds, auch schräg daneben
+        x, y = lake
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                self.assertTrue(world.has_water((x + dx, y + dy)))
+        dry = [
+            field
+            for field in bestaende.wild_fields(world, biome="forest")
+            if not world.has_water(field)
+        ]
+        self.assertTrue(dry)
+        # nur der See ist trinkbar
+        self.assertEqual([b.key for b in world.biomes.values() if b.drinkable], ["lake"])
 
     def test_the_stocks_of_nereid(self):
         world = get_world(WORLD_PATH)
@@ -248,6 +271,44 @@ class TestWildStocks(NeutralTexts, EvenniaCommandTest):
         # die Leiche bleibt auf dem Feld, auch wenn die Figur weggeht und wiederkommt
         (corpse,) = [obj for obj in self.char1.location.contents if obj.key == "Leiche"]
         self.assertEqual(self.field_of(corpse), forest)
+
+    def shore_and_dry(self):
+        """Ein Feld Wiese am See und eines fern vom Wasser."""
+        grass = bestaende.wild_fields(self.world, biome="grass")
+        shore = next(field for field in grass if self.world.has_water(field))
+        dry = next(field for field in grass if not self.world.has_water(field))
+        return shore, dry
+
+    def test_trink_wasser_at_a_lake(self):
+        shore, dry = self.shore_and_dry()
+        self.enter(dry)
+        self.char1.need("water").current = 30
+        self.call(CmdTrink(), "wasser", "Hier gibt es kein Wasser zum Trinken.")
+        self.enter(shore)
+        self.assertTrue(self.char1.location.has_drinking_water())
+        self.call(CmdTrink(), "wasser", "Du trinkst Wasser.")
+        self.assertGreaterEqual(self.char1.need("water").value, 99)
+        self.call(CmdTrink(), "wasser", "Du hast keinen Durst.")
+        # andere sehen es
+        self.enter(shore, who=self.char2)
+        self.char1.need("water").current = 30
+        self.call(CmdTrink(), "Wasser", "Char trinkt Wasser.", receiver=self.char2)
+
+    def test_trink_wasser_in_a_room_with_a_well(self):
+        self.char1.need("water").current = 30
+        self.call(CmdTrink(), "wasser", "Hier gibt es kein Wasser zum Trinken.")
+        self.room1.db.drinking_water = True
+        self.call(CmdTrink(), "wasser", "Du trinkst Wasser.")
+
+    def test_a_thing_called_wasser_goes_first(self):
+        shore, _dry = self.shore_and_dry()
+        self.enter(shore)
+        self.char1.need("water").current = 30
+        bottle = spawn_at("GETRAENK", self.char1)
+        bottle.key = "Wasser"
+        self.call(CmdTrink(), "wasser", "Du trinkst")
+        self.assertFalse(bottle.pk)
+        self.assertLess(self.char1.need("water").value, 99)
 
     def test_only_free_deposits_can_be_gathered_like_that(self):
         self.enter(self.grass)
