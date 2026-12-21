@@ -87,8 +87,16 @@ Ausführlich, Teil für Teil: [docs/wildlands.md](docs/wildlands.md).
 - Der Anfang: Eine neue Figur steht in der Geburtsstätte ihres Volks
   (`BIRTHPLACES` in den Einstellungen, Karten in
   `world/nereid/karten/geburtsstaetten.json`) mit einem Kittel und zwei
-  Broten. Kleidung (`Clothing` in `typeclasses/gear.py`) wird unter der
-  Rüstung getragen.
+  Broten. Kleidung und Schmuck (`Clothing` in `typeclasses/gear.py`)
+  trägt man zusätzlich zur Rüstung: zwei Stücke am Torso, Ringe, Bänder.
+- Die Wildnis lebt: Der Verwalter der Bestände setzt auch auf Felder der
+  Karte (`world/nereid/bestaende.py`). Beerenbüsche und Pilze sind freie
+  Nahrung, die jeder mit `sammle` sammelt; schwache Kobolde im Wald
+  tragen das erste Geld. Bei den Gildenmeistern (`GuildMaster`,
+  `world/nereid/npcs/gilden.py`) tritt man im Gespräch einer Gilde bei,
+  höchstens zweien.
+- Freies Trinken: `trink wasser` an einem See der Wildnis (auf dem Feld
+  oder daneben) und in Räumen mit dem Attribut `drinking_water`.
 - Hunger und Durst: Sättigung und Wasser sinken mit der Zeit und mit
   jeder Tat und senken je Stufe die Charakteristiken; `iss` und `trink`
   (`commands/versorgung.py`) füllen sie auf, `spielstand` zeigt die Stufe.

@@ -502,6 +502,25 @@ class Character(ObjectParent, DefaultCharacter):
         """
         return self.tags.has(guild, category=regeln.GUILD_CATEGORY)
 
+    def join_guild(self, guild):
+        """
+        Lässt die Figur einer Gilde beitreten, wenn die Regeln es erlauben
+        (höchstens `regeln.MAX_GUILDS`). Von da an hat sie die Befehle der
+        Gilde und sieht deren Vorkommen.
+
+        Args:
+            guild (str): Ein Schlüssel von `regeln.GUILDS`.
+
+        Returns:
+            str: Was dagegen spricht, oder ein leerer Text, wenn sie jetzt
+            Mitglied ist.
+
+        """
+        problem = regeln.join_problem(self.guilds(), guild)
+        if not problem:
+            self.tags.add(guild, category=regeln.GUILD_CATEGORY)
+        return problem
+
     # Handwerk. Diese Fertigkeiten beginnen bei null und wachsen durch
     # Gebrauch. `self.db.crafts` hält je Handwerk den Wert in Prozent und
     # die für das nächste Prozent gesammelte Erfahrung; ein Handwerk, das

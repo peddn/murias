@@ -43,6 +43,9 @@ alle müssen zutreffen). Sie fragen nach dem, der das Ereignis auslöst:
   "rewarded"; siehe `world/quests.py`).
 - `lacks("KELLERSCHLUESSEL")`: Er trägt kein solches Ding bei sich.
 - `has("KELLERSCHLUESSEL")`: Er trägt eines bei sich.
+- `member_of("köche")`: Er ist in dieser Gilde.
+- `can_join("köche")`: Er könnte ihr beitreten (ist noch nicht drin und
+  hat noch keine zwei Gilden).
 
 Die Schritte:
 
@@ -54,6 +57,8 @@ Die Schritte:
   Ding.
 - `attacks()`: Greift den an, der den Ablauf ausgelöst hat; von da an
   lässt sich der NPC auch angreifen.
+- `joins(guild)`: Der, der den Ablauf ausgelöst hat, tritt der Gilde bei,
+  wenn die Regeln es erlauben.
 - `accepts(quest)`: Der, der den Ablauf ausgelöst hat, hat die Quest
   angenommen.
 - `completes(quest)`: Er bekommt den Lohn der Quest, wenn ihr Ziel
@@ -89,6 +94,7 @@ DO = "does"
 PAUSE = "wait"
 GIVE = "gives"
 ATTACK = "attacks"
+JOIN = "joins"
 ACCEPT = "accepts"
 COMPLETE = "completes"
 CALL = "calls"
@@ -237,6 +243,36 @@ def lacks(prototype):
     return lambda actor: not _carries(actor, prototype)
 
 
+def member_of(guild):
+    """
+    Bedingung: Der, der auslöst, ist in dieser Gilde.
+
+    Args:
+        guild (str): Ein Schlüssel von `regeln.GUILDS`.
+
+    Returns:
+        callable: Die Bedingung.
+
+    """
+    return lambda actor: actor.in_guild(guild)
+
+
+def can_join(guild):
+    """
+    Bedingung: Der, der auslöst, könnte dieser Gilde beitreten.
+
+    Args:
+        guild (str): Ein Schlüssel von `regeln.GUILDS`.
+
+    Returns:
+        callable: Die Bedingung.
+
+    """
+    from world import regeln
+
+    return lambda actor: not regeln.join_problem(actor.guilds(), guild)
+
+
 def says(text):
     """
     Schritt: Der NPC sagt etwas.
@@ -302,6 +338,20 @@ def attacks():
 
     """
     return Step(ATTACK, None)
+
+
+def joins(guild):
+    """
+    Schritt: Das Gegenüber tritt einer Gilde bei.
+
+    Args:
+        guild (str): Ein Schlüssel von `regeln.GUILDS`.
+
+    Returns:
+        Step: Der Schritt.
+
+    """
+    return Step(JOIN, guild)
 
 
 def accepts(quest):
@@ -409,7 +459,7 @@ def perform(npc, step, actor):
         actor (Object or None): Wer den Ablauf ausgelöst hat.
 
     """
-    from world import kampf, quests
+    from world import kampf, quests, regeln
 
     room = npc.location
     name = _cap(named(npc, None))
@@ -432,6 +482,12 @@ def perform(npc, step, actor):
         # wer angreift, lässt sich von da an auch angreifen
         npc.locks.add("attack:all()")
         kampf.start_attack(npc, actor)
+    elif step.kind == JOIN and actor:
+        problem = actor.join_guild(step.value)
+        if problem:
+            actor.msg(problem)
+        else:
+            actor.msg(f"|yDu bist jetzt Mitglied der {regeln.GUILDS[step.value]['name']}.|n")
     elif step.kind == ACCEPT and actor:
         quests.accept(actor, step.value)
     elif step.kind == COMPLETE and actor:

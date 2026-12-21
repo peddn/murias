@@ -69,8 +69,10 @@ class CmdRueste(Command):
     Nimmt eine Waffe oder einen Schild in die Hand, legt ein Rüstungsteil
     an oder zieht ein Kleidungsstück an. Ohne Angabe eines Platzes kommt
     eine Waffe in die erste freie Hand; eine zweihändige braucht beide. Ein
-    Rüstungsteil gehört an Kopf, Torso, Arme oder Beine; Kleidung trägst du
-    darunter, an derselben Stelle. Mehrere Stücke auf einmal
+    Rüstungsteil gehört an Kopf, Torso, Arme oder Beine. Kleidung und
+    Schmuck trägst du zusätzlich: am Torso zwei Kleidungsstücke (etwa
+    Kittel und Jacke), dazu zwei Ringe, zwei Bänder am Handgelenk und
+    etwas um den Hals. Mehrere Stücke auf einmal
     trennst du mit "und" oder Komma. Deine Plätze zeigt "ausrüstung".
 
     Beispiele:
@@ -114,6 +116,11 @@ class CmdRueste(Command):
         )
         if not item:
             return
+        if caller.slots_of(item):
+            # von mehreren gleichen eines, das noch nicht angelegt ist
+            same = caller.search(name, location=caller, quiet=True)
+            free = [obj for obj in same if obj.key == item.key and not caller.slots_of(obj)]
+            item = free[0] if free else item
         if not isinstance(item, Gear):
             name = named(item, caller)
             self.msg(f"{name[:1].upper()}{name[1:]} lässt sich nicht anlegen.")
@@ -126,7 +133,7 @@ class CmdRueste(Command):
             where = "in beide Hände" if item.slots_needed > 1 else "in die Hand"
             own = f"Du nimmst {named(item, caller, case='akk')} {where}."
             others = f"{{actor}} nimmt {named(item, caller, case='akk', definite=False)} {where}."
-        elif isinstance(item, Clothing):
+        elif isinstance(item, Clothing) and not item.is_jewellery:
             own = f"Du ziehst {named(item, caller, case='akk')} an."
             others = f"{{actor}} zieht {named(item, caller, case='akk', definite=False)} an."
         else:
@@ -143,8 +150,8 @@ class CmdEntferne(Command):
     Verwendung:
       entferne <Gegenstand>
 
-    Steckt eine Waffe oder einen Schild weg, legt eine Rüstung ab oder
-    zieht ein Kleidungsstück aus. Das Stück bleibt in deinem Besitz.
+    Steckt eine Waffe oder einen Schild weg, legt eine Rüstung oder
+    Schmuck ab oder zieht ein Kleidungsstück aus. Das Stück bleibt in deinem Besitz.
     """
 
     key = "entferne"
@@ -166,7 +173,7 @@ class CmdEntferne(Command):
         if not item:
             return
         caller.unequip(item)
-        if isinstance(item, Clothing):
+        if isinstance(item, Clothing) and not item.is_jewellery:
             you, they = "ziehst {} aus", "zieht {} aus"
         elif item.slot_type == "hand":
             you, they = "steckst {} weg", "steckt {} weg"
@@ -204,13 +211,21 @@ class CmdAusruestung(Command):
         caller = self.caller
         caller.ensure_slots()
         lines = ["|wDeine Ausrüstung:|n"]
+        worn = False
         for name, slot in caller.db.slots.items():
             item = slot["item"]
+            wear = regeln.WEAR_SLOTS.get(name)
+            if wear and not item:
+                # von Kleidung und Schmuck nur, was getragen wird
+                continue
+            worn = worn or bool(wear)
             what = named(item, caller, definite=False) if item else "nichts"
             if isinstance(item, Armour):
                 what += f" (Rüstung {item.armour_points})"
-            label = regeln.CLOTHING_SLOTS.get(name) or name.capitalize()
-            lines.append(f"  {label + ':':<16}{what}")
+            label = wear[1] if wear else name.capitalize()
+            lines.append(f"  {label + ':':<25}{what}")
+        if not worn:
+            lines.append(f"  {'Kleidung und Schmuck:':<25}nichts")
         self.msg("\n".join(lines))
 
 

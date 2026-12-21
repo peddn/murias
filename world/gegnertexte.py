@@ -165,6 +165,10 @@ GEGNER = {
             {"adjective": "kräftig"},
         ],
     },
+    "Kobold": {
+        "desc": "Ein kleiner, schwacher Kobold.",
+        "ambient": [],
+    },
     "Ork": {
         "desc": "Ein hässlicher, schmutziger und böser Vertreter der geschundenen Rasse der Orks.",
         "ambient": [

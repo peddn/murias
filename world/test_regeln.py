@@ -277,11 +277,18 @@ class TestGear(SimpleTestCase):
                 "torso": "torso",
                 "arme": "arme",
                 "beine": "beine",
-                # je Zone ein Platz für Kleidung unter der Rüstung
+                # Kleidung und Schmuck, zusätzlich zur Rüstung; von manchen
+                # Arten gibt es zwei Plätze
                 "kleidung_kopf": "kleidung_kopf",
                 "kleidung_torso": "kleidung_torso",
+                "kleidung_torso_2": "kleidung_torso",
                 "kleidung_arme": "kleidung_arme",
                 "kleidung_beine": "kleidung_beine",
+                "hals": "hals",
+                "finger_1": "finger",
+                "finger_2": "finger",
+                "handgelenk_1": "handgelenk",
+                "handgelenk_2": "handgelenk",
             },
         )
 

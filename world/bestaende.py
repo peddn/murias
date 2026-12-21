@@ -14,6 +14,15 @@ Die Regeln stehen in den Kartendateien des Karteneditors
   Höhle) und kommt nach seiner Wartezeit dorthin zurück, auch wenn dort
   jemand steht.
 
+**Bestände der Wildnis** stehen nicht in einer Kartendatei, sondern in der
+Welt selbst, als `RULES` im Modul `<welt>.bestaende` (etwa
+`world/nereid/bestaende.py`), gebaut mit `wild_stock`. Ihr Revier ist ein
+Biom oder eine Region der Karte: „dreißig Beerenbüsche auf allen Wiesen“.
+Gesetzt wird auf ein zufälliges Feld davon, auf dem gerade kein Spieler
+steht. Zählen, Nachwachsen und das Melden eines Todes sind dieselben. Wer
+an einem festen Feld steht (ein Gildenmeister), wird mit `wild_fixed`
+beschrieben.
+
 `world/karten.py` macht daraus Regeln (`karten.rules`); jedes Kartenmodul
 stellt sie als `RULES` bereit. Ein einziges Skript für die ganze Welt
 (`Bestaende`, eingerichtet über `GLOBAL_SCRIPTS` in den Einstellungen) sieht
@@ -31,6 +40,8 @@ ein Builder hat ihn gelöscht), kommt der Ersatz sofort.
 
 import random
 import time
+
+from django.conf import settings
 
 from evennia import GLOBAL_SCRIPTS
 from evennia.contrib.grid.xyzgrid.xyzroom import XYZRoom
@@ -75,6 +86,90 @@ def plan(rule, alive, waiting, now):
     ready = [due for due in queue if due <= now]
     later = [due for due in queue if due > now]
     return len(ready) + missing - len(queue), later
+
+
+def wild_stock(key, prototype, wilderness, count, delay, biome=None, region=None):
+    """
+    Beschreibt einen Bestand in der Wildnis.
+
+    Args:
+        key (str): Die Kennung, eindeutig je Wildnis.
+        prototype (str): Was dort lebt oder wächst, ein Prototyp.
+        wilderness (str): Der Name der Wildnis, ein Schlüssel von
+            `WILDLANDS_WORLDS` in den Einstellungen.
+        count (int): Die Sollzahl.
+        delay (int): Sekunden, bis Ersatz für ein verschwundenes Stück kommt.
+        biome (str, optional): Nur auf Feldern dieses Bioms (sein `key`).
+        region (str, optional): Nur in dieser Region (ihr `key`).
+
+    Returns:
+        dict: Die Regel, in der Form von `karten.rules`, mit dem Eintrag
+        `wild` für die Wildnis.
+
+    """
+    return {
+        "key": f"wild_{wilderness}_{key}",
+        "prototype": prototype,
+        "count": count,
+        "delay": delay,
+        "territory": None,
+        "rooms": [],
+        "fixed": False,
+        "wild": {"name": wilderness, "biome": biome, "region": region},
+    }
+
+
+def wild_fixed(key, prototype, wilderness, field, delay=60):
+    """
+    Beschreibt jemanden, der an einem festen Feld der Wildnis steht (ein
+    Gildenmeister etwa). Fehlt er, kommt er dorthin zurück, auch wenn dort
+    jemand steht.
+
+    Args:
+        key (str): Die Kennung, eindeutig je Wildnis.
+        prototype (str): Wer dort steht, ein Prototyp.
+        wilderness (str): Der Name der Wildnis.
+        field (tuple): Die Koordinate des Feldes.
+        delay (int, optional): Sekunden, bis er nach seinem Tod wieder da ist.
+
+    Returns:
+        dict: Die Regel.
+
+    """
+    rule = wild_stock(key, prototype, wilderness, 1, delay)
+    rule["fixed"] = True
+    rule["wild"]["field"] = tuple(field)
+    return rule
+
+
+def wild_fields(world, biome=None, region=None):
+    """
+    Nennt die Felder einer Welt, auf denen ein Bestand der Wildnis stehen
+    darf: begehbar, im genannten Biom und in der genannten Region. Reine
+    Abfrage der Karte, ohne Datenbank.
+
+    Args:
+        world (WorldDefinition): Die Welt.
+        biome (str, optional): Der Schlüssel des Bioms.
+        region (str, optional): Der Schlüssel der Region.
+
+    Returns:
+        list: Die Koordinaten.
+
+    """
+    fields = []
+    for coordinates in world.maps.iter_coordinates():
+        here = world.get_biome(coordinates)
+        if not here or here.is_portal or not world.is_valid(coordinates):
+            continue
+        if biome and here.key != biome:
+            continue
+        if region:
+            area = world.get_region(coordinates)
+            if not area or area.key != region:
+                continue
+        fields.append(coordinates)
+    return fields
 
 
 def has_players(room):
@@ -127,12 +222,78 @@ def collect_rules():
     found = []
     for module in map_modules():
         found.extend(variable_from_module(module, "RULES") or [])
+    # die Bestände der Wildnis stehen in der Welt selbst
+    for world_path in getattr(settings, "WILDLANDS_WORLDS", {}).values():
+        try:
+            found.extend(variable_from_module(f"{world_path}.bestaende", "RULES") or [])
+        except ImportError:
+            continue
     return found
 
 
 def get_manager():
     """Der Verwalter, wie ihn `GLOBAL_SCRIPTS` einrichtet; `None`, wenn es ihn nicht gibt."""
     return GLOBAL_SCRIPTS.get(MANAGER)
+
+
+def _spawn(rule):
+    """Erzeugt das Stück einer Regel; None, wenn der Prototyp nicht taugt."""
+    try:
+        return spawn(rule["prototype"])[0]
+    except Exception as error:  # noqa: BLE001 – ein falscher Prototyp darf den Takt nicht anhalten
+        if rule["key"] not in _reported:
+            _reported.add(rule["key"])
+            logger.log_err(f"Bestand {rule['key']}: nicht erzeugt: {error}")
+        return None
+
+
+def place_wild(rule):
+    """
+    Setzt ein Stück eines Bestands der Wildnis auf ein zufälliges Feld
+    seines Bioms oder seiner Region, auf dem gerade kein Spieler steht.
+
+    Args:
+        rule (dict): Die Regel, wie `wild_stock` sie liefert.
+
+    Returns:
+        Object or None: Das neue Stück, oder `None`, wenn es die Wildnis
+        nicht gibt, kein Feld frei ist oder es sich nicht erzeugen ließ.
+
+    """
+    from evennia.contrib.grid import wilderness
+
+    from world.wildlands.world import get_world
+
+    wild = rule["wild"]
+    world_path = getattr(settings, "WILDLANDS_WORLDS", {}).get(wild["name"])
+    script = wilderness.WildernessScript.objects.filter(db_key=wild["name"]).first()
+    if not world_path or not script:
+        return None
+    occupied = {
+        tuple(coordinates)
+        for obj, coordinates in (script.itemcoordinates or {}).items()
+        if getattr(obj, "has_account", False)
+    }
+    if wild.get("field"):
+        # ein fester Platz, auch wenn dort gerade jemand steht
+        fields = [wild["field"]]
+    else:
+        fields = [
+            field
+            for field in wild_fields(get_world(world_path), wild["biome"], wild["region"])
+            if field not in occupied
+        ]
+    if not fields:
+        return None
+    thing = _spawn(rule)
+    if not thing:
+        return None
+    if not wilderness.enter_wilderness(thing, coordinates=random.choice(fields), name=wild["name"]):
+        # das Feld ließ sich nicht betreten; nichts ohne Ort zurücklassen
+        thing.delete()
+        return None
+    thing.tags.add(rule["key"], category=TAG_CATEGORY)
+    return thing
 
 
 def place(rule):
@@ -147,6 +308,8 @@ def place(rule):
         passenden Raum gibt oder sich der Gegner nicht erzeugen ließ.
 
     """
+    if rule.get("wild"):
+        return place_wild(rule)
     if rule["territory"]:
         rooms = list(search_tag(rule["territory"], category=TERRITORY_TAG_CATEGORY))
     else:
@@ -156,12 +319,8 @@ def place(rule):
         rooms = [room for room in rooms if not has_players(room)]
     if not rooms:
         return None
-    try:
-        mob = spawn(rule["prototype"])[0]
-    except Exception as error:  # noqa: BLE001 – ein falscher Prototyp darf den Takt nicht anhalten
-        if rule["key"] not in _reported:
-            _reported.add(rule["key"])
-            logger.log_err(f"Bestand {rule['key']}: Gegner nicht erzeugt: {error}")
+    mob = _spawn(rule)
+    if not mob:
         return None
     room = random.choice(rooms)
     mob.tags.add(rule["key"], category=TAG_CATEGORY)

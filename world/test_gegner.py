@@ -18,6 +18,7 @@ from typeclasses.characters import Character
 from typeclasses.corpse import Corpse
 from typeclasses.mobs import (
     Fledermaus,
+    Kobold,
     Rattensoldat,
     Riesenassel,
     Riesenratte,
@@ -151,6 +152,16 @@ class TestMobs(NeutralTexts, EvenniaCommandTest):
             ),
             "dem Riesentausendfüßler",
         )
+
+    def test_the_kobold_is_weak_and_no_animal(self):
+        kobold = self.mob("KOBOLD")
+        self.assertIsInstance(kobold, Kobold)
+        self.assertEqual((kobold.level, kobold.traits.hp.max, kobold.xp_value), (1, 4, 3))
+        self.assertEqual((kobold.traits.close.value, kobold.traits.dodge.value), (20, 10))
+        self.assertFalse(kobold.is_aggressive())
+        self.assertTrue(kobold.tags.has("humanoid", category="art"))
+        # kein Tier: Es gibt nichts zu verwerten, aber er trägt Geld
+        self.assertIsNone(kobold.harvest)
 
     def test_what_they_leave_behind(self):
         expected = {

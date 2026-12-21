@@ -23,7 +23,7 @@ Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
 Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
 Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
 **zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 508 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
+*murias* hat 540 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
 `tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
 Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
 committet (Reviere, Tür, Reset, Bretterraum).
@@ -289,22 +289,28 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     so bleiben soll, gehört ins Balancing.
   Nicht ausprobiert: Gerben, Schmelzen, Schmieden, Nähen, Brauen,
   Hunger und Durst über längere Zeit, mehrere Spieler zugleich.
-- **Einer Gilde beitreten.** Das geht bisher nur als Builder mit `tag`.
-  Ohne Gilde gibt es kein Sammeln und kein Herstellen. Entschieden ist:
-  höchstens zwei Gilden, im Gespräch mit einem Gildenmeister.
 - **Der Anfang einer Figur – gebaut am 20.12.2026** (Entscheidungen des
   Besitzers vom selben Tag). Geprüft durch die Tests und am
   Wegwerf-Server: eine Elfe erschaffen, in der Geburtsstätte stehen,
   nach Süden in die Wildnis, zur Baumbar laufen, hinein und hinaus.
-  - **Kleidung ist etwas anderes als Rüstung:** Jede Zone hat einen
-    zweiten Platz für ein Kleidungsstück, das man unter der Rüstung
-    derselben Zone trägt (`regeln.CLOTHING_SLOTS`, Klasse `Clothing` in
-    `typeclasses/gear.py`). `rüste … aus` zieht es an („Du ziehst den
-    Kittel an.“), `entferne` aus; `ausrüstung` und `spielstand` zeigen
-    es. Kleidung schützt nicht. Figuren von vorher bekommen die Plätze
-    beim nächsten Betreten des Spiels. Bisher gibt es nur den `KITTEL`.
-    Von Claude so gelesen: zwei Schichten je Zone, Kleidung und Rüstung;
-    mehrere Kleidungsstücke übereinander an derselben Zone gehen nicht.
+  - **Kleidung und Schmuck sind etwas anderes als Rüstung** und werden
+    zusätzlich getragen, an eigenen Plätzen (`regeln.WEAR_SLOTS`, Klasse
+    `Clothing` in `typeclasses/gear.py`): je ein Kleidungsstück an Kopf,
+    Armen und Beinen, **zwei am Torso** (etwa Kittel und Jacke), dazu
+    **zwei Ringe, zwei Bänder am Handgelenk und eines um den Hals**. Die
+    erste Fassung (ein Kleidungsstück je Zone) reichte dem Besitzer
+    nicht: Hose, Hemd und Jacke zugleich und Schmuck gingen nicht. Ein
+    Stück nimmt den ersten freien Platz seiner Art. `rüste … aus` zieht
+    Kleidung an und legt Schmuck an, `entferne` zieht aus oder legt ab;
+    von mehreren gleichen Stücken nimmt der Befehl eines, das noch frei
+    ist. `ausrüstung` zeigt von Kleidung und Schmuck nur, was getragen
+    wird; `spielstand` hat die Zeilen „Kleidung“ und „Schmuck“. Nichts
+    davon schützt oder wirkt. Figuren von vorher bekommen die Plätze beim
+    nächsten Betreten des Spiels. Vorlagen: `KITTEL`, `JACKE`, `HOSE`,
+    `MUETZE`, `RING`, `ARMBAND`, `HALSBAND`. Die Reihenfolge der
+    Schichten am Torso hat keine Bedeutung, und mehr als zwei Stücke dort
+    gehen nicht; weitere Plätze (Füße, Hände, Gürtel, Umhang) sind eine
+    Zeile in `regeln.WEAR_SLOTS`.
   - **Start ohne Ausrüstung:** Eine neue Figur trägt einen Kittel und
     hat zwei Brote, sonst nichts (`chargen.START_ITEMS`). Die Wahl der
     Startausrüstung im Menü ist entfernt.
@@ -331,14 +337,125 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
   - Evennias Contrib `clothing` wird nicht benutzt (geprüft am Code):
     ein zweites Trage-System, Befehle und Meldungen englisch und fest im
     Code, Zusammenstoß mit `german` bei „Du siehst“.
-- **Noch nicht gebaut, entschieden am 20.12.2026:**
-  - In der Wildnis wachsen **Beerenbüsche**, im Wald **Pilze**:
-    kostenlose Nahrung, die jeder sammeln kann, mit `sammle beeren` und
-    `sammle pilze`.
-  - **Schwache Tiere in der Wildnis**, die man mit der Faust töten kann,
-    um das erste Geld zu verdienen.
-  - Die **Gildenmeister** stehen in der Wildnis an ausgewählten Plätzen
-    (Platzhalter setzt Claude).
+- **Leben in der Wildnis, erster Teil – gebaut am 20.12.2026.** Geprüft
+  durch die Tests (`world/test_wildnis.py`) und am Wegwerf-Server: 30
+  Büsche und 15 Stellen mit Pilzen wuchsen, blieben über ein Neuladen
+  erhalten, Pilze gesammelt und gegessen.
+  - **Der Verwalter der Bestände kennt die Wildnis.** Ein Bestand der
+    Wildnis steht in der Welt selbst (`world/nereid/bestaende.py`,
+    gebaut mit `bestaende.wild_stock`); sein Revier ist ein Biom oder
+    eine Region der Karte. Gesetzt wird auf ein zufälliges Feld davon,
+    auf dem gerade kein Spieler steht. Zählen, Nachwachsen und das
+    Melden eines Todes sind dieselben wie in den Orten.
+  - **Freie Vorkommen:** Ein Vorkommen ohne Gilden sieht jeder
+    (`guild_member` in `server/conf/lockfuncs.py`), und jeder sammelt es
+    mit **`sammle`**, ohne Probe und Werkzeug. Es gibt mehrere Stücke
+    her (`amount`). `BEERENBUSCH` gibt drei Beeren (je 6 Sättigung),
+    `PILZE` zwei Pilze (je 10).
+  - **Das Feld zeigt, was dort wächst,** als Satz wie in den Orten
+    („Hier wachsen Pilze: Pilze.“). Vom Nachbarfeld aus sieht man es
+    nicht (Entscheidung des Besitzers).
+  - **Vorlage für die Dichte:** 30 Beerenbüsche auf Wiese (etwa einer je
+    15 Felder), 15 Stellen mit Pilzen im Wald (etwa eine je 8 Felder),
+    Nachwachsen nach 10 Minuten.
+  - Offen: Die Sätze „Hier wachsen Beeren: Beerenbusch.“ sind hölzern;
+    die Texte der Arten stehen in `world/vorkommen.py` und sind Sache
+    des Besitzers. Freies Trinken gibt es nicht; Getränke kauft man bei
+    Naldor.
+- **Das erste Geld: schwache Kobolde im Wald – gebaut am 20.12.2026**
+  (Entscheidung des Besitzers: Tiere tragen kein Lapis, Kobolde schon;
+  es muss eine sehr schwache Sorte geben, die man mit Fäusten schafft).
+  Geprüft durch die Tests und am Wegwerf-Server: eine Elfe ohne Waffe
+  und Rüstung besiegte einen Kobold in sieben Runden, verlor drei
+  Trefferpunkte und plünderte 8 Lapis.
+  - `Kobold` in `typeclasses/mobs.py` (Prototyp `KOBOLD`): 4
+    Trefferpunkte, Nahkampf 20 %, Ausweichen 10 %, Hieb 1W2, greift
+    nicht von selbst an, 3 Erfahrung, immer 3 bis 8 Lapis in der Leiche.
+    Er ist kein Tier: Es gibt nichts zu verwerten.
+  - Bestand in `world/nereid/bestaende.py`: zehn Kobolde im Wald, Ersatz
+    nach 5 Minuten. Alle Zahlen sind Vorlagen.
+  - Leichen in der Wildnis bleiben auf ihrem Feld und lassen sich dort
+    plündern (geprüft).
+  - Der Text des Kobolds in `world/gegnertexte.py` ist eine sachliche
+    Vorlage ohne Raummeldungen.
+  - Offen: stärkere Sorten von Kobolden; schwache Tiere ohne Geld gibt
+    es in der Wildnis noch nicht.
+- **Einer Gilde beitreten: die Gildenmeister – gebaut am 20.12.2026.**
+  Geprüft durch die Tests (`world/test_gilden.py`) und am
+  Wegwerf-Server: zum Gildenmeister der Köche gegangen, im Gespräch
+  beigetreten, danach `koche` und die Handwerke in `fertigkeiten`.
+  - **Beitritt im Gespräch:** `sag zu gildenmeister ich will beitreten`
+    (Stichwörter „beitreten“, „beitritt“, „aufnehmen“, „aufnahme“,
+    „mitglied“, „ja“). Höchstens zwei Gilden (`regeln.MAX_GUILDS`,
+    `regeln.join_problem`, `Character.join_guild`). Von da an hat die
+    Figur die Befehle der Gilde und sieht ihre Vorkommen.
+  - **`GuildMaster`** (`typeclasses/npcs.py`): ein NPC mit einer Gilde
+    und einer Vorlage von Auslösern (`guild_master_triggers`), friedlich
+    und nicht angreifbar. Je Gilde eine Klasse in
+    `world/nereid/npcs/gilden.py`; eigene Sätze bekommt ein Meister,
+    indem seine Klasse `triggers` selbst setzt. Alle heißen
+    „Gildenmeister“ („Meister“ findet sie auch); welche Gilde es ist,
+    sagen sie und ihre Beschreibung.
+  - Neu in der Auslösersprache: der Schritt `joins(gilde)`, die
+    Bedingungen `member_of(gilde)` und `can_join(gilde)`.
+  - **Feste Plätze in der Wildnis** über den Verwalter der Bestände
+    (`bestaende.wild_fixed`, Einträge in `world/nereid/bestaende.py`):
+    Fehlt ein Meister, kommt er auf sein Feld zurück. Platzhalter, die
+    der Besitzer verschiebt: Jägergilde (28, 15) im Düsterwald,
+    Schneider (22, 5) östlich von Furtheim, Schmiede (26, 4), Köche
+    (35, 12) neben dem Eingang der Baumbar, Alchemisten (30, 8).
+  - Offen: Austreten gibt es nicht; die Wahl gilt für immer. Der
+    Beitritt kostet nichts und hat keine Voraussetzung.
+- **Durchgang als Neuling (geprüft, 21.12.2026, Wegwerf-Server):** Ein
+  frisch erschaffener Mensch, von der Geburtsstätte bis zum ersten Dolch
+  und zur ersten Ratte im Keller, ohne Hilfe eines Builders (nur Naldor
+  und der Händler waren vorher in die Baumbar gestellt). Kein Fehler im
+  Protokoll des Servers. Der Ablauf: Beeren gesammelt, drei Kobolde im
+  Wald westlich der Geburtsstätte mit der Faust besiegt, quer über die
+  Karte zum Düsterwald, beim Gildenmeister der Jägergilde beigetreten,
+  Pilze gesammelt, acht weitere Kobolde, in der Baumbar Naldors Quest
+  angenommen und den Dolch gekauft, im Keller eine Ratte besiegt,
+  verwertet und das Fell verkauft.
+  - **Zahlen:** elf Kobolde brachten 62 Lapis in etwa 20 Minuten. Nach
+    einer halben Stunde mit rund 60 Schritten stand die Sättigung bei
+    81, das Wasser bei 71 („durstig“). Die Figur hatte 54 % im
+    waffenlosen Kampf (30 Punkte bei der Erschaffung) und verlor in elf
+    Kämpfen keinen Trefferpunkt; eine Figur ohne diese Punkte braucht
+    länger (die Elfe vom 20.12. sieben Runden für einen Kobold).
+  - **Hakstellen:**
+    - Ein Neuling erfährt nirgends, was er tun kann: Die Geburtsstätte
+      sagt nichts, und `hilfe` listet deutsche und englische Befehle
+      durcheinander.
+    - **Durst:** Es gab kein freies Trinken. Nach dem Kauf des Dolchs
+      blieben 2 Lapis; ein Getränk kostet 30. Behoben am 21.12.2026,
+      siehe „Freies Trinken“.
+    - **Die Gilde nützt in der Wildnis nichts:** Als Jäger fand die Figur
+      dort nichts zu hacken und nichts zu verwerten. Vorkommen der Gilden
+      und Tiere gibt es nur, wo der Besitzer sie in Karten einträgt; in
+      der Wildnis könnten sie über `world/nereid/bestaende.py` wachsen.
+    - `gib händler pilz` fragte bei zwei gleichen Pilzen nach einer
+      Nummer; behoben im Contrib (peddn/evennia#20).
+    - Zwei Bestände können auf demselben Feld landen (zwei Büsche, zwei
+      Kobolde); das stört nicht.
+    - Lange Wege tippt man Schritt für Schritt; eine Karte der Wildnis
+      sieht der Spieler nicht.
+- **Freies Trinken – gebaut am 21.12.2026** (Vorschlag von Claude, vom
+  Besitzer angenommen). Geprüft durch die Tests und am Wegwerf-Server.
+  `trink wasser` trinkt, wo Wasser in Reichweite ist, bis der Durst
+  gestillt ist; es kostet nichts.
+  - **In der Wildnis** an einem See: auf dem Feld selbst oder einem der
+    acht Nachbarfelder (`Biome.drinkable`, `WorldDefinition.has_water`).
+    In Nereid sind das 36 von 736 begehbaren Feldern, alle am See in der
+    Mitte der Karte. Flüsse kennt die Karte nicht.
+  - **In Orten** in jedem Raum mit dem Attribut `drinking_water`, etwa
+    einem Brunnen: `set here/drinking_water = True`. Ein Feld dafür im
+    Karteneditor gibt es noch nicht.
+  - Trägt die Figur etwas, das „Wasser“ heißt, trinkt sie das.
+  - Offen: Vom See zur Geburtsstätte der Menschen und in den Düsterwald
+    sind es einige Felder; ob das fürs Balancing reicht oder weitere
+    Wasserstellen nötig sind, zeigt das Spielen. Die Beschreibung eines
+    Feldes sagt nicht eigens, dass man hier trinken kann; man sieht den
+    See als Nachbarfeld.
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
   keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
   Geld machen.
@@ -2039,9 +2156,13 @@ README des Contribs nennt sie als Voraussetzung.
   mit der Wildnis verbunden; Start nur mit einem Kleidungsstück und zwei
   Broten, ohne Waffe, Rüstung und Geld; Rückkehr nach dem Tod in die
   Geburtsstätte. Kleidung ist etwas anderes als Rüstung und wird
-  zusätzlich getragen. Beeren und Pilze als freie Nahrung (`sammle`),
-  schwache Tiere für das erste Geld, Gildenmeister und Baumbar in der
-  Wildnis. Das Contrib `clothing` wird nicht benutzt.
+  zusätzlich getragen; es müssen mehrere Stücke zugleich gehen (Hose,
+  Hemd, Jacke) und Schmuck wie Ringe und Bänder. Bestände der Wildnis
+  laufen über den Verwalter der Bestände; was dort wächst, sieht man
+  nicht schon vom Nachbarfeld. Beeren und Pilze als freie Nahrung (`sammle`),
+  Gildenmeister und Baumbar in der Wildnis. Das erste Geld kommt von
+  schwachen Kobolden im Wald, die man mit der Faust besiegt; Tiere
+  tragen kein Lapis. Das Contrib `clothing` wird nicht benutzt.
 
 - **Quests** (20.12.2026): Der Sieg über das Ziel wird gemerkt, statt
   ein Beweisstück zu verlangen. Den Lohn gibt es einmal je Figur; den

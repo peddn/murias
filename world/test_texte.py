@@ -39,7 +39,7 @@ class TestTexts(SimpleTestCase):
 
     def test_every_mob_has_its_texts(self):
         classes = self.mob_classes()
-        self.assertEqual(len(classes), 8)
+        self.assertEqual(len(classes), 9)
         for cls in classes:
             with self.subTest(mob=cls.__name__):
                 entry = GEGNER[cls.text_key]

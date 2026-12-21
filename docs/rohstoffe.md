@@ -20,8 +20,10 @@ Handel. Was ein Spieler zum Überleben braucht, gibt es auch ohne Gilde:
 Einfache Nahrung lässt sich an vielen Stellen kaufen oder finden, Zutaten
 nicht; wirklich gute Nahrung kommt nur von Köchen (entschieden).
 
-Später wählt man höchstens zwei Gilden, im Gespräch mit einem
-Gildenmeister (entschieden); das kommt mit den NPCs.
+Man wählt höchstens zwei Gilden, im Gespräch mit einem Gildenmeister
+(entschieden; gebaut am 20.12.2026): `sag zu gildenmeister ich will
+beitreten`. Die Gildenmeister stehen an festen Feldern der Wildnis
+(`world/nereid/bestaende.py`). Austreten gibt es nicht.
 
 ## Die Gilden
 
@@ -181,6 +183,14 @@ Ausrüstung vorerst nur im Namen (entschieden).
 Werkzeug und Werkstätten gibt es vorerst nur mit `spawn` oder im Editor.
 Die Schneider haben noch keine eigene Quelle: Stoff fehlt, Leder kommt
 von der Jägergilde (offen).
+
+## Freie Nahrung
+
+In der Wildnis wachsen Beerenbüsche (auf Wiese) und Pilze (im Wald). Sie
+gehören keiner Gilde: Jeder sieht sie und sammelt sie mit `sammle beeren`
+oder `sammle pilze`, ohne Probe und ohne Werkzeug (entschieden,
+20.12.2026). Wo und wie viele wachsen, steht in
+`world/nereid/bestaende.py`; die Zahlen sind Vorlagen.
 
 ## Zerlegen
 

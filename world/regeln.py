@@ -109,18 +109,34 @@ ARMOUR_GRADES = {"STOFF": 1, "LEDER": 2, "RING": 3, "SCHUPPEN": 4, "KETTEN": 5, 
 # Wo eine Figur Ausrüstung führt oder trägt: Name des Platzes zu seiner Art.
 # Eine Waffe oder ein Schild braucht einen oder zwei Plätze der Art "hand",
 # ein Rüstungsteil den Platz seiner Zone.
-# Kleidung ist etwas anderes als Rüstung (Entscheidung des Besitzers,
-# 20.12.2026): Jede Zone hat einen zweiten Platz für ein Kleidungsstück,
-# das man unter der Rüstung trägt. Der Platz heißt wie seine Art,
-# CLOTHING_PREFIX und die Zone, etwa "kleidung_torso".
+# Kleidung und Schmuck sind etwas anderes als Rüstung (Entscheidung des
+# Besitzers, 20.12.2026): Man trägt sie zusätzlich, an eigenen Plätzen. Je
+# Platz seine Art und wie `ausrüstung` ihn nennt. Von einer Art kann es
+# mehrere Plätze geben: zwei Kleidungsstücke am Torso (Hemd und Jacke),
+# zwei Ringe, zwei Bänder. Ein Stück nimmt den ersten freien Platz seiner
+# Art. Die Art eines Kleidungsstücks ist CLOTHING_PREFIX und die Zone.
 CLOTHING_PREFIX = "kleidung_"
-CLOTHING_SLOTS = {f"{CLOTHING_PREFIX}{zone}": f"Kleidung {name}" for zone, name in ZONES.items()}
-SLOT_TYPES = {"hand": "Hand", **ZONES, **CLOTHING_SLOTS}
+WEAR_SLOTS = {
+    "kleidung_kopf": ("kleidung_kopf", "Kleidung Kopf"),
+    "kleidung_torso": ("kleidung_torso", "Kleidung Torso"),
+    "kleidung_torso_2": ("kleidung_torso", "Kleidung Torso, darüber"),
+    "kleidung_arme": ("kleidung_arme", "Kleidung Arme"),
+    "kleidung_beine": ("kleidung_beine", "Kleidung Beine"),
+    "hals": ("hals", "Hals"),
+    "finger_1": ("finger", "Finger"),
+    "finger_2": ("finger", "Finger"),
+    "handgelenk_1": ("handgelenk", "Handgelenk"),
+    "handgelenk_2": ("handgelenk", "Handgelenk"),
+}
+# Die Arten: Kleidung je Zone, und Schmuck.
+CLOTHING_TYPES = {f"{CLOTHING_PREFIX}{zone}": f"Kleidung {name}" for zone, name in ZONES.items()}
+JEWELLERY_TYPES = {"hals": "Hals", "finger": "Finger", "handgelenk": "Handgelenk"}
+SLOT_TYPES = {"hand": "Hand", **ZONES, **CLOTHING_TYPES, **JEWELLERY_TYPES}
 DEFAULT_SLOTS = {
     "haupthand": "hand",
     "nebenhand": "hand",
     **{zone: zone for zone in ZONES},
-    **{slot: slot for slot in CLOTHING_SLOTS},
+    **{name: slot_type for name, (slot_type, _label) in WEAR_SLOTS.items()},
 }
 
 # Kampf. Eine Kampfrunde dauert COMBAT_ROUND Sekunden (das Regelwerk nennt
@@ -262,6 +278,9 @@ GUILDS = {
     COOKS: {"name": "Köche", "crafts": ("harvesting", "cooking")},
     ALCHEMISTS: {"name": "Alchemisten", "crafts": ("herbalism", "alchemy")},
 }
+# So vielen Gilden kann eine Figur höchstens angehören (Entscheidung des
+# Besitzers). Beigetreten wird im Gespräch mit einem Gildenmeister.
+MAX_GUILDS = 2
 # Woraus die Schneider ihre Rüstung machen.
 TAILOR_MATERIALS = ("stoff", "leder")
 
@@ -971,6 +990,28 @@ def crafts_of(guilds):
 
     """
     return [craft for guild in guilds for craft in GUILDS[guild]["crafts"]]
+
+
+def join_problem(guilds, guild):
+    """
+    Sagt, was dagegen spricht, dass eine Figur einer Gilde beitritt.
+
+    Args:
+        guilds (list): Die Gilden, in denen sie schon ist.
+        guild (str): Die Gilde, der sie beitreten will, ein Schlüssel von
+            GUILDS.
+
+    Returns:
+        str: Der Grund, oder ein leerer Text, wenn nichts dagegen spricht.
+
+    """
+    if guild not in GUILDS:
+        return "Diese Gilde gibt es nicht."
+    if guild in guilds:
+        return f"Du bist schon Mitglied der {GUILDS[guild]['name']}."
+    if len(guilds) >= MAX_GUILDS:
+        return f"Du gehörst schon {MAX_GUILDS} Gilden an; mehr geht nicht."
+    return ""
 
 
 def guild_lock(guild):

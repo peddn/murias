@@ -12,7 +12,8 @@ schreibt, steht in `world/npcs.py`. Ein eigener NPC ist eine Unterklasse
 von `Npc`, etwa in `world/nereid/npcs/`, mit einem Prototyp in
 `world/prototypes.py`.
 
-Ein **Händler** (`Merchant`) ist ein NPC mit einem Angebot; gekauft wird
+Ein **Gildenmeister** (`GuildMaster`) nimmt im Gespräch in seine Gilde
+auf. Ein **Händler** (`Merchant`) ist ein NPC mit einem Angebot; gekauft wird
 im Gespräch. Wie man ein Angebot schreibt, steht in `world/handel.py`.
 
 """
@@ -140,6 +141,74 @@ class Npc(Mob):
             keys = moved_obj.tags.get(category="from_prototype", return_list=True)
             # `gib` meldet die Gabe erst nach diesem Aufruf
             self.react(npcs.RECEIVES, source_location, keys, later=True)
+
+
+def guild_master_triggers(guild):
+    """
+    Die Auslöser eines Gildenmeisters als einfache Vorlage: Er nennt seine
+    Gilde, nimmt auf, wer beitreten will und darf, und sagt den anderen,
+    warum es nicht geht. Die Sätze überschreibt der Besitzer, indem er der
+    Klasse eigene `triggers` gibt.
+
+    Args:
+        guild (str): Ein Schlüssel von `regeln.GUILDS`.
+
+    Returns:
+        list: Die Auslöser.
+
+    """
+    name = regeln.GUILDS[guild]["name"]
+    join_words = ("beitreten", "beitritt", "aufnehmen", "aufnahme", "mitglied", "ja")
+    return [
+        npcs.addressed(
+            *join_words,
+            when=npcs.can_join(guild),
+            steps=[npcs.says("Willkommen."), npcs.joins(guild)],
+        ),
+        npcs.addressed(
+            *join_words,
+            when=npcs.member_of(guild),
+            steps=[npcs.says("Du bist schon Mitglied.")],
+        ),
+        npcs.addressed(
+            *join_words,
+            steps=[npcs.says(f"Du gehörst schon {regeln.MAX_GUILDS} Gilden an. Mehr geht nicht.")],
+        ),
+        npcs.addressed(
+            when=npcs.member_of(guild),
+            steps=[npcs.says(f"Du bist Mitglied der {name}.")],
+        ),
+        npcs.addressed(
+            steps=[npcs.says(f"Ich bin der Gildenmeister der {name}. Willst du beitreten?")],
+        ),
+    ]
+
+
+class GuildMaster(Npc):
+    """
+    Ein Gildenmeister: Bei ihm tritt man im Gespräch einer Gilde bei
+    (`sag zu gildenmeister ich will beitreten`). Eine Figur kann höchstens
+    `regeln.MAX_GUILDS` Gilden angehören.
+
+    Unterklassen setzen:
+
+    Attribute:
+        guild (str): Die Gilde, ein Schlüssel von `regeln.GUILDS`.
+        triggers (list): Eigene Auslöser; ohne Angabe die Vorlage aus
+            `guild_master_triggers`.
+
+    """
+
+    guild = None
+    grammar = {"gender": "m", "plural": "Gildenmeister"}
+
+    def __init_subclass__(cls, **kwargs):
+        """Gibt einer Unterklasse mit Gilde die Vorlage der Auslöser."""
+        super().__init_subclass__(**kwargs)
+        if cls.guild and "triggers" not in cls.__dict__:
+            cls.triggers = guild_master_triggers(cls.guild)
+            if "desc" not in cls.__dict__:
+                cls.desc = f"Der Gildenmeister der {regeln.GUILDS[cls.guild]['name']}."
 
 
 class Merchant(Npc):

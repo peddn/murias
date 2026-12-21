@@ -166,6 +166,41 @@ class WildlandsRoom(GermanObjectMixin, WildernessRoom):
     def get_display_exits(self, looker, **kwargs):
         return exits_line(self, looker, DIRECTIONS, **kwargs)
 
+    def has_drinking_water(self):
+        """
+        Sagt, ob man hier trinken kann: auf diesem Feld oder daneben liegt
+        trinkbares Wasser (der Befehl `trink wasser` fragt das).
+
+        Returns:
+            bool: Ob Wasser in Reichweite ist.
+
+        """
+        return self.world.has_water(self.coordinates)
+
+    def filter_visible(self, obj_list, looker, **kwargs):
+        """
+        Evennia-Hook: was ein Betrachter sieht. Wie bei Evennia, nur ohne
+        Vorkommen; die zeigt `get_display_things` als Sätze je Art, wie in
+        den Orten.
+        """
+        from typeclasses.deposits import Deposit
+
+        return [
+            obj
+            for obj in super().filter_visible(obj_list, looker, **kwargs)
+            if not isinstance(obj, Deposit)
+        ]
+
+    def get_display_things(self, looker, **kwargs):
+        """
+        Evennia-Hook für die Dinge auf dem Feld: erst die Sätze zu den
+        Vorkommen (Beerenbüsche, Pilze), dann wie gewohnt „Du siehst: …“.
+        """
+        from typeclasses.deposits import deposit_sentences
+
+        things = super().get_display_things(looker, **kwargs)
+        return "\n".join([*deposit_sentences(self, looker), *([things] if things else [])])
+
     def get_detail(self, key, looker=None):
         """
         Sucht ein Detail dieses Feldes. Wird vom `look`-Befehl aufgerufen, wenn

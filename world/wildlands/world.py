@@ -169,6 +169,8 @@ class Biome:
         open_sky: False, wenn man den Himmel hier kaum sieht (dichter Wald).
         dries: Stunden, die der Boden nach Regen nass bleibt. 0 = der Boden
             spielt hier keine Rolle (Wasser, nackter Fels).
+        drinkable: True, wenn es hier Wasser gibt, das man trinken kann
+            (ein See). Auch vom Nachbarfeld aus erreicht man es.
         is_portal: True für Felder, auf denen ein Zugang liegen muss (Tor).
             Das Prüfskript meldet solche Felder ohne Eintrag in `portals`.
         descs: Varianten der Grundbeschreibung.
@@ -189,6 +191,7 @@ class Biome:
     open_sky: bool = True
     dries: int = 3
     is_portal: bool = False
+    drinkable: bool = False
     descs: tuple = ()
     details: dict = field(default_factory=dict)
 
@@ -493,6 +496,24 @@ class WorldDefinition:
         if overlay and overlay.walkable:
             return WALK
         return biome.movement
+
+    def has_water(self, coordinates):
+        """
+        Sagt, ob man an einer Koordinate trinken kann: auf dem Feld selbst
+        oder auf einem der acht Nachbarfelder liegt trinkbares Wasser.
+
+        Args:
+            coordinates (tuple): Die Koordinate.
+
+        Returns:
+            bool: Ob Wasser in Reichweite ist.
+
+        """
+        x, y = coordinates
+        around = [(x, y), *((x + dx, y + dy) for dx, dy in STEPS.values())]
+        return any(
+            biome.drinkable for biome in (self.get_biome(field) for field in around) if biome
+        )
 
     def is_valid(self, coordinates):
         """True, wenn man das Feld überhaupt betreten kann."""
