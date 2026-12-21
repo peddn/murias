@@ -406,6 +406,38 @@ Balancing einsteigen. Was dafür fehlt, nach Durchsicht des Codes:
     (35, 12) neben dem Eingang der Baumbar, Alchemisten (30, 8).
   - Offen: Austreten gibt es nicht; die Wahl gilt für immer. Der
     Beitritt kostet nichts und hat keine Voraussetzung.
+- **Durchgang als Neuling (geprüft, 21.12.2026, Wegwerf-Server):** Ein
+  frisch erschaffener Mensch, von der Geburtsstätte bis zum ersten Dolch
+  und zur ersten Ratte im Keller, ohne Hilfe eines Builders (nur Naldor
+  und der Händler waren vorher in die Baumbar gestellt). Kein Fehler im
+  Protokoll des Servers. Der Ablauf: Beeren gesammelt, drei Kobolde im
+  Wald westlich der Geburtsstätte mit der Faust besiegt, quer über die
+  Karte zum Düsterwald, beim Gildenmeister der Jägergilde beigetreten,
+  Pilze gesammelt, acht weitere Kobolde, in der Baumbar Naldors Quest
+  angenommen und den Dolch gekauft, im Keller eine Ratte besiegt,
+  verwertet und das Fell verkauft.
+  - **Zahlen:** elf Kobolde brachten 62 Lapis in etwa 20 Minuten. Nach
+    einer halben Stunde mit rund 60 Schritten stand die Sättigung bei
+    81, das Wasser bei 71 („durstig“). Die Figur hatte 54 % im
+    waffenlosen Kampf (30 Punkte bei der Erschaffung) und verlor in elf
+    Kämpfen keinen Trefferpunkt; eine Figur ohne diese Punkte braucht
+    länger (die Elfe vom 20.12. sieben Runden für einen Kobold).
+  - **Hakstellen:**
+    - Ein Neuling erfährt nirgends, was er tun kann: Die Geburtsstätte
+      sagt nichts, und `hilfe` listet deutsche und englische Befehle
+      durcheinander.
+    - **Durst:** Es gibt kein freies Trinken. Nach dem Kauf des Dolchs
+      blieben 2 Lapis; ein Getränk kostet 30.
+    - **Die Gilde nützt in der Wildnis nichts:** Als Jäger fand die Figur
+      dort nichts zu hacken und nichts zu verwerten. Vorkommen der Gilden
+      und Tiere gibt es nur, wo der Besitzer sie in Karten einträgt; in
+      der Wildnis könnten sie über `world/nereid/bestaende.py` wachsen.
+    - `gib händler pilz` fragte bei zwei gleichen Pilzen nach einer
+      Nummer; behoben im Contrib (peddn/evennia#20).
+    - Zwei Bestände können auf demselben Feld landen (zwei Büsche, zwei
+      Kobolde); das stört nicht.
+    - Lange Wege tippt man Schritt für Schritt; eine Karte der Wildnis
+      sieht der Spieler nicht.
 - **Beute zu Geld:** Der Händler kauft nur Rohstoffe und Reste. Wer in
   keiner passenden Gilde ist, kann die Ausrüstung der Gegner nicht zu
   Geld machen.
