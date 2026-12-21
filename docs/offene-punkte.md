@@ -9,67 +9,100 @@ Markierungen: **(geprüft)** heißt, das Verhalten wurde ausprobiert.
 **(aus dem Code)** heißt, es folgt aus dem Quelltext und wurde nicht
 ausprobiert.
 
-## 0. Als Nächstes (Übergabe vom 14.12.2026)
+## 0. Als Nächstes (Übergabe vom 21.12.2026)
 
-**Stand:** Das Herstellen (peddn/murias#66 bis #68), die NPCs mit
-Auslösern (peddn/evennia#18, peddn/murias#69) und das Geld
-(peddn/evennia#19, peddn/murias#70) sind gemergt. Der Wirt als Händler
-(Schritt B2, unten) ist gemergt (peddn/murias#71), ebenso der Umbau
-„erst zahlen, dann herstellen“ (peddn/murias#72) und der einfache Ankauf
-(feste Preise, ein Händler, Brot; peddn/murias#73) und das Quest-System
-mit Naldors Auftrag (peddn/murias#74). **Ziel seit dem 20.12.2026**
-(Entscheidung des Besitzers): eine voll spielbare Fassung, danach das
-Balancing. Neue Konzepte stehen dahinter zurück; was der spielbaren
-Fassung noch fehlt, steht unter „Weg zur spielbaren Fassung“. Das große
-Konzept der Wirtschaft (Weltkasse, Weltlager, Regale, Steuer) ist
-**zurückgestellt** und steht archiviert in `docs/wirtschaft.md`.
-*murias* hat 540 Tests (etwa 180 s), dazu 117 im Karteneditor (`npm test` in
-`tools/karteneditor`); im Fork hat `feature/german` 100 Tests im
-Contrib. Seine Karten der Baumbar hat der Besitzer am 14.12.2026
-committet (Reviere, Tür, Reset, Bretterraum).
+**Stand:** Alles Besprochene ist gemergt (zuletzt peddn/murias#76 und
+peddn/evennia#20); nichts liegt halb fertig, kein Pull Request ist
+offen. *murias* hat 540 Tests (etwa 230 s), dazu 117 im Karteneditor
+(`npm test` in `tools/karteneditor`); im Fork hat `feature/german` 101
+Tests im Contrib.
 
-**Am 12. bis 14.12.2026 dazugekommen** (Einzelheiten weiter unten, unter
-„Entschieden“ und in `docs/rohstoffe.md`):
+**Ziel seit dem 20.12.2026** (Entscheidung des Besitzers): eine voll
+spielbare Fassung, danach das Balancing. Neue Konzepte stehen dahinter
+zurück. Zurückgestellt und archiviert sind das Konzept der Wirtschaft
+(`docs/wirtschaft.md`; bis dahin gelten feste Preise) und ein Gedächtnis
+der NPCs jenseits der Quests (unter „Weg zur spielbaren Fassung“).
 
-- **Gilden** (#61): fünf Gilden als Marke an der Figur (Gruppe `gilde`);
-  Befehle nur für Mitglieder; `zerlege` nur für Stücke der eigenen Gilde.
-- **Vorkommen und Sammelbefehle** (#62, #63): `hacke`, `schürfe`,
-  `pflücke`, `ernte`; Vorkommen wachsen über Bestände nach.
-- **Hunger und Durst** (#64): Vorräte mit Stufen, die Charakteristiken
-  senken; `iss` und `trink`.
-- **Wirkungen von Essen und Tränken** (#64): höchstens drei zugleich,
-  über Evennias Contrib `rpg/buffs`.
-- **Herstellen** (#66, 14.12.2026): sieben Verben, acht erste Rezepte,
-  über Evennias Contrib `game_systems/crafting`; es dauert und läuft in
-  Schritten mit Meldungen ab. Beschreibung unten.
-- **Texte:** Statt nichtssagender Platzhalter schreibt Claude jetzt sehr
-  einfache, sachliche Texte, die der Besitzer überschreibt (`CLAUDE.md`).
-- **Prototyp-Editor gestrichen** (Entscheidung des Besitzers, 14.12.2026):
-  Prototypen bleiben Python in `world/prototypes.py`.
-- Fehlersuche: Der Bretterraum war `DefaultObject`, weil die Datenbank
-  noch den Pfad aus der Zeit vor dem Ordner `raeume/` hatte; Ursache und
-  Reparatur unter „Verschobene oder umbenannte Klassen“ weiter unten.
+**Als Nächstes, vom Besitzer bestätigt, noch nicht gebaut:** die
+**Vorkommen der Gilden und Tiere in der Wildnis**. Holz im Wald, Erz im
+Fels, Kräuter im Moor, Gemüse auf Wiese, dazu Tiere zum Verwerten (Tiere
+tragen kein Lapis). Das sind Einträge für den Verwalter der Bestände in
+`world/nereid/bestaende.py` (`bestaende.wild_stock`; die Biome heißen
+`forest`, `rock`, `swamp`, `grass`), dazu ein oder zwei Tierarten für die
+Wildnis in `typeclasses/mobs.py`. Zahlen und Texte als sachliche
+Vorlagen. Den Hinweis für Neulinge in der Geburtsstätte baut der
+Besitzer selbst. Was sonst zur spielbaren Fassung fehlt, steht unter
+„Weg zur spielbaren Fassung“.
 
-**Was der Besitzer gerade tut:** Er spielt auf der VM, schreibt die Welt
-selbst (Karten im Editor, Texte, eigene Raumklassen) und plant mit Claude
-die Spielsysteme. Er braucht Hilfe bei Fehlern, die er beim Spielen
-meldet, beim Editor, bei den Schritten für die VM und bei seinem Code.
-Bewährt bei seinem Code: Er arbeitet auf der VM auf einem eigenen Branch
-und pusht; Claude liest den Branch, erklärt Fehler und gibt Hinweise. Bei
-jedem Commit, den er selbst macht, die Befehle zeigen (`CLAUDE.md`,
-Abschnitt Git). Das gemeinsame Durchgehen von Code ruht weiter. Karten
-committet er auf der VM selbst nach `main`; vor jeder Arbeit an
-Kartendateien den Stand von `main` holen. In die Baumbar kommt er mit
-`tel (0,1,baumbar)`. Zum Ausprobieren gibt er sich Gilden mit
-`tag me = <Gilde>:gilde` und arbeitet mit `quell`, weil als Superuser
-keine Sperren greifen.
+**Am 14. bis 21.12.2026 dazugekommen** (Einzelheiten in den Abschnitten
+darunter und unter „Entschieden“):
 
-**Noch offen bei Texten:** In `world/nereid/karten/baumbar.json` stehen
-noch alte Platzhalter („(Beschreibung fehlt.)“, „Kellerraum 1“), dazu der
-Hilfetext „(Hilfetext fehlt.)“ in seiner `world/nereid/raeume/baumbar.py`.
-Beides auf Wunsch durch einfache, sachliche Texte ersetzen (vorher `main`
-holen; die Karten sind seit dem 14.12. committet). Offen in
-`docs/welt.md`: was dort als offen markiert ist.
+- **Herstellen** (#66 bis #68): sieben Verben, Rezepte über Evennias
+  Contrib `crafting`, mit Dauer, Schritten in drei Fassungen und
+  Erfahrung.
+- **NPCs mit Auslösern** (peddn/evennia#18, #69): `sag zu <wen> <text>`;
+  Auslöser und Abläufe als Liste in der Klasse des NPCs, in englischen
+  Wörtern (`world/npcs.py`).
+- **Geld als Ding** (peddn/evennia#19, #70): „Lapis“ als Haufen mit
+  Betrag, der verschmilzt und sich teilen lässt.
+- **Händler** (#71 bis #73): Kaufen im Gespräch, erst zahlen, dann
+  herstellen; Ankauf von Rohstoffen zu festen Preisen; Naldor und ein
+  Händler als Gerüste.
+- **Quests** (#74): `world/quests.py`, Befehl `quests`, Naldors Auftrag.
+- **Der Anfang einer Figur** (#75, #76): Geburtsstätte je Volk, Start
+  nur mit Kittel und zwei Broten, Kleidung und Schmuck an eigenen
+  Plätzen, die Baumbar aus der Wildnis erreichbar.
+- **Die Wildnis lebt** (#76): Der Verwalter der Bestände setzt auf Felder
+  der Karte; Beerenbüsche und Pilze (`sammle`), schwache Kobolde mit
+  Lapis, Gildenmeister an festen Feldern, freies Trinken am See.
+- **Zwei Probeläufe am Wegwerf-Server** (20. und 21.12.), mit den
+  Befunden unter „Weg zur spielbaren Fassung“.
+
+**Was der Besitzer gerade tut:** Er plant mit Claude die Spielsysteme und
+lässt sie bauen; die Welt schreibt er selbst (Karten im Editor, Texte,
+eigene Raumklassen). Auf der VM hat er seit dem Herstellen nichts
+ausprobiert; alles Neue ist durch Tests und an Claudes Wegwerf-Server
+geprüft, nicht auf der VM. Von seinen Inhalten fehlt für die spielbare
+Fassung: Naldor und der Händler stehen in keinem Raum, Werkstätten und
+Bestände der Gilden fehlen in den Karten, die Geburtsstätten sind je ein
+Platzhalter-Raum, alle Plätze auf der Karte sind Platzhalter. Bei jedem
+Commit, den er selbst macht, die Befehle zeigen (`CLAUDE.md`, Abschnitt
+Git). Das gemeinsame Durchgehen von Code ruht weiter. Karten committet
+er auf der VM selbst nach `main`; vor jeder Arbeit an Kartendateien den
+Stand von `main` holen.
+
+**So arbeitet er mit Claude:** Erst besprechen, dann bauen; gebaut wird
+auf sein Wort („bau“ oder eine klare Anweisung). Je Baustein ein Pull
+Request, den er selbst merged; der nächste Baustein erst danach. Braucht
+eine Änderung das Contrib, kommt erst der Pull Request im Fork gegen
+`feature/german`, dann der in *murias*. Er bekommt Vorschläge mit einer
+Empfehlung und wenigen klaren Fragen; ohne Antwort gelten Claudes
+Vorschläge als Vorlage. Zahlen und Texte sind immer Vorlagen, die er
+überschreibt.
+
+**Einrichten einer Sitzung** (geprüft, 21.12.2026): im Fork auf
+`feature/german` wechseln; eine eigene Python-Umgebung anlegen und den
+Fork mit `uv pip install -e` hineininstallieren, dazu
+`requirements.txt` von *murias* sowie `black` und `isort`; Tests mit
+`evennia test --settings settings.py world` im Ordner von *murias*; die
+Tests des Contribs in einem Wegwerf-Spielverzeichnis (`evennia --init`)
+mit `evennia test evennia.contrib.base_systems.german`. Formatiert wird
+mit `black -l 100` und `isort --profile black -l 100`, aber nur die
+Dateien, die man selbst angefasst hat (die Dateien des Besitzers unter
+`world/nereid/` und `world/wildlands/` sind anders formatiert).
+
+**Wegwerf-Server** (geprüft, 21.12.2026; siehe auch weiter unten): Kopie
+von *murias* in den Scratchpad, darin `server/conf/secret_settings.py`
+mit eigenen Ports, `evennia migrate`, mit `EVENNIA_SUPERUSER_USERNAME`,
+`EVENNIA_SUPERUSER_PASSWORD` und `EVENNIA_SUPERUSER_EMAIL` starten, dann
+`evennia xyzgrid add` für `world.nereid.places`, `world.nereid.baumbar`
+und `world.nereid.geburtsstaetten`, `evennia xyzgrid spawn` (mit `yes |`
+davor) und `evennia reload`. Gespielt wird per Telnet aus einem kleinen
+Skript; ein neues Konto entsteht mit `registriere <Name> <Passwort>` und
+`j`. Der Verwalter der Bestände setzt Büsche, Pilze, Kobolde und
+Gildenmeister etwa zehn Sekunden nach dem Start. Naldor und den Händler
+stellt man als Builder mit `tel (0,1,baumbar)`, `spawn WIRT` und `spawn
+HAENDLER` hin.
 
 ### NPCs und Wirtschaft (Plan vom 14.12.2026)
 
